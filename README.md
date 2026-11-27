@@ -1,83 +1,61 @@
-# Tio Martani Kios — V1.4.5
+# Tio Martani Kios — V2.3.3 Produksi
 
-Aplikasi web internal mobile-first untuk mengelola katalog produk dan harga Tio Martani Kios.
+Paket ini adalah versi rilis produksi berbasis ZIP V2.3.3 yang dikirim pemilik. File `index.html` berada langsung di root agar dapat dipublikasikan melalui GitHub Pages.
 
-## Perbaikan pada V1.4.5
+## Apa yang berubah untuk paket produksi
 
-- Hasil pencarian foto hanya menampilkan produk yang cocok dari katalog toko; tidak menampilkan uraian atau tebakan AI.
-- Satu produk dengan kecocokan tertinggi ditampilkan pada bagian **Paling cocok**; produk lain yang sejenis ditampilkan di bawahnya.
-- Pencocokan memprioritaskan merek dan varian yang benar-benar terbaca, kemudian jenis barang.
-- Jika foto ambigu, Gemini dapat mengirim beberapa kandidat jenis barang yang diurutkan dari paling mungkin, misalnya gula pasir atau beras.
-- Mengetuk hasil membuka **Detail Produk** terlebih dahulu. Produk tidak otomatis masuk ke keranjang.
-- Harga, barcode, kategori, dan catatan detail tetap dibaca dari katalog Supabase.
-- Edge Function mencatat waktu respons Gemini di Logs dan membatasi waktu tunggu hingga 35 detik.
+- Di hosting HTTPS (misalnya GitHub Pages), aplikasi menggunakan Supabase produksi dan perubahan disimpan ke database Supabase.
+- Mode uji lokal hanya aktif saat aplikasi dibuka melalui `localhost` atau `127.0.0.1`.
+- Parameter `?localPreview=1` tidak lagi mengaktifkan mode uji pada situs publik.
+- Aplikasi menampilkan label `PRODUKSI · DATA SUPABASE` saat dijalankan di hosting HTTPS.
+- Aplikasi menolak dibuka langsung melalui `file://` atau HTTP non-localhost.
+- Ekspor JSON diberi keterangan yang jelas bahwa isinya hanya katalog produk, bukan backup penuh database/transaksi.
+- Ditambahkan `noindex, nofollow` karena aplikasi ini merupakan aplikasi internal.
 
-## Perbaikan yang tetap tersedia dari V1.4.3
+## Publikasi GitHub Pages
 
-- Pencarian foto sekarang memiliki pilihan terpisah: **Ambil Foto dengan Kamera** dan **Pilih Foto dari Galeri**.
-- Tombol kamera membuka pratinjau kamera langsung melalui izin kamera browser (`getUserMedia`), bukan membuka folder/file picker.
-- Kamera belakang diutamakan pada HP; webcam digunakan pada komputer jika tersedia.
-- Pengguna dapat menekan tombol **Jepret Foto**, meninjau hasilnya, lalu mengirimnya untuk analisis AI.
-- Foto ditampilkan sebagai pratinjau, diperkecil di browser, lalu dikirim ke Supabase Edge Function.
-- Ditambahkan tombol **Periksa Koneksi AI** untuk mengecek apakah Edge Function, API Key, dan model Gemini sudah tersambung.
-- Pesan kesalahan dibuat lebih jelas untuk kasus fungsi belum di-deploy, sesi login berakhir, API Key salah, kuota habis, dan gangguan layanan.
-- Model Gemini dibaca dari secret `GEMINI_VISION_MODEL`; gunakan nilai `gemini-3.1-flash-lite`. API Key tetap disimpan di secret `GEMINI_API_KEY`.
-- Pengaturan batas token dan thinking model diperbaiki agar proses pengenalan foto lebih stabil.
-- Harga produk tetap hanya diambil dari database Supabase. AI tidak membuat atau menebak harga dan tidak otomatis menyimpan produk.
+Lihat [PANDUAN-PUBLISH-PRODUKSI.md](PANDUAN-PUBLISH-PRODUKSI.md).
 
-## Fitur aplikasi yang dipertahankan
+## Koneksi Supabase
 
-- Login pemilik.
-- Pencarian produk berdasarkan nama dan barcode.
-- Pemindaian barcode.
-- Pencarian produk dengan foto AI.
-- Detail harga dan riwayat perubahan harga.
-- Pengelolaan produk dan foto produk.
-- Import produk Excel/CSV.
-- Ekspor data CSV/JSON.
+Aplikasi menggunakan:
+- Project URL: `https://oaaryktbzjftkptoebzo.supabase.co`
+- Supabase Publishable Key yang tertanam pada frontend.
 
-## Penting: AI harus diaktifkan di Supabase
+Publishable Key memang dirancang untuk dipakai di browser. Jangan pernah menaruh `sb_secret_...`, `service_role`, password database, atau `GEMINI_API_KEY` pada `index.html`, repository publik, atau GitHub Pages.
 
-Kode AI berada di:
+`SUPABASE_DB_URL`, `BACKUP_ENCRYPTION_KEY`, dan `SUPABASE_SECRET_KEY` yang dipakai workflow backup berada di repository backup terpisah. Ketiganya bukan kredensial frontend aplikasi.
 
-`supabase/functions/recognize-product/index.ts`
+## Persiapan database wajib
 
-Agar fitur foto benar-benar bekerja, lakukan dua hal berikut:
+1. Buka Supabase Dashboard → SQL Editor.
+2. Jalankan isi `CEK-KESIAPAN-DATABASE.sql`. Query ini hanya membaca metadata; tidak mengubah data toko.
+3. Jika semua objek menunjukkan `OK`, database sudah memiliki objek utama yang dibutuhkan aplikasi.
+4. Jika ada `MISSING` atau `CHECK`, jangan langsung menjalankan semua SQL. Periksa migrasi yang belum diterapkan dan jalankan hanya yang memang belum ada, sesuai urutan pada panduan rilis.
+5. `supabase.sql` adalah skema dasar untuk proyek Supabase baru/kosong. **Jangan jalankan ulang file ini pada database toko yang sudah berisi data** tanpa pemeriksaan dan rencana migrasi.
 
-1. Simpan secret `GEMINI_API_KEY` di Supabase → Edge Functions → Secrets.
-2. Deploy kode `recognize-product` ke Supabase Edge Functions.
+## Supabase Edge Function AI
 
-Ikuti panduan pemula di `SETUP-AI.md`. Jangan memasukkan Gemini API Key atau Supabase Secret Key ke `index.html` atau mengirimkannya melalui chat.
+Kode fungsi AI tersedia di `supabase/functions/recognize-product/index.ts`. Untuk mengaktifkan versi AI yang disertakan:
 
-## Cara menguji
+- Deploy fungsi `recognize-product` ke project Supabase `oaaryktbzjftkptoebzo`.
+- Pastikan Supabase Secret `GEMINI_API_KEY` sudah tersedia.
+- Pertahankan `verify_jwt = true` pada `supabase/config.toml`.
 
-1. Buka aplikasi dan login.
-2. Tekan tombol **Foto** di Beranda atau halaman Produk.
-3. Tekan **Periksa Koneksi AI** terlebih dahulu.
-4. Jika tes berhasil, tekan **Ambil Foto dengan Kamera** untuk membuka pratinjau kamera, atau **Pilih Foto dari Galeri**.
-5. Jika menggunakan kamera, tekan **Jepret Foto**. Periksa pratinjau foto, lalu lanjutkan.
-6. Periksa pratinjau foto, lalu tekan **Analisis Foto dengan AI**.
-7. Periksa hasil pengenalan dan pilih produk yang cocok untuk melihat harga.
+Perintah CLI dan urutan persiapan tersedia di panduan rilis. Fitur selain pencarian AI tidak memerlukan Gemini API Key.
 
-## Catatan kamera
+## Pengujian yang tersedia dan batasannya
 
-- Tombol **Ambil Foto dengan Kamera** membuka kamera langsung di dalam aplikasi menggunakan izin kamera browser.
-- Pada HP, aplikasi mengutamakan kamera belakang. Pada komputer, aplikasi menggunakan webcam jika tersedia.
-- Kamera browser memerlukan halaman HTTPS (atau localhost saat pengembangan). Jika aplikasi dibuka sebagai file lokal, kamera tidak akan tersedia.
-- Jika izin kamera ditolak, klik ikon pengaturan/gembok di sebelah alamat situs, ubah izin Kamera menjadi Izinkan, lalu muat ulang aplikasi.
-- Jika kamera sedang dipakai aplikasi lain, tutup aplikasi tersebut terlebih dahulu. Pilihan galeri tetap tersedia sebagai alternatif.
+- `HASIL-PENGUJIAN-V2.3.3.txt` dan `TEST-OUTPUT-V2.3.3.json` adalah hasil uji yang disertakan bersama ZIP sumber.
+- Pengujian V2.3.3 dilakukan dengan Chromium dan data uji terisolasi/in-memory.
+- Pengujian tersebut **bukan** bukti bahwa database Supabase produksi, migrasi, Storage, Edge Function, jaringan nyata, dan sinkronisasi antarperangkat sudah tervalidasi.
+- Sebelum transaksi toko sungguhan, selesaikan pemeriksaan database dan uji login/baca data. Uji perubahan stok/penjualan hanya menggunakan produk uji yang disepakati.
 
-## Privasi dan biaya
+## Struktur paket
 
-- Foto dikirim dari browser ke Supabase Edge Function, lalu ke Gemini untuk pengenalan.
-- Gemini API Free Tier dapat digunakan sesuai ketersediaan dan batas penggunaan yang berlaku. Kuota dapat berubah dan tidak tak terbatas.
-- Konten pada Free Tier dapat digunakan Google untuk meningkatkan produk. Jangan mengirim foto wajah, dokumen, struk berisi data pribadi, atau informasi sensitif.
-- API Key hanya disimpan sebagai Supabase Secret. Jangan pernah menaruhnya di HTML/JavaScript frontend.
-- Jangan mengaktifkan billing jika ingin tetap menggunakan Free Tier.
-
-## Database dan keamanan
-
-- Versi ini tidak memerlukan perubahan tabel database.
-- Edge Function memeriksa sesi login pengguna.
-- `verify_jwt = true` harus tetap aktif.
-- RLS dan bucket foto produk tetap mengikuti pengaturan database sebelumnya.
+- `index.html` — aplikasi web.
+- `supabase.sql` — skema dasar untuk proyek baru/kosong.
+- `supabase/migrations/` — migrasi database berurutan.
+- `supabase/functions/recognize-product/` — Edge Function AI.
+- `CEK-KESIAPAN-DATABASE.sql` — pemeriksaan read-only objek database.
+- `PANDUAN-PUBLISH-PRODUKSI.md` — panduan publikasi dan persiapan produksi.

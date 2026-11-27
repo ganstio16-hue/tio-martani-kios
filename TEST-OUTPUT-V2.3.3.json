@@ -1,0 +1,62 @@
+{
+  "version": "V2.3.3",
+  "static_validation": {
+    "node_syntax_ok": true,
+    "native_confirm_calls": 0,
+    "native_alert_calls": 0,
+    "purchase_three_choices": true,
+    "purchase_cancel_before_write": true,
+    "below_cost_in_app": true,
+    "in_app_dialog_helper": true
+  },
+  "browser_tests": {
+    "viewport": "390x844",
+    "purchase_cancel": {
+      "stock_before": 10,
+      "stock_after": 10,
+      "batch_count_after": 1,
+      "submit_button_restored": true
+    },
+    "keep_different_prices": {
+      "qty": 15,
+      "batches": [
+        {
+          "remaining": 10,
+          "price": 10000
+        },
+        {
+          "remaining": 5,
+          "price": 9000
+        }
+      ]
+    },
+    "sync_remaining_prices": {
+      "qty": 17,
+      "batches": [
+        {
+          "remaining": 10,
+          "price": 8500
+        },
+        {
+          "remaining": 5,
+          "price": 8500
+        },
+        {
+          "remaining": 2,
+          "price": 8500
+        }
+      ]
+    },
+    "below_cost_dialog_cancel_returns_false": true,
+    "native_browser_dialogs": [],
+    "page_errors": [],
+    "app_dialog_box": {
+      "x": 12,
+      "y": 200.625,
+      "width": 351,
+      "height": 442.75
+    }
+  },
+  "production_database_tested": false,
+  "sql_migration_required": false
+}

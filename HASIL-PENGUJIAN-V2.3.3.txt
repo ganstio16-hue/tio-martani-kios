@@ -1,0 +1,27 @@
+HASIL PENGUJIAN V2.3.3
+=======================
+
+Status: LULUS untuk pengujian kode dan simulasi browser lokal.
+
+1. JavaScript syntax (node --check): PASS
+2. Native browser confirm/alert in index.html: NONE
+3. Purchase mismatch in-app dialog: PASS
+4. Cancel purchase leaves stock and batches unchanged: PASS
+   - Before decision: 10 pcs, 1 batch
+   - After cancel: 10 pcs, 1 batch
+5. Keep different prices and save: PASS
+   - Stock: 15 pcs
+   - Old batch price: Rp10.000
+   - New batch price: Rp9.000
+6. Sync old remaining batch prices and save: PASS
+   - Existing remaining batches updated to Rp8.500
+   - New batch saved at Rp8.500
+7. Below-cost warning in-app dialog: PASS
+   - Cancel returns false and does not approve checkout
+8. Native browser dialogs observed during tests: 0
+9. Browser page errors during purchase scenarios: 0
+
+Limitations:
+- The tests use Chromium, a local preview harness, and isolated in-memory inventory state.
+- No write was made to Supabase or production data.
+- Real network latency and multi-device Realtime synchronization were not part of this dialog-focused patch.
