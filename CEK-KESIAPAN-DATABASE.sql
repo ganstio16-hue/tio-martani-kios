@@ -1,4 +1,4 @@
--- TIO MARTANI KIOS V2.3.3 — PEMERIKSAAN KESIAPAN DATABASE
+-- TIO MARTANI KIOS V2.4.0 — PEMERIKSAAN KESIAPAN DATABASE
 -- READ ONLY: query ini hanya membaca metadata PostgreSQL/Supabase.
 -- Jalankan di Supabase SQL Editor sebelum publikasi.
 -- Tidak membuat, mengubah, atau menghapus tabel, fungsi, policy, bucket, maupun data.
@@ -18,7 +18,8 @@ with expected_tables(name) as (
     ('sale_items'),
     ('sale_payments'),
     ('sale_returns'),
-    ('sale_return_items')
+    ('sale_return_items'),
+    ('operating_expenses')
 ),
 table_status as (
   select
@@ -45,7 +46,9 @@ expected_functions(signature) as (
     ('public.update_inventory_batch_prices(uuid,boolean,numeric,boolean,numeric,text)'),
     ('public.complete_sale(jsonb,text,numeric,text)'),
     ('public.record_sale_payment(uuid,numeric,text)'),
-    ('public.process_sale_return(uuid,jsonb,text,text)')
+    ('public.process_sale_return(uuid,jsonb,text,text)'),
+    ('public.create_operating_expense(date,text,numeric,text,text,text)'),
+    ('public.void_operating_expense(uuid,text)')
 ),
 function_status as (
   select

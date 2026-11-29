@@ -1,71 +1,19 @@
-# Panduan Clean Replacement GitHub — Tio Martani Kios V2.3.3
+# Panduan Penggantian GitHub Pages — Tio Martani Kios V2.4.0
 
-Paket ini mengganti isi aplikasi pada repository:
-https://github.com/ganstio16-hue/tio-martani-kios
+Repository aplikasi: `https://github.com/ganstio16-hue/tio-martani-kios`
 
-## Batas penggantian
+1. Cadangkan repository lama bila diperlukan.
+2. Ekstrak ZIP V2.4.0.
+3. Unggah seluruh isi paket ke root repository, bukan ZIP sebagai satu file dan bukan folder pembungkusnya.
+4. Ganti `index.html`, `README.md`, file panduan, `manifest.webmanifest`, `sw.js`, folder `icons/`, dan folder `supabase/` dengan versi paket.
+5. Pertahankan folder `.github/`, `CNAME`, dan workflow yang masih digunakan. Jangan menghapus repository backup.
+6. Pastikan `index.html` berada langsung di root repository.
+7. Commit ke branch `main`.
+8. Buka Settings → Pages. Pastikan branch `main` dan folder `/(root)`.
+9. Buka situs GitHub Pages, lakukan hard refresh, lalu login.
 
-Yang dibersihkan hanya file aplikasi di repository `tio-martani-kios`, branch `main`.
+## Database adalah langkah terpisah
 
-JANGAN menghapus:
-- repository GitHub itu sendiri;
-- repository backup `tio-martani-kios-backup` atau workflow backup di sana;
-- project/database Supabase, tabel, akun, foto, transaksi, dan data toko;
-- folder `.github/` jika berisi workflow yang masih digunakan;
-- file `CNAME` jika repository memakai domain khusus.
+Mengunggah ZIP tidak menjalankan SQL. Untuk mengaktifkan halaman Keuangan, jalankan migrasi baru `supabase/migrations/20261128_v2_4_0_operating_expenses.sql` setelah backup, lalu periksa dengan `CEK-MIGRASI-V2.4.0.sql`.
 
-## Mengapa perlu dibersihkan?
-
-GitHub tidak otomatis menghapus file lama ketika file baru diunggah. File lama yang tidak tertimpa akan tetap ada. Karena itu, lakukan penggantian isi repository, bukan hanya menambahkan file baru.
-
-## Langkah penggantian
-
-1. Buka repository `ganstio16-hue/tio-martani-kios` dan pastikan branch `main`.
-2. Jika ingin memiliki cadangan kode lama, unduh ZIP repository terlebih dahulu.
-3. Hapus file/folder aplikasi lama yang tidak ada di dalam paket ini. Dari struktur lama yang terlihat, hapus jika masih ada:
-   - `SETUP-AI.md`
-   - `grant-access.sql`
-   - `upgrade-v1.2-barcode.sql`
-   - file lama lain yang tidak tercantum dalam struktur paket baru.
-4. Bersihkan isi folder `supabase/` lama. Hapus file-file di dalamnya, lalu unggah kembali folder `supabase/` dari paket ini.
-5. File bernama sama harus diganti dengan versi dari paket ini, terutama `index.html`, `README.md`, dan `supabase.sql`.
-6. Ekstrak ZIP ini di komputer.
-7. Unggah **semua isi folder hasil ekstraksi** ke root repository. Jangan mengunggah file ZIP sebagai satu file dan jangan mengunggah folder pembungkusnya.
-8. Pastikan `index.html` berada langsung di root repository.
-9. Commit seluruh perubahan ke branch `main`.
-
-## Struktur hasil yang diharapkan
-
-- `index.html`
-- `.nojekyll`
-- `README.md`
-- `CHANGELOG-PRODUKSI.md`
-- `HASIL-PENGUJIAN-V2.3.3.txt`
-- `TEST-OUTPUT-V2.3.3.json`
-- `PANDUAN-PUBLISH-PRODUKSI.md`
-- `PANDUAN-REPLACE-GITHUB.md`
-- `CEK-KESIAPAN-DATABASE.sql`
-- `supabase.sql`
-- `supabase/config.toml`
-- `supabase/functions/recognize-product/index.ts`
-- seluruh file migrasi pada `supabase/migrations/`
-
-## Setelah commit
-
-1. Buka **Settings → Pages**.
-2. Pastikan sumber publikasi tetap branch `main` dan folder `/(root)`.
-3. Buka URL GitHub Pages dan lakukan hard refresh.
-4. Pastikan header menampilkan `PRODUKSI · DATA SUPABASE`.
-
-## Database Supabase adalah pekerjaan terpisah
-
-Mengganti file GitHub tidak menjalankan SQL dan tidak mengubah database Supabase.
-
-Untuk database toko yang sudah berisi data:
-- jalankan `CEK-KESIAPAN-DATABASE.sql` terlebih dahulu;
-- jangan jalankan ulang `supabase.sql` secara otomatis;
-- jangan menjalankan semua migrasi secara membabi buta;
-- lakukan backup database sebelum perubahan skema;
-- terapkan hanya migrasi yang belum tersedia, setelah isi dan urutannya diperiksa.
-
-Jika aplikasi masih menampilkan `public.inventory_movements` tidak ditemukan atau meminta migrasi FIFO V2.0.0, itu masalah skema database Supabase. Membersihkan GitHub saja tidak akan memperbaikinya.
+Jangan jalankan ulang `supabase.sql` pada database toko yang sudah berisi data dan jangan mengulang migrasi lama yang sudah berhasil.

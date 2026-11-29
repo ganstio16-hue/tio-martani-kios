@@ -1,0 +1,24 @@
+{
+  "version": "2.4.0",
+  "date": "2026-11-28",
+  "checks": {
+    "inline_javascript_node_check": "passed",
+    "service_worker_node_check": "passed",
+    "manifest_json": "passed",
+    "capacitor_config_json": "passed",
+    "package_json": "passed",
+    "static_html_duplicate_ids": "passed",
+    "quantity_parser_conversion_and_validation": "passed",
+    "financial_period_calculation_synthetic": "passed",
+    "migration_static_checks": "passed",
+    "production_supabase_migration": "not_run",
+    "github_pages_deployment": "not_run",
+    "android_apk_build": "not_run"
+  },
+  "notes": [
+    "Quantity parser supports free-typed compatible units such as 250 gram or 0,25 kg and normalizes into the product base unit with four-decimal storage precision.",
+    "Financial calculation test covered sales in the selected period, a return from a prior-period sale, FIFO HPP reversal for resellable goods, and operating expenses.",
+    "Operating expenses require the V2.4.0 SQL migration.",
+    "Capacitor Android project source is included; an APK binary was not built because Android SDK/Android Studio is unavailable in the build environment."
+  ]
+}

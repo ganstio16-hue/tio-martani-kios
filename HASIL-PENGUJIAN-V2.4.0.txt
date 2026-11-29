@@ -1,0 +1,25 @@
+TIO MARTANI KIOS V2.4.0 — HASIL PEMERIKSAAN PAKET
+Tanggal: 28 November 2026
+
+LULUS
+- JavaScript inline: node --check berhasil.
+- Service worker: node --check berhasil.
+- manifest.webmanifest: JSON valid.
+- capacitor.config.json: JSON valid.
+- package.json: JSON valid.
+- HTML statis: 222 ID diperiksa, tidak ditemukan ID duplikat.
+- Input kuantitas: 250 gram -> 0,25 kg; 0,25 kg -> 0,25 kg; 1,25 kg -> 1,25 kg; 500 gram -> 500 g; 0,75 liter -> 0,75 liter; 2 pcs -> 2 pcs.
+- Validasi menolak satuan yang tidak cocok (gram untuk pcs), jumlah pecahan untuk pcs, dan konversi antar satuan hitung yang tidak setara.
+- Perhitungan periode keuangan diuji dengan data sintetis: penjualan, retur dari transaksi periode sebelumnya, HPP FIFO, dan pengeluaran menghasilkan omzet bersih Rp100, HPP Rp40, laba kotor Rp60, biaya Rp30, hasil setelah biaya Rp30.
+- Migrasi V2.4.0 menambahkan tabel pengeluaran dan RPC; tidak mengubah tabel produk, persediaan, batch FIFO, penjualan, pembayaran, retur, atau Storage yang sudah ada.
+
+BELUM DIVERIFIKASI DI LINGKUNGAN INI
+- Eksekusi migrasi pada Supabase produksi.
+- Pengujian login/transaksi terhadap database toko setelah deployment.
+- Hasil publikasi GitHub Pages.
+- Build APK biner. Android SDK/Android Studio tidak tersedia di lingkungan pembuatan; proyek Capacitor dan panduan build disertakan.
+
+CATATAN
+- Grafik keuangan dan analisis laba memerlukan migrasi V2.4.0.
+- Laba kotor tidak ditampilkan sebagai angka pasti jika ada detail penjualan/retur yang belum memiliki snapshot harga modal.
+- PWA cache hanya shell aplikasi; operasi Supabase tetap membutuhkan internet.

@@ -1,61 +1,39 @@
-# Tio Martani Kios — V2.3.3 Produksi
+# Tio Martani Kios — V2.4.0
 
-Paket ini adalah versi rilis produksi berbasis ZIP V2.3.3 yang dikirim pemilik. File `index.html` berada langsung di root agar dapat dipublikasikan melalui GitHub Pages.
+Pembaruan aplikasi toko berbasis GitHub Pages + Supabase. File `index.html` berada di root repository.
 
-## Apa yang berubah untuk paket produksi
+## Fitur V2.4.0
 
-- Di hosting HTTPS (misalnya GitHub Pages), aplikasi menggunakan Supabase produksi dan perubahan disimpan ke database Supabase.
-- Mode uji lokal hanya aktif saat aplikasi dibuka melalui `localhost` atau `127.0.0.1`.
-- Parameter `?localPreview=1` tidak lagi mengaktifkan mode uji pada situs publik.
-- Aplikasi menampilkan label `PRODUKSI · DATA SUPABASE` saat dijalankan di hosting HTTPS.
-- Aplikasi menolak dibuka langsung melalui `file://` atau HTTP non-localhost.
-- Ekspor JSON diberi keterangan yang jelas bahwa isinya hanya katalog produk, bukan backup penuh database/transaksi.
-- Ditambahkan `noindex, nofollow` karena aplikasi ini merupakan aplikasi internal.
+- Dashboard dan halaman keuangan dengan grafik.
+- Pencatatan pengeluaran operasional.
+- Analisis keuntungan produk berbasis HPP FIFO.
+- Riwayat transaksi dikelompokkan per tanggal seperti aplikasi mobile banking.
+- Pembatalan transaksi penuh melalui mekanisme retur dan jejak riwayat.
+- Riwayat stok masuk/keluar yang menampilkan saldo sebelum dan sesudah.
+- Input kuantitas bebas, misalnya `250 gram` atau `0,25 kg`.
+- PWA installable dan persiapan pembungkus Android melalui Capacitor.
 
-## Publikasi GitHub Pages
+## Urutan pembaruan produksi
 
-Lihat [PANDUAN-PUBLISH-PRODUKSI.md](PANDUAN-PUBLISH-PRODUKSI.md).
+1. Backup database Supabase terlebih dahulu.
+2. Terapkan hanya migrasi baru `supabase/migrations/20261128_v2_4_0_operating_expenses.sql` pada database yang sudah berjalan.
+3. Verifikasi menggunakan `CEK-MIGRASI-V2.4.0.sql` sampai tiga objek berstatus `OK`.
+4. Ganti file aplikasi di repository GitHub Pages menggunakan isi ZIP V2.4.0. Pertahankan folder `.github/`, `CNAME`, dan workflow backup yang masih dipakai.
+5. Hard refresh situs, login, dan buka menu Keuangan.
+
+**Jangan jalankan ulang `supabase.sql` pada database toko yang sudah berisi data. Jangan jalankan ulang seluruh migrasi lama.**
+
+## Android APK
+
+Proyek Capacitor disiapkan di `package.json` dan `capacitor.config.json`; salinan aplikasi Android ada di `www/`. Lihat `ANDROID-BUILD-GUIDE.md` untuk menghasilkan APK melalui Android Studio. APK biner belum disertakan karena proses build membutuhkan Android SDK/Android Studio.
 
 ## Koneksi Supabase
 
-Aplikasi menggunakan:
-- Project URL: `https://oaaryktbzjftkptoebzo.supabase.co`
-- Supabase Publishable Key yang tertanam pada frontend.
+Aplikasi menggunakan Supabase project yang sudah dikonfigurasi pada file sumber. Frontend hanya berisi publishable key. Jangan pernah menaruh Supabase Secret Key, service-role key, password database, atau Gemini API Key pada `index.html`/GitHub Pages.
 
-Publishable Key memang dirancang untuk dipakai di browser. Jangan pernah menaruh `sb_secret_...`, `service_role`, password database, atau `GEMINI_API_KEY` pada `index.html`, repository publik, atau GitHub Pages.
+## Batasan laporan
 
-`SUPABASE_DB_URL`, `BACKUP_ENCRYPTION_KEY`, dan `SUPABASE_SECRET_KEY` yang dipakai workflow backup berada di repository backup terpisah. Ketiganya bukan kredensial frontend aplikasi.
-
-## Persiapan database wajib
-
-1. Buka Supabase Dashboard → SQL Editor.
-2. Jalankan isi `CEK-KESIAPAN-DATABASE.sql`. Query ini hanya membaca metadata; tidak mengubah data toko.
-3. Jika semua objek menunjukkan `OK`, database sudah memiliki objek utama yang dibutuhkan aplikasi.
-4. Jika ada `MISSING` atau `CHECK`, jangan langsung menjalankan semua SQL. Periksa migrasi yang belum diterapkan dan jalankan hanya yang memang belum ada, sesuai urutan pada panduan rilis.
-5. `supabase.sql` adalah skema dasar untuk proyek Supabase baru/kosong. **Jangan jalankan ulang file ini pada database toko yang sudah berisi data** tanpa pemeriksaan dan rencana migrasi.
-
-## Supabase Edge Function AI
-
-Kode fungsi AI tersedia di `supabase/functions/recognize-product/index.ts`. Untuk mengaktifkan versi AI yang disertakan:
-
-- Deploy fungsi `recognize-product` ke project Supabase `oaaryktbzjftkptoebzo`.
-- Pastikan Supabase Secret `GEMINI_API_KEY` sudah tersedia.
-- Pertahankan `verify_jwt = true` pada `supabase/config.toml`.
-
-Perintah CLI dan urutan persiapan tersedia di panduan rilis. Fitur selain pencarian AI tidak memerlukan Gemini API Key.
-
-## Pengujian yang tersedia dan batasannya
-
-- `HASIL-PENGUJIAN-V2.3.3.txt` dan `TEST-OUTPUT-V2.3.3.json` adalah hasil uji yang disertakan bersama ZIP sumber.
-- Pengujian V2.3.3 dilakukan dengan Chromium dan data uji terisolasi/in-memory.
-- Pengujian tersebut **bukan** bukti bahwa database Supabase produksi, migrasi, Storage, Edge Function, jaringan nyata, dan sinkronisasi antarperangkat sudah tervalidasi.
-- Sebelum transaksi toko sungguhan, selesaikan pemeriksaan database dan uji login/baca data. Uji perubahan stok/penjualan hanya menggunakan produk uji yang disepakati.
-
-## Struktur paket
-
-- `index.html` — aplikasi web.
-- `supabase.sql` — skema dasar untuk proyek baru/kosong.
-- `supabase/migrations/` — migrasi database berurutan.
-- `supabase/functions/recognize-product/` — Edge Function AI.
-- `CEK-KESIAPAN-DATABASE.sql` — pemeriksaan read-only objek database.
-- `PANDUAN-PUBLISH-PRODUKSI.md` — panduan publikasi dan persiapan produksi.
+- HPP per produk memakai `unit_cost_snapshot` dari batch FIFO saat penjualan.
+- Jika modal batch tidak diketahui, laba tidak ditampilkan sebagai angka pasti.
+- Hasil setelah biaya operasional bukan laporan laba bersih akuntansi penuh.
+- PWA menyediakan cache shell aplikasi; login, sinkronisasi, transaksi, dan data keuangan tetap memerlukan koneksi internet.
