@@ -85,8 +85,9 @@ const f=await ctx.loadFinanceData(range),report=await ctx.loadSalesReportData(ra
 eq({revenue:f.revenue,hpp:f.hpp,profit:f.grossProfit,products:f.productProfit.map(x=>x.profit),sales:report.sales.length,returns:report.returnItems.length},{revenue:0,hpp:12500,profit:-12500,products:[-12500],sales:1,returns:1});
 // Another sale and sellable return: stock returns to its previous level and profit remains unchanged.
 ctx.products[0].inventory.current_quantity=.75;
-run("saleCart=[{product_id:'weight',product:products[0],quantity:.222}];var sale2=localCreateSale('',4440,'').sale");
+run("saleCart=[{product_id:'weight',product:products[0],quantity:.222}];var sale2=localCreateSale('',5000,'').sale");
 assert.equal(inventoryState.inventory.weight.current_quantity,.528);
+eq({received:ctx.sale2.payments[0].amount_received,applied:ctx.sale2.payments[0].amount_applied,change:ctx.sale2.payments[0].change_amount,status:ctx.sale2.payment_status},{received:5000,applied:4440,change:560,status:'paid'});
 run("localProcessSaleReturn(sale2.id,[{sale_item_id:sale2.items[0].id,quantity:.222,condition:'resellable'}],'Layak','')");
 assert.equal(inventoryState.inventory.weight.current_quantity,.75);
 const after=await ctx.loadFinanceData(range);
