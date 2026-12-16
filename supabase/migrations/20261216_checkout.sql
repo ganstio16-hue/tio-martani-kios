@@ -245,13 +245,8 @@ $$;
 revoke all on function public.tmk_export_backup() from public, anon;
 grant execute on function public.tmk_export_backup() to authenticated;
 
--- Production cutover: apply only with the matching frontend, after backup and staging tests.
--- Old RPCs must not be accessible to clients once the idempotent wrappers are active.
-revoke execute on function public.complete_sale(jsonb,text,numeric,text) from public, anon, authenticated;
-revoke execute on function public.record_sale_payment(uuid,numeric,text) from public, anon, authenticated;
-revoke execute on function public.adjust_inventory_stock(uuid,text,numeric,text) from public, anon, authenticated;
-revoke execute on function public.record_inventory_purchase(uuid,numeric,text,numeric,date,text,text,numeric,boolean) from public, anon, authenticated;
-revoke execute on function public.process_sale_return(uuid,jsonb,text,text) from public, anon, authenticated;
+-- Compatibility during rollout: old authenticated RPCs stay callable until all clients are upgraded.
+-- New clients use the idempotent wrappers above; retire legacy RPCs in a later migration.
 
 -- Trigger-only functions are not client RPCs.
 revoke execute on function public.log_product_price_change() from public, anon, authenticated;
