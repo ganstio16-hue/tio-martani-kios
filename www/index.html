@@ -1338,6 +1338,9 @@
     .finance-section-gap{margin-top:14px}
     @media(min-width:760px){.finance-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.finance-dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.finance-charts-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}.expense-form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:600px){.finance-toolbar{align-items:stretch}.finance-custom-range{margin-left:0;width:100%}.finance-date-fields{display:grid;grid-template-columns:1fr 1fr}.finance-date-fields button{grid-column:1/-1}.finance-category-row{grid-template-columns:minmax(72px,1fr) minmax(55px,1.2fr) auto;gap:6px}.finance-category-value{font-size:10px}.expense-form-grid{grid-template-columns:1fr}.expense-form-grid .span-2{grid-column:1}.sales-day-heading{top:64px}.sales-record{grid-template-columns:minmax(0,1fr) auto}.sales-record .btn{grid-column:1/-1;justify-self:end}}
+      .sale-weight-button{min-width:74px;min-height:34px;font-size:12px;white-space:normal;max-width:115px}
+    .sale-weight-link{display:block;padding:3px 0;border:0;background:transparent;color:var(--green);font-size:11px;font-weight:750;text-align:left;cursor:pointer}
+    #saleWeightInput{font-size:20px;min-height:52px;font-weight:700}
   </style>
 </head>
 <body>
@@ -1566,12 +1569,12 @@
         </section>
       </section>
       <section id="view-sales" class="view hidden">
-        <div class="page-head"><div><div class="eyebrow">Penjualan toko</div><h2>Kasir</h2><p>Cari produk dan ketik jumlah secara bebas. Barang timbang bisa ditulis 250 gram atau 0,25 kg.</p></div></div>
+        <div class="page-head"><div><div class="eyebrow">Penjualan toko</div><h2>Kasir</h2><p>Cari produk atau pindai barcode. Tekan Timbang untuk mengisi berat dalam gram.</p></div></div>
         <button type="button" class="btn btn-secondary hidden" id="verifyPending">Periksa transaksi tertunda sebelum menjual lagi</button>
         <div id="salesCheckoutPanel" class="sales-layout">
           <section class="panel sales-workspace">
             <div class="sales-workspace-section sales-workspace-products">
-              <div class="sales-workspace-heading"><div><h3>Pilih barang</h3><p>Harga mengikuti stok terlama (FIFO). Untuk barang timbang, ketik jumlah dan satuan langsung, tanpa pilihan ukuran.</p></div></div>
+              <div class="sales-workspace-heading"><div><h3>Pilih barang</h3><p>Harga mengikuti stok terlama (FIFO). Barang timbang dapat diisi sesuai berat sebenarnya.</p></div></div>
               <div class="sales-workspace-body">
                 <div class="sales-search-row"><input id="saleProductSearch" type="search" placeholder="Cari produk yang dibutuhkan…" autocomplete="off"><button id="saleScanButton" class="btn btn-secondary btn-small sales-search-action" type="button" aria-label="Scan barcode"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Scan Barcode</span></button><button id="salePhotoSearchButton" class="btn btn-primary btn-small sales-search-action" type="button" aria-label="Cari produk dengan foto"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Cari Foto</span></button></div>
                 <div id="saleCategoryChips" class="sales-category-chips" aria-label="Kategori produk"></div>
@@ -2719,6 +2722,33 @@
       if(!isFractionalUnit(baseUnit)&&Math.abs(rounded-Math.round(rounded))>0.0000001)throw new Error(`Jumlah ${baseUnit} harus bilangan utuh.`);
       return rounded;
     }
+    function isWeightUnit(unit){return unitMeasure(unit).family==='mass';}
+    function weightInputValue(quantity,unit){
+      let value=(Number(quantity||0)*unitMeasure(unit).factor).toFixed(4).replace(/\.?0+$/,'');
+      if(/^[1-9]\d*\.\d{3}$/.test(value))value+='0';
+      return value.replace('.',',');
+    }
+    function formatWeight(quantity,unit){
+      return formatQuantity(Number(quantity||0)*unitMeasure(unit).factor)+' gram';
+    }
+    // Jumlah tanpa satuan pada kasir/retur barang timbang adalah gram.
+    // 1,250 gram dan 1.250 gram dianggap 1250 gram; 1,250 kg berarti 1,25 kg.
+    function parseTradeQuantity(raw,baseUnit,{allowZero=false}={}){
+      if(!isWeightUnit(baseUnit))return parseQuantityInput(raw,baseUnit,{allowZero});
+      const source=String(raw??'').trim().toLocaleLowerCase('id-ID');
+      const match=source.match(/^([+-]?[\d.,]+)\s*([\p{L}]+)?$/u);
+      if(!match)throw new Error('Masukkan berat, misalnya 250 atau 222 gram.');
+      let number=match[1];
+      const entered=match[2]||'gram',unit=unitMeasure(entered);
+      if(unit.family!=='mass')throw new Error('Gunakan satuan berat, misalnya gram atau kg.');
+      if(unit.factor===1){
+        if(/^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d{1,4})?$/.test(number))number=number.replace(/\./g,'').replace(',','.');
+        else if(/^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d{1,4})?$/.test(number))number=number.replace(/,/g,'');
+      }
+      const quantity=parseQuantityInput(number+' '+entered,baseUnit,{allowZero});
+      if(quantity===0&&Number(number.replace(',','.'))!==0)throw new Error('Berat terlalu kecil untuk ketelitian satuan produk.');
+      return quantity;
+    }
     function quantityInputHint(unit){return isFractionalUnit(unit)?`Ketik bebas, misalnya 250 gram atau 0,25 ${unit}. Nilai disimpan dalam satuan ${unit}.`:`Ketik jumlah dalam ${unit}.`; }
     function quantityStepForUnit(unit){const u=String(unit||'').trim().toLowerCase();if(['kg','kilogram','liter','litre','l','meter','m'].includes(u))return 0.1;if(['gram','g','ml','mililiter','cm'].includes(u))return 1;return 1;}
     function setQuantityInputRule(input,unit,allowZero=false){
@@ -3805,10 +3835,65 @@ Lanjutkan?`
       return {complete:remaining<=0.00001&&product.inventory?.fifo_consistent!==false,total:Math.round(total*100)/100,allocations,remaining,priceLabel:priceLabel||'Harga batch belum tersedia'};
     }
     function getSaleCartTotal(){return saleCart.reduce((sum,item)=>sum+getSaleItemPricing(item).total,0);}
+    function openWeightEntry(productId,fromCart=false){
+      const product=products.find(row=>row.id===productId);
+      if(!product||!isWeightUnit(product.unit))return;
+      const existing=saleCart.find(row=>row.product_id===productId);
+      const returnToCart=fromCart||saleCartModalOpen;
+      resetSaleCartModalState();
+      $('modalTitle').textContent='Timbang · '+product.name;
+      $('modalContent').innerHTML=`<form id="saleWeightForm">
+        <div class="field"><label for="saleWeightInput">Total berat (gram)</label><input id="saleWeightInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Contoh: 250" value="${existing?esc(weightInputValue(existing.quantity,product.unit)):''}" required><span class="hint">Ketik angka gram, misalnya 222, 250, atau 1250. Bisa juga ketik 1,25 kg. 0 untuk menghapus barang.</span></div>
+        ${inventoryEnabled(product)?`<p class="sales-help">Stok tersedia: ${esc(formatWeight(product.inventory.current_quantity,product.unit))}</p>`:''}
+        <div class="sales-payment-preview"><div><span>Berat</span><strong id="saleWeightPreview">—</strong></div><div><span>Total harga produk</span><strong id="saleWeightPrice">—</strong></div></div>
+        <p class="sales-help" id="saleWeightStatus" aria-live="polite"></p>
+        <div class="form-actions"><button type="button" class="btn btn-secondary" id="cancelSaleWeight">Batal</button><button type="submit" class="btn btn-primary" id="saveSaleWeight" disabled>Simpan berat</button></div>
+      </form>`;
+      const input=$('saleWeightInput'),status=$('saleWeightStatus'),save=$('saveSaleWeight');
+      function readEntry(){
+        const current=products.find(row=>row.id===productId);
+        if(!current||!isWeightUnit(current.unit))throw new Error('Produk sudah tidak tersedia.');
+        const quantity=parseTradeQuantity(input.value,current.unit,{allowZero:true});
+        if(inventoryEnabled(current)&&(!inventoryFifoAvailable||current.inventory?.fifo_consistent===false))throw new Error('Stok belum dapat diperiksa. Muat ulang dahulu.');
+        if(inventoryEnabled(current)&&quantity>Number(current.inventory?.current_quantity||0))throw new Error('Stok hanya '+formatWeight(current.inventory.current_quantity,current.unit)+'.');
+        const pricing=getSaleItemPricing({product_id:productId,product:current,quantity});
+        if(quantity>0&&!pricing.complete)throw new Error('Jumlah stok belum mencukupi. Muat ulang stok.');
+        return {current,quantity,pricing};
+      }
+      function updateWeight(){
+        save.disabled=true;$('saleWeightPreview').textContent='—';$('saleWeightPrice').textContent='—';status.textContent='';
+        if(!input.value.trim())return;
+        try{
+          const {current,quantity,pricing}=readEntry();
+          $('saleWeightPreview').textContent=formatWeight(quantity,current.unit)+(unitMeasure(current.unit).factor===1?'':' ('+formatQuantity(quantity)+' '+current.unit+')');
+          $('saleWeightPrice').textContent=money(pricing.total);
+          save.textContent=quantity===0?'Hapus barang':'Simpan berat';save.disabled=false;
+        }catch(error){status.textContent=error.message;}
+      }
+      function closeWeight(){
+        if(returnToCart&&saleCart.length)openSaleCartModal();
+        else{$('modalBackdrop').classList.add('hidden');$('modalContent').replaceChildren();}
+      }
+      input.addEventListener('input',updateWeight);
+      $('cancelSaleWeight').addEventListener('click',closeWeight);
+      $('saleWeightForm').addEventListener('submit',event=>{
+        event.preventDefault();
+        try{
+          const {current,quantity}=readEntry(),item=saleCart.find(row=>row.product_id===productId);
+          if(quantity===0)saleCart=saleCart.filter(row=>row.product_id!==productId);
+          else if(item){item.quantity=quantity;item.product=current;item.unit_price=Number(current.selling_price||0);}
+          else saleCart.push({product_id:productId,product:current,quantity,unit_price:Number(current.selling_price||0)});
+          renderSaleCart();renderSaleProductResults();closeWeight();
+        }catch(error){status.textContent=error.message;}
+      });
+      $('modalBackdrop').classList.remove('hidden');
+      updateWeight();input.focus();input.select();
+    }
     function addToSaleCart(productId){
       const product=products.find(row=>row.id===productId);if(!product){notify('Produk tidak ditemukan.','error');return;}
       if(inventoryEnabled(product)&&!inventoryFifoAvailable){notify('Database belum memakai FIFO. Pasang migrasi V2.0.0 terlebih dahulu.','error');return;}
       if(inventoryEnabled(product)&&product.inventory?.fifo_consistent===false){notify('Jumlah stok dan rincian batch belum cocok. Periksa riwayat stok sebelum menjual.','error');return;}
+      if(isWeightUnit(product.unit)){openWeightEntry(productId);return;}
       const existing=saleCart.find(row=>row.product_id===productId);
       const step=quantityStepForUnit(product.unit);
       const nextQuantity=Number((Number(existing?.quantity||0)+step).toFixed(4));
@@ -3863,7 +3948,9 @@ Lanjutkan?`
         const salePhoto=product.photo_url
           ?`<button class="sales-photo-preview" type="button" data-sale-photo-preview="${esc(product.id)}" aria-label="Lihat foto ${esc(product.name)}">${photoMarkup(product,true)}</button>`
           :photoMarkup(product,true);
-        const quantityControl=quantity>0
+        const quantityControl=isWeightUnit(product.unit)
+          ?`<button type="button" class="sales-add-product sale-weight-button" data-sale-weight="${esc(product.id)}" ${!quantity&&disabled?'disabled':''} aria-label="Atur berat ${esc(product.name)}">${quantity>0?esc(formatWeight(quantity,product.unit)):disabled?'Stok tidak tersedia':'Timbang'}</button>`
+          :quantity>0
           ?`<div class="sales-inline-quantity" aria-label="Jumlah beli ${esc(product.name)}">
               <button type="button" aria-label="Kurangi jumlah ${esc(product.name)}" data-sale-step="-1" data-sale-product="${esc(product.id)}">−</button>
               <input class="quantity-free-input" type="text" inputmode="decimal" value="${esc(formatQuantity(quantity))}" placeholder="Jumlah ${esc(product.unit||'pcs')}" title="Ketik jumlah bebas, contoh 250 gram atau 0,25 kg" aria-label="Jumlah beli ${esc(product.name)}" data-sale-product-quantity="${esc(product.id)}">
@@ -3901,11 +3988,11 @@ Lanjutkan?`
         return `<article class="sale-cart-modal-item" data-sale-modal-item="${esc(item.product_id)}">
           ${photo}
           <div class="sale-cart-modal-info"><strong>${esc(product.name||'Produk')}</strong><small>${esc(pricing.priceLabel)}</small><b>${money(subtotal)}</b></div>
-          <div class="sale-cart-modal-controls">
+          ${isWeightUnit(product.unit)?`<button type="button" class="sales-add-product sale-weight-button" data-sale-weight="${esc(item.product_id)}" aria-label="Ubah berat ${esc(product.name)}">${esc(formatWeight(item.quantity,product.unit))}</button>`:`<div class="sale-cart-modal-controls">
             <button type="button" data-sale-modal-step="-1" data-sale-modal-product="${esc(item.product_id)}" aria-label="Kurangi">−</button>
             <input class="quantity-free-input" type="text" inputmode="decimal" value="${esc(formatQuantity(item.quantity))}" placeholder="Jumlah ${esc(product.unit||'pcs')}" title="Ketik jumlah bebas, contoh 250 gram atau 0,25 kg" data-sale-modal-quantity="${esc(item.product_id)}" aria-label="Jumlah ${esc(product.name)}">
             <button type="button" data-sale-modal-step="1" data-sale-modal-product="${esc(item.product_id)}" aria-label="Tambah" ${inventoryEnabled(product)&&Number(item.quantity)>=Number(product.inventory?.current_quantity||0)?'disabled':''}>+</button>
-          </div>
+          </div>`}
           <button class="sale-cart-modal-remove" type="button" data-sale-modal-remove="${esc(item.product_id)}" aria-label="Hapus ${esc(product.name)}">×</button>
         </article>`;
       }).join('');
@@ -3953,7 +4040,7 @@ Lanjutkan?`
         const product=item.product||products.find(row=>row.id===item.product_id)||{};
         const pricing=getSaleItemPricing(item),subtotal=pricing.total;
         return `<article class="sales-cart-item sales-cart-item-compact" data-sale-cart-item="${esc(item.product_id)}">
-          <div class="sales-cart-head"><div style="min-width:0"><strong>${esc(product.name||'Produk')}</strong><small>${formatQuantity(item.quantity)} ${esc(product.unit||'pcs')} · ${esc(pricing.priceLabel)}</small></div><strong class="sales-cart-subtotal">${money(subtotal)}</strong><button class="icon-btn danger" type="button" title="Hapus barang" aria-label="Hapus ${esc(product.name)}" data-sale-remove="${esc(item.product_id)}">×</button></div>
+          <div class="sales-cart-head"><div style="min-width:0"><strong>${esc(product.name||'Produk')}</strong><small>${isWeightUnit(product.unit)?esc(formatWeight(item.quantity,product.unit)):`${formatQuantity(item.quantity)} ${esc(product.unit||'pcs')}`} · ${esc(pricing.priceLabel)}</small>${isWeightUnit(product.unit)?`<button type="button" class="sale-weight-link" data-sale-weight="${esc(item.product_id)}">Ubah berat</button>`:''}</div><strong class="sales-cart-subtotal">${money(subtotal)}</strong><button class="icon-btn danger" type="button" title="Hapus barang" aria-label="Hapus ${esc(product.name)}" data-sale-remove="${esc(item.product_id)}">×</button></div>
         </article>`;
       }).join('');
       updateSaleCartBar();
@@ -4080,7 +4167,7 @@ Lanjutkan?`
       if(LOCAL_PREVIEW){
         const allSales=readLocalSalesState().sales;
         const inRange=value=>{const time=new Date(value||0).getTime();return Number.isFinite(time)&&time>=Date.parse(range.start)&&time<Date.parse(range.end);};
-        const sales=allSales.filter(sale=>inRange(sale.created_at)&&sale.sale_status!=='cancelled');
+        const sales=allSales.filter(sale=>inRange(sale.created_at));
         const returns=[];
         for(const sale of allSales)for(const row of sale.returns||[])if(inRange(row.created_at))returns.push({...row,sale_id:sale.id});
         const items=sales.flatMap(sale=>(sale.items||[]).map(item=>({...item,sale_id:sale.id})));
@@ -4089,7 +4176,7 @@ Lanjutkan?`
       }
       const sales=await fetchAllSalesReportRows(()=>client.from('sales').select('id,invoice_number,total_amount,sale_status,created_at').gte('created_at',range.start).lt('created_at',range.end).order('created_at',{ascending:false}));
       const returns=await fetchAllSalesReportRows(()=>client.from('sale_returns').select('id,sale_id,refund_amount,created_at').gte('created_at',range.start).lt('created_at',range.end).order('created_at',{ascending:false}));
-      const validSales=sales.filter(sale=>sale.sale_status!=='cancelled');
+      const validSales=sales; // Penjualan asli dan retur dibukukan terpisah, termasuk pembatalan utang.
       const saleIds=validSales.map(sale=>sale.id);
       const returnIds=returns.map(row=>row.id);
       const [items,returnItems]=await Promise.all([
@@ -4188,7 +4275,7 @@ Lanjutkan?`
         ]);
         periodItems=loadedPeriodItems;parentSales=[...sales,...loadedParentSales];
         const parentMap=new Map(parentSales.map(row=>[row.id,row]));
-        const validReturnIds=returns.filter(row=>parentMap.get(row.sale_id)?.sale_status!=='cancelled').map(row=>row.id);
+        const validReturnIds=returns.filter(row=>parentMap.has(row.sale_id)).map(row=>row.id);
         returnItems=validReturnIds.length?await fetchSalesReportRowsByIds('sale_return_items','return_id',validReturnIds):[];
         const returnedSaleItemIds=[...new Set(returnItems.map(row=>row.sale_item_id).filter(Boolean))],existingItemIds=new Set(periodItems.map(row=>row.id)),missingItemIds=returnedSaleItemIds.filter(id=>!existingItemIds.has(id));
         const additionalItems=missingItemIds.length?await fetchSalesReportRowsByIds('sale_items','id',missingItemIds):[];
@@ -4198,9 +4285,9 @@ Lanjutkan?`
       }
       if(LOCAL_PREVIEW)allItems=(readLocalSalesState().sales||[]).flatMap(sale=>(sale.items||[]).map(row=>({...row,sale_id:sale.id})));
       const parentMap=new Map(parentSales.map(row=>[row.id,row]));
-      const validSales=sales.filter(row=>row.sale_status!=='cancelled');
+      const validSales=sales; // Retur membalik omzet. Barang rusak tidak membalik HPP.
       const validSaleIds=new Set(validSales.map(row=>row.id));
-      const validReturns=returns.filter(row=>{const parent=parentMap.get(row.sale_id);return !!parent&&parent.sale_status!=='cancelled';});
+      const validReturns=returns.filter(row=>parentMap.has(row.sale_id));
       const validReturnIds=new Set(validReturns.map(row=>row.id));
       const validReturnItems=returnItems.filter(row=>validReturnIds.has(row.return_id));
       const validPeriodItems=periodItems.filter(row=>validSaleIds.has(row.sale_id));
@@ -4220,7 +4307,7 @@ Lanjutkan?`
       const getProductRow=(item)=>{const key=item.product_id||`name:${String(item.product_name||'Produk').toLocaleLowerCase('id-ID')}`;if(!productMap.has(key))productMap.set(key,{name:item.product_name||'Produk dihapus',unit:item.unit||'unit',quantity:0,revenue:0,hpp:0,unknown:false});return productMap.get(key);};
       for(const item of validPeriodItems){const row=getProductRow(item),qty=Number(item.quantity||0);row.quantity+=qty;row.revenue+=Number(item.line_total||qty*Number(item.sold_unit_price||0));if(item.unit_cost_snapshot===null||item.unit_cost_snapshot===undefined)row.unknown=true;else row.hpp+=qty*Number(item.unit_cost_snapshot||0);}
       for(const item of validReturnItems){const original=itemById.get(item.sale_item_id),row=getProductRow(original||item),qty=Number(item.quantity||0);row.quantity-=qty;row.revenue-=Number(item.line_refund_amount||0);if(item.condition==='resellable'&&original&&original.unit_cost_snapshot!==null&&original.unit_cost_snapshot!==undefined)row.hpp-=qty*Number(original.unit_cost_snapshot||0);else if(item.condition==='resellable')row.unknown=true;}
-      const productProfit=[...productMap.values()].filter(row=>row.quantity>0.00001||Math.abs(row.revenue)>0.005).map(row=>({...row,profit:row.unknown?null:row.revenue-row.hpp,margin:row.unknown||row.revenue<=0?null:(row.revenue-row.hpp)/row.revenue*100})).sort((a,b)=>(b.profit??-Infinity)-(a.profit??-Infinity));
+      const productProfit=[...productMap.values()].filter(row=>Math.abs(row.quantity)>0.00001||Math.abs(row.revenue)>0.005||Math.abs(row.hpp)>0.005||row.unknown).map(row=>({...row,profit:row.unknown?null:row.revenue-row.hpp,margin:row.unknown||row.revenue<=0?null:(row.revenue-row.hpp)/row.revenue*100})).sort((a,b)=>(b.profit??-Infinity)-(a.profit??-Infinity));
       const daily=new Map();
       const dayFor=key=>{if(!daily.has(key))daily.set(key,{date:key,revenue:0,hpp:0,expenses:0,profit:0});return daily.get(key);};
       for(const sale of validSales){const key=financeDateKey(new Date(sale.created_at));dayFor(key).revenue+=Number(sale.total_amount||0);}
@@ -4575,7 +4662,7 @@ Lanjutkan?`
         return `<div class="sales-detail-line"><div><strong>${esc(item.product_name)}</strong><small>${formatQuantity(item.quantity)} ${esc(item.unit)} · Harga jual ${money(item.sold_unit_price)}${returnedQty?` · Kembali ${formatQuantity(returnedQty)} ${esc(item.unit)}`:''}</small></div><strong>${money(Number(item.line_total||0))}</strong></div>`;
       }).join('');
       const paymentRows=(sale.payments||[]).map(payment=>`<div class="sales-detail-line"><div><strong>Pembayaran tunai</strong><small>${dateTime(payment.received_at||payment.created_at)}${payment.notes?` · ${esc(payment.notes)}`:''}</small></div><strong>${money(payment.amount_applied)}${Number(payment.change_amount||0)>0?`<small>Kembalian ${money(payment.change_amount)}</small>`:''}</strong></div>`).join('');
-      const returnRows=(sale.returns||[]).map(row=>`<div class="sales-detail-line"><div><strong>${esc(row.return_code||'Retur')}</strong><small>${dateTime(row.created_at)} · ${esc(row.reason||'')}</small></div><strong>${money(row.refund_amount||0)}<small>Pengembalian uang</small></strong></div>`).join('');
+      const returnRows=(sale.returns||[]).map(row=>`<div class="sales-detail-line"><div><strong>${esc(row.return_code||'Retur')}</strong><small>${dateTime(row.created_at)} · ${esc(row.reason||'')}</small>${(row.items||[]).map(item=>`<small>${esc(item.product_name||'Produk')} · ${isWeightUnit(item.unit)?esc(formatWeight(item.quantity,item.unit)):`${formatQuantity(item.quantity)} ${esc(item.unit||'pcs')}`} · ${item.condition==='damaged'?'Rusak (tidak masuk stok jual)':'Layak jual'}` ).join('')}</div><strong>${money(row.refund_amount||0)}<small>Pengembalian uang</small></strong></div>`).join('');
       const returnReady=(sale.items||[]).length>0&&(sale.items||[]).every(item=>!!item.id);
       $('modalContent').innerHTML=`<div class="inventory-preview"><div class="inventory-preview-row"><span>Pelanggan</span><strong>${esc(sale.customer_name||'Pelanggan umum')}</strong></div><div class="inventory-preview-row"><span>Tanggal</span><strong>${dateTime(sale.created_at)}</strong></div><div class="inventory-preview-row"><span>Status</span><strong>${saleStatusLabel(sale.sale_status)} · ${salePaymentLabel(sale.payment_status)}</strong></div></div>
         <div class="sales-detail-block"><h4>Barang dibeli</h4>${itemRows||'<p class="muted">Tidak ada rincian barang.</p>'}</div>
@@ -4656,21 +4743,21 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       if(!(sale.items||[]).length||(sale.items||[]).some(item=>!item.id)){notify('Rincian barang transaksi masih disiapkan. Coba lagi sebentar.','error');return;}
       const rows=(sale.items||[]).map(item=>{
         const available=Math.max(0,Number(item.quantity)-saleReturnedQuantity(sale,item.id));if(available<=0)return '';
-        return `<div class="sales-return-row"><strong>${esc(item.product_name)}</strong><div class="sales-help">Sisa yang dapat dikembalikan: ${formatQuantity(available)} ${esc(item.unit)} · ${money(item.sold_unit_price)}/${esc(item.unit)}</div><div class="sales-return-fields"><label>Jumlah retur<input class="quantity-free-input" type="text" inputmode="decimal" value="0" placeholder="Contoh: 250 gram" data-return-quantity="${esc(item.id)}"></label><label>Kondisi barang<select data-return-condition="${esc(item.id)}"><option value="resellable">Masih layak dijual</option><option value="damaged">Rusak / tidak layak jual</option></select></label></div></div>`;
+        return `<div class="sales-return-row"><strong>${esc(item.product_name)}</strong><div class="sales-help">Sisa yang dapat dikembalikan: ${formatQuantity(available)} ${esc(item.unit)} · ${money(item.sold_unit_price)}/${esc(item.unit)}</div><div class="sales-return-fields"><label>Jumlah retur (${isWeightUnit(item.unit)?'gram':esc(item.unit)})<input class="quantity-free-input" type="text" inputmode="decimal" value="0" placeholder="${isWeightUnit(item.unit)?'Contoh: 250':'Jumlah'}" data-return-quantity="${esc(item.id)}"></label><label>Kondisi barang<select data-return-condition="${esc(item.id)}"><option value="resellable">Masih layak dijual</option><option value="damaged">Rusak / tidak layak jual</option></select></label></div></div>`;
       }).join('');
       resetSaleCartModalState();
       $('modalBackdrop').classList.add('sale-return-modal-backdrop');
       $('modalTitle').textContent='Retur / batalkan barang';
-      $('modalContent').innerHTML=`<form id="saleReturnForm" data-sale-id="${esc(sale.id)}"><p class="sales-help">Masukkan jumlah barang yang dikembalikan. Barang layak jual masuk kembali ke stok jika stok produk diaktifkan. Barang rusak tidak masuk stok.</p><div id="saleReturnRows">${rows||'<div class="empty">Semua barang sudah dikembalikan.</div>'}</div><button class="btn btn-secondary btn-small" type="button" id="fillAllReturn">Pilih semua sisa barang</button><div class="field" style="margin-top:12px"><label for="saleReturnReason">Alasan retur *</label><input id="saleReturnReason" maxlength="180" required placeholder="Contoh: pembeli berubah pikiran"></div><div class="field"><label for="saleReturnNotes">Catatan (opsional)</label><textarea id="saleReturnNotes" rows="2" maxlength="500" placeholder="Keterangan tambahan"></textarea></div><div id="saleReturnPreview" class="sales-payment-preview"></div><div class="form-actions"><button class="btn btn-ghost" type="button" id="cancelSaleReturn">Batal</button><button class="btn btn-primary" type="submit">Simpan retur</button></div></form>`;
+      $('modalContent').innerHTML=`<form id="saleReturnForm" data-sale-id="${esc(sale.id)}"><p class="sales-help">Masukkan jumlah barang yang dikembalikan. Barang layak jual masuk kembali ke stok jika stok produk diaktifkan. Barang rusak dicatat sebagai retur rusak dan tidak masuk stok jual. Untuk barang timbang, masukkan angka gram.</p><div id="saleReturnRows">${rows||'<div class="empty">Semua barang sudah dikembalikan.</div>'}</div><button class="btn btn-secondary btn-small" type="button" id="fillAllReturn">Pilih semua sisa barang</button><div class="field" style="margin-top:12px"><label for="saleReturnReason">Alasan retur *</label><input id="saleReturnReason" maxlength="180" required placeholder="Contoh: pembeli berubah pikiran"></div><div class="field"><label for="saleReturnNotes">Catatan (opsional)</label><textarea id="saleReturnNotes" rows="2" maxlength="500" placeholder="Keterangan tambahan"></textarea></div><div id="saleReturnPreview" class="sales-payment-preview"></div><div class="form-actions"><button class="btn btn-ghost" type="button" id="cancelSaleReturn">Batal</button><button class="btn btn-primary" type="submit">Simpan retur</button></div></form>`;
       $('modalContent').querySelectorAll('[data-return-quantity]').forEach(input=>input.addEventListener('input',updateSaleReturnPreview));
-      $('fillAllReturn').addEventListener('click',()=>{$('modalContent').querySelectorAll('[data-return-quantity]').forEach(input=>{const item=salesRecords.find(row=>row.id===$('saleReturnForm')?.dataset.saleId)?.items.find(row=>row.id===input.dataset.returnQuantity);const available=item?Math.max(0,Number(item.quantity)-saleReturnedQuantity(salesRecords.find(row=>row.id===$('saleReturnForm').dataset.saleId),item.id)):0;input.value=formatQuantity(available);});updateSaleReturnPreview();});
+      $('fillAllReturn').addEventListener('click',()=>{$('modalContent').querySelectorAll('[data-return-quantity]').forEach(input=>{const item=salesRecords.find(row=>row.id===$('saleReturnForm')?.dataset.saleId)?.items.find(row=>row.id===input.dataset.returnQuantity);const available=item?Math.max(0,Number(item.quantity)-saleReturnedQuantity(salesRecords.find(row=>row.id===$('saleReturnForm').dataset.saleId),item.id)):0;input.value=item&&isWeightUnit(item.unit)?weightInputValue(available,item.unit):formatQuantity(available);});updateSaleReturnPreview();});
       $('cancelSaleReturn').addEventListener('click',()=>{resetSaleCartModalState();$('modalBackdrop').classList.add('hidden');});
       updateSaleReturnPreview();
     }
     function updateSaleReturnPreview(){
       const form=$('saleReturnForm');if(!form)return;const sale=salesRecords.find(row=>row.id===form.dataset.saleId);if(!sale)return;
       let newReturnValue=0;
-      $('modalContent').querySelectorAll('[data-return-quantity]').forEach(input=>{const item=sale.items.find(row=>row.id===input.dataset.returnQuantity);if(item){try{newReturnValue+=Math.max(0,parseQuantityInput(input.value||'0',item.unit,{allowZero:true}))*Number(item.sold_unit_price||0);}catch(error){}}});
+      $('modalContent').querySelectorAll('[data-return-quantity]').forEach(input=>{const item=sale.items.find(row=>row.id===input.dataset.returnQuantity);if(item){try{newReturnValue+=Math.max(0,parseTradeQuantity(input.value||'0',item.unit,{allowZero:true}))*Number(item.sold_unit_price||0);}catch(error){}}});
       const newNetTotal=Math.max(0,saleNetTotal(sale)-newReturnValue),netPaid=saleNetPaid(sale),cashRefund=Math.max(0,netPaid-newNetTotal),newBalance=Math.max(0,newNetTotal-(netPaid-cashRefund));
       $('saleReturnPreview').innerHTML=`<div><span>Nilai barang yang dikembalikan</span><strong>${money(newReturnValue)}</strong></div><div><span>Uang yang perlu dikembalikan</span><strong>${money(cashRefund)}</strong></div><div><span>Sisa utang setelah retur</span><strong>${money(newBalance)}</strong></div>`;
     }
@@ -4716,7 +4803,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       event.preventDefault();const form=event.target,saleId=form.dataset.saleId,reason=$('saleReturnReason').value.trim(),notes=$('saleReturnNotes').value.trim();
       if(!reason)throw new Error('Alasan retur wajib diisi.');
       const sale=salesRecords.find(row=>row.id===saleId);if(!sale)throw new Error('Transaksi tidak ditemukan.');
-      const items=[];$('modalContent').querySelectorAll('[data-return-quantity]').forEach(input=>{const item=sale.items.find(row=>row.id===input.dataset.returnQuantity);const quantity=item?parseQuantityInput(input.value||'0',item.unit,{allowZero:true}):0;if(quantity>0){items.push({sale_item_id:input.dataset.returnQuantity,quantity,condition:$('modalContent').querySelector(`[data-return-condition="${CSS.escape(input.dataset.returnQuantity)}"]`)?.value||'resellable'});}});
+      const items=[];$('modalContent').querySelectorAll('[data-return-quantity]').forEach(input=>{const item=sale.items.find(row=>row.id===input.dataset.returnQuantity);const quantity=item?parseTradeQuantity(input.value||'0',item.unit,{allowZero:true}):0;if(quantity>0){items.push({sale_item_id:input.dataset.returnQuantity,quantity,condition:$('modalContent').querySelector(`[data-return-condition="${CSS.escape(input.dataset.returnQuantity)}"]`)?.value||'resellable'});}});
       if(!items.length)throw new Error('Pilih barang dan jumlah yang akan dikembalikan.');
       const button=event.submitter||form.querySelector('[type="submit"]');setBusy(button,true,'Menyimpan…');
       try{
@@ -5408,10 +5495,10 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       const match=await findProductByCodeAsync(normalized,codeType);
       if(!match){setBarcodeScannerStatus(`Kode terdeteksi: ${normalized}. Produk belum terdaftar. Coba kode lain atau ketik kodenya.`,'warning');barcodeScanHandled=false;if(keepModalOnMiss)$('manualBarcodeCode').focus();return;}
       if(target==='saleProductSearch'){
-        setBarcodeScannerStatus('Produk ditemukan. Menambahkan ke keranjang…','success');
+        setBarcodeScannerStatus(isWeightUnit(match.unit)?'Produk ditemukan. Masukkan berat…':'Produk ditemukan. Menambahkan ke keranjang…','success');
         await stopBarcodeScanner();
         addToSaleCart(match.id);
-        const input=$('saleProductSearch');if(input){input.value='';input.focus();}
+        const input=$('saleProductSearch');if(input){input.value='';if(!isWeightUnit(match.unit))input.focus();}
         renderSaleProductResults();
         return;
       }
@@ -5699,9 +5786,9 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     $('saleCartBarButton').addEventListener('click',openSaleCartModal);
     $('saleScanButton').addEventListener('click',()=>startBarcodeScanner('saleProductSearch'));
     $('salePhotoSearchButton').addEventListener('click',()=>openPhotoSearch('sale'));
-    $('saleProductResults').addEventListener('click',event=>{const step=event.target.closest('[data-sale-step]');if(step){changeSaleCartQuantity(step.dataset.saleProduct,Number(step.dataset.saleStep));return;}});
+    $('saleProductResults').addEventListener('click',event=>{const weight=event.target.closest('[data-sale-weight]');if(weight){openWeightEntry(weight.dataset.saleWeight);return;}const step=event.target.closest('[data-sale-step]');if(step){changeSaleCartQuantity(step.dataset.saleProduct,Number(step.dataset.saleStep));return;}});
     $('saleProductResults').addEventListener('change',updateSaleProductQuantity);
-    $('saleCartList').addEventListener('click',event=>{const button=event.target.closest('[data-sale-remove]');if(button){saleCart=saleCart.filter(item=>item.product_id!==button.dataset.saleRemove);renderSaleCart();renderSaleProductResults();}});
+    $('saleCartList').addEventListener('click',event=>{const weight=event.target.closest('[data-sale-weight]');if(weight){openWeightEntry(weight.dataset.saleWeight);return;}const button=event.target.closest('[data-sale-remove]');if(button){saleCart=saleCart.filter(item=>item.product_id!==button.dataset.saleRemove);renderSaleCart();renderSaleProductResults();}});
     $('clearSaleCart').addEventListener('click',async()=>{if(!saleCart.length)return;if(await appConfirm({title:'Kosongkan keranjang?',message:'Semua barang yang ada di keranjang akan dihapus.',confirmLabel:'Kosongkan'})){saleCart=[];renderSaleCart();}});
     $('saleCheckoutButton').addEventListener('click',openSaleCheckout);
     $('salesHistorySearch').addEventListener('input',renderSalesHistory);
@@ -5720,6 +5807,8 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     $('salesHistoryList').addEventListener('click',event=>{const button=event.target.closest('[data-sale-detail]');if(button)showSaleDetail(button.dataset.saleDetail);});
     $('salesDebtList').addEventListener('click',event=>{const button=event.target.closest('[data-sale-pay]');if(button){openSalePaymentForm(button.dataset.salePay);$('modalBackdrop').classList.remove('hidden');}});
     $('modalContent').addEventListener('click',async event=>{
+      const weight=event.target.closest('[data-sale-weight]');
+      if(weight){openWeightEntry(weight.dataset.saleWeight,true);return;}
       const modalStep=event.target.closest('[data-sale-modal-step]');
       const modalRemove=event.target.closest('[data-sale-modal-remove]');
       const modalClear=event.target.closest('[data-sale-cart-clear]');
@@ -5910,7 +5999,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         if(action==='edit-batch-price'){try{showBatchPriceEditForm(productId,stockAction.dataset.stockBatch);}catch(error){notify(error.message||'Form ubah harga gagal dibuka.','error');}return;}
       }
       if(scanCode){startBarcodeScanner('productCodeInput',scanCode.dataset.inputId,scanCode.dataset.typeId);return;}
-      if(photoSaleAdd){const productId=photoSaleAdd.dataset.photoSaleAdd;closePhotoSearch();addToSaleCart(productId);const input=$('saleProductSearch');if(input){input.value='';input.focus();}renderSaleProductResults();return;}
+      if(photoSaleAdd){const productId=photoSaleAdd.dataset.photoSaleAdd;closePhotoSearch();addToSaleCart(productId);const input=$('saleProductSearch');if(input){input.value='';if(!$('saleWeightForm'))input.focus();}renderSaleProductResults();return;}
       if(photoAdd){addProductFromPhotoSuggestion(photoAdd.dataset.name,photoAdd.dataset.category);return;}
       if(historyFilter){historyFilterType=historyFilter.dataset.historyFilter;renderHistoryView();return;}
       if(edit)editProduct(edit.dataset.edit);
