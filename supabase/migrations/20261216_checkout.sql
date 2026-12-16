@@ -81,3 +81,134 @@ begin
 end; $$;
 revoke all on function public.tmk_debt_payment(uuid,jsonb) from public, anon;
 grant execute on function public.tmk_debt_payment(uuid,jsonb) to authenticated;
+
+
+-- Safe inventory operations; each request can commit only once.
+create table public.tmk_stock_operation_requests(
+ owner_id uuid not null, request_id uuid not null, result jsonb not null,
+ created_at timestamptz not null default now(), primary key(owner_id,request_id));
+alter table public.tmk_stock_operation_requests enable row level security;
+revoke all on public.tmk_stock_operation_requests from public, anon, authenticated;
+create function public.tmk_stock_operation(p_id uuid,p_operation jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare
+ u uuid:=auth.uid(); r jsonb; result_data jsonb; k text;
+ pid uuid; sid uuid; item jsonb; returned_qty numeric; returned_value numeric;
+ inv public.product_inventory%rowtype; prod public.products%rowtype; sale public.sales%rowtype;
+ actual_batches jsonb; expected_batches jsonb; fraction_allowed boolean;
+begin
+ if u is null or p_id is null then raise exception 'Sesi tidak valid.'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('stock-operation:'||u::text||p_id::text,0));
+ select result into r from public.tmk_stock_operation_requests where owner_id=u and request_id=p_id;
+ if found then return r; end if;
+ if p_operation is null then r:='{"cancelled":true}'::jsonb;
+ else
+  k:=p_operation->>'kind';
+  if k in ('adjust','purchase') then
+   pid:=(p_operation->>'product_id')::uuid;
+   select * into prod from public.products where owner_id=u and id=pid for update;
+   if not found then raise exception 'Produk tidak ditemukan.'; end if;
+   select * into inv from public.product_inventory where owner_id=u and product_id=pid and stock_enabled for update;
+   if not found or inv.current_quantity is distinct from (p_operation->>'expected_stock')::numeric then
+    raise exception 'Stok berubah. Muat ulang sebelum menyimpan.';
+   end if;
+   fraction_allowed:=lower(btrim(prod.unit)) ~ '^(kg|kilogram|gram|g|liter|litre|l|ml|mililiter|meter|m|cm|ons|kuintal)$';
+   if k='purchase' then
+    if prod.selling_price is distinct from (p_operation->>'expected_price')::numeric or prod.unit is distinct from (p_operation->>'purchase_unit') then
+     raise exception 'Harga atau satuan produk berubah. Muat ulang pembelian.';
+    end if;
+    select coalesce(jsonb_agg(jsonb_build_object('id',b.id,'quantity',b.remaining_quantity,'price',b.selling_unit_price) order by b.id),'[]'::jsonb)
+     into actual_batches from public.inventory_batches b where b.owner_id=u and b.product_id=pid and b.remaining_quantity>0;
+    select coalesce(jsonb_agg(v order by v->>'id'),'[]'::jsonb) into expected_batches
+     from jsonb_array_elements(p_operation->'expected_batches') v;
+    if actual_batches is distinct from expected_batches then raise exception 'Rincian atau harga stok berubah. Muat ulang pembelian.'; end if;
+   end if;
+   if inv.allow_fraction is distinct from fraction_allowed then
+    update public.product_inventory set allow_fraction=fraction_allowed,
+     minimum_quantity=case when fraction_allowed then minimum_quantity else ceil(minimum_quantity) end
+     where owner_id=u and product_id=pid;
+   end if;
+   if k='purchase' then
+    result_data:=to_jsonb(public.record_inventory_purchase(pid,
+     (p_operation->>'purchase_quantity')::numeric,p_operation->>'purchase_unit',(p_operation->>'unit_cost')::numeric,
+     nullif(p_operation->>'purchase_date','')::date,p_operation->>'supplier_name',p_operation->>'notes',
+     (p_operation->>'selling_unit_price')::numeric,coalesce((p_operation->>'sync_existing_prices')::boolean,false)));
+   else
+    perform public.adjust_inventory_stock(pid,p_operation->>'direction',(p_operation->>'quantity')::numeric,p_operation->>'note');
+    result_data:='{}'::jsonb;
+   end if;
+  elsif k='return' then
+   sid:=(p_operation->>'sale_id')::uuid;
+   select * into sale from public.sales where id=sid and owner_id=u for update;
+   if not found or sale.sale_status in ('cancelled','returned') or sale.paid_amount is distinct from (p_operation->>'expected_paid')::numeric
+    or sale.refunded_amount is distinct from (p_operation->>'expected_refunded')::numeric then
+    raise exception 'Transaksi berubah. Muat ulang sebelum retur.';
+   end if;
+   select coalesce(sum(ri.line_refund_amount),0) into returned_value from public.sale_return_items ri join public.sale_returns sr on sr.id=ri.return_id where sr.owner_id=u and sr.sale_id=sid and ri.owner_id=u;
+   if returned_value is distinct from (p_operation->>'expected_return_value')::numeric then raise exception 'Riwayat retur berubah. Muat ulang transaksi.'; end if;
+   if jsonb_typeof(p_operation->'items') is distinct from 'array' or jsonb_array_length(p_operation->'items')=0 then raise exception 'Pilih barang retur.'; end if;
+   if (select count(*) from jsonb_array_elements(p_operation->'items')) <>
+      (select count(distinct v->>'sale_item_id') from jsonb_array_elements(p_operation->'items') v) then raise exception 'Barang retur ganda.'; end if;
+   for item in select value from jsonb_array_elements(p_operation->'items') loop
+    if not exists(select 1 from public.sale_items si where si.id=(item->>'sale_item_id')::uuid and si.sale_id=sid and si.owner_id=u) then raise exception 'Barang transaksi tidak tersedia.'; end if;
+    select coalesce(sum(ri.quantity),0) into returned_qty
+     from public.sale_return_items ri join public.sale_returns sr on sr.id=ri.return_id
+     where sr.owner_id=u and sr.sale_id=sid and ri.owner_id=u and ri.sale_item_id=(item->>'sale_item_id')::uuid;
+    if returned_qty is distinct from (item->>'expected_returned')::numeric then raise exception 'Jumlah retur sudah berubah. Muat ulang transaksi.'; end if;
+   end loop;
+   perform p.id from public.products p where p.owner_id=u and p.id in
+    (select si.product_id from public.sale_items si where si.owner_id=u and si.sale_id=sid) order by p.id for update;
+   result_data:=public.process_sale_return(sid,p_operation->'items',p_operation->>'reason',p_operation->>'notes');
+  else raise exception 'Jenis perubahan tidak valid.';
+  end if;
+  r:=jsonb_build_object('ok',true,'data',result_data);
+ end if;
+ insert into public.tmk_stock_operation_requests(owner_id,request_id,result) values(u,p_id,r);
+ return r;
+end; $$;
+revoke all on function public.tmk_stock_operation(uuid,jsonb) from public, anon;
+grant execute on function public.tmk_stock_operation(uuid,jsonb) to authenticated;
+
+-- Freeze historical loss cost; old records without a snapshot stay unknown.
+alter table public.inventory_movements add column unit_cost_snapshot numeric(18,4);
+create function public.tmk_capture_movement_cost() returns trigger
+language plpgsql security invoker set search_path='' as $$
+begin
+ if TG_OP='UPDATE' then
+  if new.unit_cost_snapshot is distinct from old.unit_cost_snapshot then raise exception 'Catatan modal historis tidak dapat diubah.'; end if;
+  return new;
+ end if;
+ new.unit_cost_snapshot:=null;
+ if new.movement_type='adjustment_out' and new.quantity_delta<0 then
+  select case when b.cost_known then b.base_unit_cost else null end into new.unit_cost_snapshot
+   from public.inventory_batches b where b.id=new.batch_id and b.owner_id=new.owner_id and b.product_id=new.product_id;
+ end if;
+ return new;
+end; $$;
+revoke all on function public.tmk_capture_movement_cost() from public, anon, authenticated;
+create trigger tmk_movement_cost_snapshot before insert or update of unit_cost_snapshot on public.inventory_movements
+ for each row execute function public.tmk_capture_movement_cost();
+
+-- Owner-only logical backup, one SQL snapshot; not a full infrastructure backup.
+create function public.tmk_export_backup() returns jsonb
+language sql stable security invoker set search_path='' as $$
+ select jsonb_build_object('format','tmk-owner-data-v1','owner_id',auth.uid(),'exported_at',now(),'tables',jsonb_build_object(
+ 'products',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.products x where x.owner_id=auth.uid()),
+ 'product_codes',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.product_codes x where x.owner_id=auth.uid()),
+ 'price_history',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.price_history x where x.owner_id=auth.uid()),
+ 'product_inventory',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.product_inventory x where x.owner_id=auth.uid()),
+ 'product_unit_conversions',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.product_unit_conversions x where x.owner_id=auth.uid()),
+ 'inventory_batches',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.inventory_batches x where x.owner_id=auth.uid()),
+ 'inventory_movements',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.inventory_movements x where x.owner_id=auth.uid()),
+ 'inventory_batch_cost_history',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.inventory_batch_cost_history x where x.owner_id=auth.uid()),
+ 'inventory_batch_price_history',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.inventory_batch_price_history x where x.owner_id=auth.uid()),
+ 'sales',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.sales x where x.owner_id=auth.uid()),
+ 'sale_items',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.sale_items x where x.owner_id=auth.uid()),
+ 'sale_payments',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.sale_payments x where x.owner_id=auth.uid()),
+ 'sale_returns',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.sale_returns x where x.owner_id=auth.uid()),
+ 'sale_return_items',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.sale_return_items x where x.owner_id=auth.uid()),
+ 'operating_expenses',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from public.operating_expenses x where x.owner_id=auth.uid())
+ )) where auth.uid() is not null;
+$$;
+revoke all on function public.tmk_export_backup() from public, anon;
+grant execute on function public.tmk_export_backup() to authenticated;

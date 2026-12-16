@@ -1,0 +1,27 @@
+const fs=require('node:fs'), assert=require('node:assert/strict'),vm=require('node:vm'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),sql=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261216_checkout.sql'),'utf8');
+const src=html.split('<script>').pop().split('</script>')[0];new Function(src);
+const section=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)+1));
+const mem=new Map(),els=new Map(),alerts=[];
+const $=id=>{if(!els.has(id))els.set(id,{classList:{toggle(){},add(){}},textContent:''});return els.get(id)};
+let calls=[],response={data:{ok:true,data:'batch'}},nextId=0;
+const ctx=vm.createContext({console,Date,Map,Set,Number,JSON,Promise,LOCAL_PREVIEW:false,currentUser:{id:'owner'},savingMutation:false,$,crypto:{randomUUID:()=>String(++nextId)},localStorage:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)},client:{rpc:async(name,payload)=>{calls.push(payload);return response;}},notify:m=>alerts.push(m),setBusy(){},loadProducts:async()=>{},currentView:'sales',saleReturnValue:()=>40,saleReturnedQuantity:()=>1,productCacheStorageKey:()=>'catalog',localPreviewStorageKey:()=>'products',inventoryLocalStorageKey:()=>'inventory',salesLocalStorageKey:()=>'sales',storeIdentityStorageKey:()=>'identity',saleCartDraftKey:()=>'cart'});
+vm.runInContext(section('    function mutationKey(',"    $('verifyStockOperation').addEventListener")+'\n'+section('    const BACKUP_TABLES=','    async function exportShopBackup('),ctx);
+(async()=>{
+ const payload=ctx.returnOperationPayload({id:'sale',paid_amount:100,refunded_amount:10},[{sale_item_id:'item',quantity:2}], 'rusak',null);assert.equal(payload.items[0].expected_returned,1);assert.equal(payload.expected_return_value,40);
+ assert.equal(await ctx.runProtectedOperation({kind:'purchase'}),'batch');assert.equal(mem.has(ctx.mutationKey()),false);
+ response={error:{code:'NETWORK'}};await assert.rejects(()=>ctx.runProtectedOperation({kind:'adjust'}),/belum pasti/);
+ const id=JSON.parse(mem.get(ctx.mutationKey())).id;
+ await assert.rejects(()=>ctx.runProtectedOperation({kind:'adjust'}),/tertunda/);
+ assert.equal(calls.length,2);
+ response={data:{ok:true,data:{}}};await ctx.verifyStockOperation();assert.equal(calls.at(-1).p_id,id);assert.equal(calls.at(-1).p_operation,null);assert.equal(mem.has(ctx.mutationKey()),false);
+ response={error:{code:'P0001',message:'Stok berubah'}};await assert.rejects(()=>ctx.runProtectedOperation({kind:'purchase'}),/Stok berubah/);assert.equal(mem.has(ctx.mutationKey()),false);
+ ctx.LOCAL_PREVIEW=true;mem.set('catalog',JSON.stringify([{id:'p'}]));mem.set('inventory',JSON.stringify({inventory:{},batches:[],movements:[]}));mem.set('sales',JSON.stringify({sales:[{id:'s'}]}));
+ const backup=ctx.makeLocalBackup();assert.equal(ctx.validateShopBackup(backup,'owner',true).mode,'local');
+ assert.throws(()=>ctx.validateShopBackup(backup,'another',true),/akun/);
+ mem.set('sales',JSON.stringify({sales:[]}));ctx.restoreLocalBackup(backup);assert.equal(JSON.parse(mem.get('sales')).sales[0].id,'s');
+ ctx.LOCAL_PREVIEW=false;assert.throws(()=>ctx.restoreLocalBackup(backup),/produksi/);
+ assert.match(sql,/pg_advisory_xact_lock\(hashtextextended\('stock-operation:/);assert.match(sql,/unit_cost_snapshot/);assert.match(sql,/tmk_export_backup/);
+ assert.doesNotMatch(src,/client\.rpc\('(process_sale_return|record_inventory_purchase|adjust_inventory_stock)'/);
+ console.log('OK: status belum pasti, blok pengulangan, verifikasi ID sama, penolakan stok berubah, backup/restore lokal dan akun berbeda.');
+})().catch(e=>{console.error(e);process.exitCode=1});

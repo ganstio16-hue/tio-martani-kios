@@ -1381,7 +1381,7 @@
       <div class="top-actions"><span id="localModePill" class="local-mode-pill hidden">UJI LOKAL · DATA SUPABASE</span><span class="owner-pill">OWNER</span></div>
     </header>
     <main>
-      <div id="connectionNotice" class="connection-notice hidden" role="status" aria-live="polite">
+      <div id="operationPendingNotice" class="connection-notice hidden" role="status">Retur/perubahan stok belum pasti. Jangan ulangi. <button id="verifyStockOperation" type="button" class="btn btn-secondary btn-small">Periksa status</button></div><div id="connectionNotice" class="connection-notice hidden" role="status" aria-live="polite">
         <span id="connectionNoticeText"></span>
         <button id="retryProductLoad" class="btn btn-secondary btn-small" type="button">Coba muat ulang</button>
       </div>
@@ -1521,6 +1521,8 @@
           <div class="setting-item"><div><strong>Periksa koneksi AI</strong><small>Tes pencarian foto.</small></div><button class="btn btn-secondary btn-small" id="testPhotoAI" type="button">Tes AI</button></div>
           <div class="setting-item"><div><strong>Ekspor daftar produk</strong><small>Unduh nama, kategori, harga, satuan, dan petunjuk AI dalam format CSV.</small></div><button class="btn btn-secondary btn-small" id="exportCsv" type="button">Unduh CSV</button></div>
           <div class="setting-item"><div><strong>Ekspor data produk</strong><small>Unduh daftar produk, kode, dan catatan dalam format JSON. Tidak termasuk transaksi, stok, atau file foto.</small></div><button class="btn btn-secondary btn-small" id="exportJson" type="button">Unduh JSON</button></div>
+          <div class="setting-item"><div><strong>Cadangan data toko</strong><small>Produk, stok, transaksi, retur, piutang dan biaya. File foto dan akun tidak termasuk.</small></div><button class="btn btn-secondary btn-small" id="exportShopBackup" type="button">Unduh cadangan</button></div>
+          <div class="setting-item"><div><strong>Periksa file cadangan</strong><small>Periksa isi file. Pemulihan otomatis hanya tersedia pada mode uji lokal.</small></div><button class="btn btn-secondary btn-small" id="checkShopBackup" type="button">Pilih file</button><input type="file" id="shopBackupFile" accept=".json,application/json" hidden></div>
           <div id="localSafetyNote" class="local-safety-note">Pada alamat localhost, perubahan produk dan persediaan disimpan hanya di browser ini. Data toko di Supabase tidak diubah.</div>
           <div class="setting-item"><div><strong>Keluar dari aplikasi</strong><small>Akhiri sesi akun pemilik pada perangkat ini.</small></div><button class="btn btn-danger btn-small" id="logoutBtn" type="button">Keluar</button></div>
         </div></section>
@@ -2114,6 +2116,7 @@
       else if(button.dataset.oldLabel){button.textContent=button.dataset.oldLabel;delete button.dataset.oldLabel;}
     }
     function showLogin(message=''){
+      photoCache.clear();catalogLoadPromise=null;catalogLoadOwner=null;
       saleCart=[];saleCartDraftOwner=null;salesRecords=[];financeLastData=null;editingId=null;pendingImportRows=[];
       if(barcodeScanner||barcodeScanStarting||!$('scannerBackdrop').classList.contains('hidden'))stopBarcodeScanner();
       $('modalBackdrop').classList.add('hidden');$('modalContent').replaceChildren();
@@ -2184,7 +2187,36 @@
         </div>
       </article>`;
     }
+    let catalogLoadPromise=null,catalogLoadOwner=null,photoCache=new Map();
     async function loadProducts(){
+      const owner=currentUser?.id;if(!owner)return;
+      if(catalogLoadPromise&&catalogLoadOwner===owner)return catalogLoadPromise;
+      catalogLoadOwner=owner;const running=loadProductsImpl();catalogLoadPromise=running;
+      try{return await running;}finally{if(catalogLoadPromise===running)catalogLoadPromise=null;}
+    }
+    async function loadCatalogPhotos(owner,catalog){
+      const needs=new Map();
+      for(const p of catalog){
+        if(!p.photo_path||p.photo_url)continue;
+        const key=owner+':'+p.photo_path,entry=photoCache.get(key);
+        if(entry&&Date.now()<entry.expires){p.photo_url=entry.url;continue;}
+        if(!needs.has(p.photo_path))needs.set(p.photo_path,[]);
+        needs.get(p.photo_path).push(p);
+      }
+      const paths=[...needs.keys()];
+      for(let i=0;i<paths.length;i+=100){
+        if(currentUser?.id!==owner||products!==catalog)return;
+        try{
+          const {data,error}=await client.storage.from('product-photos').createSignedUrls(paths.slice(i,i+100),3600);
+          if(error)throw error;
+          if(currentUser?.id!==owner||products!==catalog)return;
+          for(const row of data||[]){if(!row.path||!row.signedUrl||row.error)continue;photoCache.set(owner+':'+row.path,{url:row.signedUrl,expires:Date.now()+3300000});for(const p of needs.get(row.path)||[])p.photo_url=row.signedUrl;}
+        }catch(error){console.info('Foto belum dimuat; katalog tetap tersedia.',error?.message||error);}
+      }
+      if(currentUser?.id!==owner||products!==catalog)return;
+      renderProducts();renderQuickSearch();if(currentView==='sales')renderSaleProductResults();
+    }
+    async function loadProductsImpl(){
       const owner=currentUser?.id;
       let loadStage='mengambil daftar produk';
       try{
@@ -2225,29 +2257,15 @@
         if(currentUser?.id!==owner)return;
         restoreSaleCartDraft();
 
-        // Foto bersifat tambahan. Kegagalan membuat signed URL tidak boleh menggagalkan katalog.
-        loadStage='menyiapkan foto produk';
-        await Promise.all(products.map(async product=>{
-          product.photo_url=product.photo_url||'';
-          if(product.photo_path&&!product.photo_url){
-            try{
-              const {data:photoData,error:photoError}=await client.storage.from('product-photos').createSignedUrl(product.photo_path,86400);
-              if(photoError)throw photoError;
-              product.photo_url=photoData?.signedUrl||'';
-            }catch(photoError){
-              product.photo_url='';
-              console.info(`Foto produk "${product.name}" belum dapat dimuat; data produk tetap ditampilkan.`,photoError?.message||photoError);
-            }
-          }
-        }));
-
         if(currentUser?.id!==owner)return;
         productLoadStatus='ready';
         setConnectionNotice('');
         updateCodeStorageHint();
         renderDashboard();renderProducts();renderQuickSearch();
         renderInventoryDependentViews();
+        loadCatalogPhotos(owner,products).catch(error=>console.info('Foto tertunda:',error));
       }catch(error){
+        if(currentUser?.id!==owner)return;
         console.error(`Gagal pada tahap ${loadStage}:`,error);
         const cached=LOCAL_PREVIEW?readProductCache():[];
         if(cached.length){
@@ -2929,7 +2947,7 @@
         const take=Math.min(remaining,Number(batch.remaining_quantity||0));
         if(take<=0)continue;
         batch.remaining_quantity=Number((Number(batch.remaining_quantity)-take).toFixed(4));
-        allocations.push({batch_id:batch.id,quantity:take,unit_price:Number(batch.selling_unit_price||0),unit_cost:batch.cost_known===false?null:Number(batch.base_unit_cost||0),cost_known:batch.cost_known!==false,line_total:Math.round(take*Number(batch.selling_unit_price||0)*100)/100});
+        allocations.push({batch_id:batch.id,quantity:take,unit_price:Number(batch.selling_unit_price||0),unit_cost:batch.cost_known===false||batch.base_unit_cost==null?null:Number(batch.base_unit_cost),cost_known:batch.cost_known!==false&&batch.base_unit_cost!=null,line_total:Math.round(take*Number(batch.selling_unit_price||0)*100)/100});
         remaining=Number((remaining-take).toFixed(4));
       }
       if(remaining>0.00001)throw new Error('Rincian stok per batch tidak sesuai dengan jumlah stok. Muat ulang data stok sebelum melanjutkan.');
@@ -3017,9 +3035,10 @@
       return product;
     }
     async function refreshInventoryProductFromServer(productId){
-      const product=products.find(item=>item.id===productId);
+      const owner=currentUser?.id;const product=products.find(item=>item.id===productId);
       if(!product||!client)return product||null;
       const inventoryPromise=client.from('product_inventory').select('*').eq('product_id',productId).maybeSingle();
+      const pricePromise=client.from('products').select('selling_price,updated_at').eq('id',productId).maybeSingle();
       const batchPromise=(async()=>{
         const rows=[];
         for(let offset=0;;offset+=1000){
@@ -3030,8 +3049,10 @@
         }
         return rows;
       })();
-      const [inventoryResult,batchResult]=await Promise.all([inventoryPromise,batchPromise]);
-      if(inventoryResult.error)throw inventoryResult.error;
+      const [inventoryResult,batchResult,priceResult]=await Promise.all([inventoryPromise,batchPromise,pricePromise]);
+      if(currentUser?.id!==owner||products.find(p=>p.id===productId)!==product)return null;
+      if(inventoryResult.error||priceResult.error)throw inventoryResult.error||priceResult.error;
+      if(priceResult.data){product.selling_price=priceResult.data.selling_price;product.updated_at=priceResult.data.updated_at;}
       const inv=inventoryResult.data||null;
       const openBatches=sortFifoBatches(batchResult);
       const batchQuantity=openBatches.reduce((sum,batch)=>sum+Number(batch.remaining_quantity||0),0);
@@ -3087,34 +3108,46 @@
     const pendingInventoryRealtimeIds=new Set();
     function queueInventoryRealtimeRefresh(productId){
       if(!productId)return;
-      pendingInventoryRealtimeIds.add(productId);
+      const owner=currentUser?.id;if(!owner)return;pendingInventoryRealtimeIds.add(productId);
       clearTimeout(inventoryRealtimeTimer);
       inventoryRealtimeTimer=setTimeout(async()=>{
+        if(currentUser?.id!==owner){pendingInventoryRealtimeIds.clear();return;}
         const ids=[...pendingInventoryRealtimeIds];pendingInventoryRealtimeIds.clear();
-        try{await Promise.all(ids.map(id=>refreshInventoryProduct(id,{render:false})));renderInventoryDependentViews();}
+        try{await Promise.all(ids.map(id=>refreshInventoryProduct(id,{render:false})));if(currentUser?.id===owner)renderInventoryDependentViews();}
         catch(error){console.info('Sinkronisasi stok realtime tertunda; data akan diperbarui saat halaman dibuka kembali.',error?.message||error);}
       },180);
     }
     function startInventoryRealtime(){
       if(LOCAL_PREVIEW||!client||!currentUser||typeof client.channel!=='function')return;
+      const owner=currentUser.id;
       try{
         if(inventoryRealtimeChannel){client.removeChannel(inventoryRealtimeChannel);inventoryRealtimeChannel=null;}
-        inventoryRealtimeChannel=client.channel(`inventory-sync-${currentUser.id}`)
-          .on('postgres_changes',{event:'*',schema:'public',table:'product_inventory',filter:`owner_id=eq.${currentUser.id}`},payload=>queueInventoryRealtimeRefresh(payload.new?.product_id||payload.old?.product_id))
-          .on('postgres_changes',{event:'*',schema:'public',table:'inventory_batches',filter:`owner_id=eq.${currentUser.id}`},payload=>queueInventoryRealtimeRefresh(payload.new?.product_id||payload.old?.product_id))
+        inventoryRealtimeChannel=client.channel(`inventory-sync-${owner}`)
+          .on('postgres_changes',{event:'*',schema:'public',table:'product_inventory',filter:`owner_id=eq.${currentUser.id}`},payload=>{if(currentUser?.id===owner)queueInventoryRealtimeRefresh(payload.new?.product_id||payload.old?.product_id);})
+          .on('postgres_changes',{event:'*',schema:'public',table:'inventory_batches',filter:`owner_id=eq.${currentUser.id}`},payload=>{if(currentUser?.id===owner)queueInventoryRealtimeRefresh(payload.new?.product_id||payload.old?.product_id);})
           .on('postgres_changes',{event:'INSERT',schema:'public',table:'inventory_movements',filter:`owner_id=eq.${currentUser.id}`},payload=>queueInventoryRealtimeRefresh(payload.new?.product_id))
-          .subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.info('Realtime stok belum aktif; sinkronisasi otomatis tetap dicoba saat halaman dibuka.');});
+          .subscribe(status=>{if(currentUser?.id!==owner)return;if(status==='SUBSCRIBED')refreshInventoryOnReturn(true);if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.info('Realtime stok tertunda; sinkronisasi berkala tetap berjalan.');});
       }catch(error){console.info('Realtime stok tidak dapat dimulai:',error?.message||error);}
     }
-    let lastFocusInventoryRefresh=0;
-    async function refreshInventoryOnReturn(){
-      if(LOCAL_PREVIEW||document.visibilityState==='hidden')return;
-      if(Date.now()-lastFocusInventoryRefresh<5000)return;
-      lastFocusInventoryRefresh=Date.now();
-      try{await refreshInventorySnapshot(true);}catch(error){console.info('Pembaruan stok saat kembali ke aplikasi tertunda:',error?.message||error);}
+    let lastFocusInventoryRefresh=0,syncShopBusy=false;
+    async function refreshInventoryOnReturn(force=false){
+      if(LOCAL_PREVIEW||!currentUser||document.visibilityState==='hidden'||syncShopBusy||!navigator.onLine)return;
+      // Do not replace a form that the owner is currently editing.
+      if(!$('modalBackdrop').classList.contains('hidden')||!$('scannerBackdrop').classList.contains('hidden')||paymentModalBusy())return;
+      if(force!==true&&Date.now()-lastFocusInventoryRefresh<5000)return;
+      const owner=currentUser.id;lastFocusInventoryRefresh=Date.now();syncShopBusy=true;
+      try{
+        await loadProducts();if(currentUser?.id!==owner)return;
+        if(currentView==='sales-history'||currentView==='sales-debts'){await loadSales();if(currentUser?.id!==owner)return;if(currentView==='sales-history')renderSalesHistory();else if(currentView==='sales-debts')renderSalesDebts();}
+        if(currentView==='finance')await loadFinancePage();
+        if(currentView==='sales-report')await loadSalesReport();
+      }catch(error){console.info('Sinkronisasi tertunda:',error?.message||error);}finally{syncShopBusy=false;}
     }
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshInventoryOnReturn();});
-    window.addEventListener('focus',refreshInventoryOnReturn);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshInventoryOnReturn(true);});
+    window.addEventListener('focus',()=>refreshInventoryOnReturn(true));
+    window.addEventListener('online',()=>refreshInventoryOnReturn(true));
+    window.addEventListener('storage',event=>{if(currentUser&&event.key===mutationKey())renderMutationPending();});
+    setInterval(()=>refreshInventoryOnReturn(),60000);
 
     function localUpdateProduct(productId,patch,historyNote=''){
       const product=products.find(item=>item.id===productId);
@@ -3477,7 +3510,8 @@ Lanjutkan?`
     async function submitInventoryPurchase(event){
       event.preventDefault();
       const form=event.target||$('inventoryPurchaseForm');
-      if(form.dataset.submitting==='1')return;
+      if(form.dataset.submitting==='1'||form.dataset.committed==='1')return;
+      if(!LOCAL_PREVIEW)mutationBlocked();
       form.dataset.submitting='1';
       const button=event.submitter||form.querySelector('[type="submit"]');
       const saveStatus=$('purchaseSaveStatus');
@@ -3545,20 +3579,11 @@ Lanjutkan?`
           product.selling_price=sellingPrice;
           syncInventoryProductFromLocalState(product.id,state);
         }else{
-          // Unit produk dikunci ketika stok aktif. Sinkronkan aturan hanya jika memang berbeda.
-          if(product.inventory?.allow_fraction!==allowFraction)await syncInventoryUnitRule(product);
-          const {data:batchId,error}=await client.rpc('record_inventory_purchase',{
-            p_product_id:payload.product_id,p_purchase_quantity:payload.purchase_quantity,p_purchase_unit:payload.purchase_unit,
-            p_unit_cost:payload.unit_cost,p_purchase_date:payload.purchase_date||null,p_supplier_name:payload.supplier_name||null,
-            p_notes:payload.notes||null,p_selling_unit_price:payload.selling_unit_price,p_sync_existing_prices:payload.sync_existing_prices
-          });
-          if(error)throw error;
-          const now=new Date().toISOString();
-          const optimisticBatches=existingBatches.map(batch=>syncExistingPrices&&Number(batch.remaining_quantity||0)>0?{...batch,selling_unit_price:sellingPrice}:batch);
-          optimisticBatches.push({id:batchId||`pending-${Date.now()}`,product_id:product.id,purchase_date:payload.purchase_date,purchase_quantity:quantity,purchase_unit:payload.purchase_unit,conversion_factor:1,base_quantity:quantity,base_unit:product.unit||'pcs',unit_cost:unitCost,total_cost:quantity*unitCost,base_unit_cost:unitCost,supplier_name:payload.supplier_name,notes:payload.notes,remaining_quantity:quantity,selling_unit_price:sellingPrice,cost_known:true,batch_type:'purchase',created_at:now});
-          product.selling_price=sellingPrice;
-          product.inventory={...(product.inventory||{}),current_quantity:Number((currentStock+quantity).toFixed(4)),updated_at:now,batches:sortFifoBatches(optimisticBatches),fifo_consistent:!!batchId};
+          await runProtectedOperation({...payload,kind:'purchase',expected_stock:currentStock,expected_price:Number(product.selling_price||0),expected_batches:existingBatches.map(b=>({id:b.id,quantity:Number(b.remaining_quantity),price:Number(b.selling_unit_price)}))});
+          form.dataset.committed='1';
+          try{await refreshInventoryProductFromServer(product.id);}catch(error){product.inventory={...product.inventory,fifo_consistent:false};notify('Pembelian tercatat. Muat ulang stok sebelum menjual.','error');}
         }
+        form.dataset.committed='1';
         renderInventoryDependentViews();
         showInventoryProductActions(product.id);
         notify(syncExistingPrices?'Pembelian tersimpan. Harga semua stok lama yang tersisa juga disamakan.':'Pembelian tersimpan. Harga stok lama tetap dipertahankan.');
@@ -3651,7 +3676,7 @@ Lanjutkan?`
     }
     async function submitStockAdjustment(event){
       event.preventDefault();
-      const form=event.target;if(!form||form.dataset.submitting==='1')return;form.dataset.submitting='1';
+      const form=event.target;if(!form||form.dataset.submitting==='1'||form.dataset.committed==='1')return;if(!LOCAL_PREVIEW)mutationBlocked();form.dataset.submitting='1';
       const button=event.submitter||form.querySelector('[type="submit"]');setBusy(button,true,'Menyimpan…');
       const saveStatus=$('adjustSaveStatus');
       const slowSaveTimer=setTimeout(()=>{
@@ -3686,17 +3711,15 @@ Lanjutkan?`
             state.movements.unshift({id:makeLocalId('movement'),product_id:product.id,batch_id:id,movement_type:'adjustment_in',quantity_delta:quantity,quantity_before:before,quantity_after:after,note,created_at:now});
           }else{
           const allocations=consumeLocalFifoBatches(state,product.id,quantity);let runningStock=before;
-          allocations.forEach(allocation=>{const nextStock=Number((runningStock-allocation.quantity).toFixed(4));state.movements.unshift({id:makeLocalId('adjust-out'),product_id:product.id,batch_id:allocation.batch_id,movement_type:'adjustment_out',quantity_delta:-allocation.quantity,quantity_before:runningStock,quantity_after:nextStock,entered_quantity:allocation.quantity,entered_unit:product.unit||'pcs',conversion_factor:1,note,created_at:now});runningStock=nextStock;});
+          allocations.forEach(allocation=>{const nextStock=Number((runningStock-allocation.quantity).toFixed(4));state.movements.unshift({id:makeLocalId('adjust-out'),product_id:product.id,batch_id:allocation.batch_id,movement_type:'adjustment_out',quantity_delta:-allocation.quantity,quantity_before:runningStock,quantity_after:nextStock,entered_quantity:allocation.quantity,entered_unit:product.unit||'pcs',conversion_factor:1,note,unit_cost_snapshot:allocation.cost_known?allocation.unit_cost:null,created_at:now});runningStock=nextStock;});
           }
           inv.current_quantity=Math.max(0,after);inv.updated_at=now;writeInventoryLocalState(state);syncInventoryProductFromLocalState(product.id,state);
         }else{
-          if(product.inventory?.allow_fraction!==allowFraction)await syncInventoryUnitRule(product);
-          const {error}=await client.rpc('adjust_inventory_stock',{p_product_id:product.id,p_direction:direction,p_quantity:quantity,p_note:note});
-          if(error)throw error;
-          // RPC sudah commit. Kurangi tampilan secara optimistis agar Stok/Kasir langsung berubah tanpa menunggu SELECT berikutnya.
-          if(direction==='decrease')applyOptimisticStockDecrease(product,quantity);
-          else product.inventory={...product.inventory,current_quantity:Number((currentQuantity+quantity).toFixed(4)),fifo_consistent:false};
+          await runProtectedOperation({kind:'adjust',product_id:product.id,direction,quantity,note,expected_stock:currentQuantity});
+          form.dataset.committed='1';
+          try{await refreshInventoryProductFromServer(product.id);}catch(error){product.inventory={...product.inventory,fifo_consistent:false};notify('Perubahan sudah tercatat. Muat ulang stok sebelum menjual.','error');}
         }
+        form.dataset.committed='1';
         renderInventoryDependentViews(product.id);
         if(adjustmentReturnToDetail)showInventoryProductActions(product.id);else $('modalBackdrop').classList.add('hidden');
         notify('Stok tersimpan. '+detail);
@@ -4472,21 +4495,17 @@ Lanjutkan?`
       const expenseTotal=validExpenses.reduce((sum,row)=>sum+Number(row.amount||0),0);
       const grossProfit=unknownCostItems.length||unknownReturnedCostCount?null:revenue-hpp;
       const inventory=LOCAL_PREVIEW?readInventoryLocalState():null;
-      const movements=LOCAL_PREVIEW?(inventory.movements||[]):await fetchAllSalesReportRows(()=>client.from('inventory_movements').select('id,created_at,movement_type,quantity_delta,batch_id,note').eq('movement_type','adjustment_out').gte('created_at',range.start).lt('created_at',range.end).order('created_at').order('id'));
+      const movements=LOCAL_PREVIEW?(inventory.movements||[]):await fetchAllSalesReportRows(()=>client.from('inventory_movements').select('*').eq('movement_type','adjustment_out').gte('created_at',range.start).lt('created_at',range.end).order('created_at').order('id'));
       const reasons=['Barang rusak','Barang hilang','Barang kedaluwarsa'];
       const losses=movements.filter(m=>m.movement_type==='adjustment_out'&&Number(m.quantity_delta)<0&&inRange(m.created_at)&&reasons.includes(String(m.note||'').split(' — ')[0].trim()));
-      const ids=[...new Set(losses.map(m=>m.batch_id).filter(Boolean))];
-      const batches=LOCAL_PREVIEW?inventory.batches||[]:ids.length?await fetchSalesReportRowsByIds('inventory_batches','id',ids):[];
-      const costs=new Map(batches.map(b=>[b.id,b]));
       const lossTotals=[0,0,0];let missingLoss=0;
       for(const m of losses){
-        const b=costs.get(m.batch_id);
-        if(!b||b.cost_known===false||b.base_unit_cost==null||!Number.isFinite(Number(b.base_unit_cost))){missingLoss++;continue;}
-        m.lossCost=roundSaleMoney(-Number(m.quantity_delta)*Number(b.base_unit_cost));
+        if(m.unit_cost_snapshot==null||!Number.isFinite(Number(m.unit_cost_snapshot))||Number(m.unit_cost_snapshot)<0){missingLoss++;continue;}
+        m.lossCost=roundSaleMoney(-Number(m.quantity_delta)*Number(m.unit_cost_snapshot));
         lossTotals[reasons.indexOf(m.note.split(' — ')[0].trim())]+=m.lossCost;
       }
       const stockLoss=missingLoss?null:roundSaleMoney(lossTotals.reduce((s,v)=>s+v,0));
-      const lossDetail=missingLoss?missingLoss+' baris tanpa modal':lossTotals.map((v,i)=>reasons[i].replace('Barang ','')+' '+money(v)).join(' · ');
+      const lossDetail=missingLoss?missingLoss+' baris tanpa catatan modal saat stok keluar':lossTotals.map((v,i)=>reasons[i].replace('Barang ','')+' '+money(v)).join(' · ');
       const operatingProfit=grossProfit===null||missingLoss?null:roundSaleMoney(grossProfit-expenseTotal-stockLoss);
       const productMap=new Map();
       const getProductRow=(item)=>{const key=item.product_id||`name:${String(item.product_name||'Produk').toLocaleLowerCase('id-ID')}`;if(!productMap.has(key))productMap.set(key,{name:item.product_name||'Produk dihapus',unit:item.unit||'unit',quantity:0,revenue:0,hpp:0,unknown:false});return productMap.get(key);};
@@ -4729,15 +4748,46 @@ Lanjutkan?`
       const modalOpen=!$('modalBackdrop').classList.contains('hidden')&&$('modalTitle').textContent===`Transaksi · ${sale.invoice_number}`;
       if(modalOpen)showSaleDetail(saleId);
     }
-    let savingOrder=false,savingDebtPayment=false;
+    let savingOrder=false,savingDebtPayment=false,savingMutation=false,cancellingSale=false;
+    function mutationKey(owner=currentUser?.id){return 'tmk.stock-operation.v1.'+owner;}
+    function readPendingMutation(){if(!currentUser||LOCAL_PREVIEW)return null;const raw=localStorage.getItem(mutationKey());if(!raw)return null;try{return JSON.parse(raw);}catch(_){return {invalid:true};}}
+    function renderMutationPending(){const n=$('operationPendingNotice');if(n)n.classList.toggle('hidden',!readPendingMutation());}
+    function mutationBlocked(){if(savingMutation||readPendingMutation()){renderMutationPending();throw Error('Periksa status retur/perubahan stok tertunda sebelum menyimpan lagi.');}}
+    function returnOperationPayload(sale,items,reason,notes){return {kind:'return',sale_id:sale.id,expected_paid:Number(sale.paid_amount||0),expected_refunded:Number(sale.refunded_amount||0),expected_return_value:saleReturnValue(sale),items:items.map(i=>({...i,expected_returned:saleReturnedQuantity(sale,i.sale_item_id)})),reason,notes};}
+    async function runProtectedOperation(payload){
+      mutationBlocked();if(!currentUser?.id)throw Error('Silakan login.');
+      const owner=currentUser.id,key=mutationKey(owner),id=crypto.randomUUID();
+      localStorage.setItem(key,JSON.stringify({id,kind:payload.kind}));renderMutationPending();savingMutation=true;
+      try{
+        const {data,error}=await client.rpc('tmk_stock_operation',{p_id:id,p_operation:payload});
+        if(currentUser?.id!==owner)throw Error('Sesi berubah. Periksa status saat login kembali.');
+        if(['P0001','PGRST202'].includes(error?.code)){localStorage.removeItem(key);renderMutationPending();throw Error(error.code==='PGRST202'?'Migrasi stabilisasi belum terpasang. Data belum disimpan.':error.message);}
+        if(error||data?.ok!==true)throw Error('Status belum pasti. Gunakan tombol Periksa status, jangan ulangi.');
+        localStorage.removeItem(key);renderMutationPending();return data.data;
+      }finally{savingMutation=false;}
+    }
+    async function verifyStockOperation(){
+      if(savingMutation||!currentUser||LOCAL_PREVIEW)return;const pending=readPendingMutation();if(!pending)return;
+      if(!pending.id){notify('Catatan tertunda tidak dapat dibaca. Hubungi pengelola sebelum mengulang.','error');return;}
+      const owner=currentUser.id,key=mutationKey(owner),button=$('verifyStockOperation');savingMutation=true;setBusy(button,true,'Memeriksa…');
+      try{const {data,error}=await client.rpc('tmk_stock_operation',{p_id:pending.id,p_operation:null});
+        if(currentUser?.id!==owner)return;
+        if(error||(!data?.ok&&!data?.cancelled))throw Error('Status belum pasti. Periksa lagi saat internet stabil.');
+        localStorage.removeItem(key);renderMutationPending();$('modalBackdrop').classList.add('hidden');
+        notify(data.ok?'Perubahan sudah tercatat. Jangan input ulang.':'Permintaan lama dibatalkan tanpa menyimpan. Periksa data sebelum mencoba lagi.');
+        await loadProducts();if(currentView==='sales-history'||currentView==='sales-debts'){await loadSales();renderSalesHistory();renderSalesDebts();}
+      }catch(error){notify(error.message,'error');}finally{savingMutation=false;setBusy(button,false);}
+    }
+    $('verifyStockOperation').addEventListener('click',verifyStockOperation);
     function pendingKey(){return 'tmk.checkout.v1.'+currentUser.id;}
     function debtPendingKey(){return 'tmk.debt-payment.v1.'+currentUser.id;}
     function renderPending(){
+      renderMutationPending();
       if(!currentUser||LOCAL_PREVIEW){$('verifyPending')?.classList.add('hidden');$('verifyDebtPayment')?.classList.add('hidden');return;}
       $('verifyPending').classList.toggle('hidden',!localStorage.getItem(pendingKey()));
       $('verifyDebtPayment').classList.toggle('hidden',!localStorage.getItem(debtPendingKey()));
     }
-    function paymentModalBusy(){return savingOrder||savingDebtPayment||$('saleCheckoutForm')?.dataset.confirming==='1';}
+    function paymentModalBusy(){return savingOrder||savingDebtPayment||savingMutation||cancellingSale||$('saleCheckoutForm')?.dataset.confirming==='1';}
     $('verifyPending').onclick=async()=>{
       if(paymentModalBusy()||!currentUser)return;
       savingOrder=true;
@@ -4822,7 +4872,8 @@ Lanjutkan?`
           const localInventory=readInventoryLocalState();
           [...new Set(cartSnapshot.filter(item=>inventoryEnabled(item.product)).map(item=>item.product_id))].forEach(id=>syncInventoryProductFromLocalState(id,localInventory));
         }
-        const changedInventoryIds=LOCAL_PREVIEW?cartSnapshot.filter(item=>inventoryEnabled(item.product)).map(item=>item.product_id):applyOptimisticSaleInventory(cartSnapshot);
+        const changedInventoryIds=cartSnapshot.filter(item=>inventoryEnabled(item.product)).map(item=>item.product_id);
+        if(!LOCAL_PREVIEW)for(const id of changedInventoryIds){const p=products.find(row=>row.id===id);if(p?.inventory)p.inventory={...p.inventory,fifo_consistent:false};}
         renderInventoryDependentViews();
 
         // Reset UI kasir immediately after the database/local commit succeeds.
@@ -4885,20 +4936,25 @@ Lanjutkan?`
       $('modalBackdrop').classList.remove('hidden');
     }
     async function cancelSaleTransaction(saleId){
+      if(cancellingSale||savingMutation)return;if(!LOCAL_PREVIEW)mutationBlocked();
       const sale=salesRecords.find(row=>row.id===saleId);if(!sale)return;
       if(['returned','cancelled'].includes(sale.sale_status)){notify('Transaksi sudah dibatalkan atau dikembalikan seluruhnya.','error');return;}
       if(!(sale.items||[]).length||(sale.items||[]).some(item=>!item.id)){notify('Rincian barang transaksi belum siap. Muat ulang riwayat transaksi.','error');return;}
       const items=(sale.items||[]).map(item=>({sale_item_id:item.id,quantity:Math.max(0,Number(item.quantity)-saleReturnedQuantity(sale,item.id)),condition:'resellable'})).filter(row=>row.quantity>0);
       if(!items.length){notify('Tidak ada sisa barang yang dapat dibatalkan.','error');return;}
       const refund=Math.max(0,saleNetPaid(sale));
+      cancellingSale=true;
+      try{
       const approved=await appConfirm({title:'Batalkan seluruh transaksi?',message:`Transaksi ${sale.invoice_number} akan dibatalkan dengan mengembalikan seluruh sisa barang.`,details:`Nilai transaksi bersih: ${money(saleNetTotal(sale))}
 Perkiraan uang kembali: ${money(refund)}
 Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan seluruh barang benar-benar kembali dan layak dijual.`,confirmLabel:'Batalkan transaksi',danger:true});
       if(!approved)return;
-      try{if(LOCAL_PREVIEW)localProcessSaleReturn(saleId,items,'Pembatalan transaksi','Seluruh sisa barang dikembalikan melalui pembatalan transaksi.');else{const {error}=await client.rpc('process_sale_return',{p_sale_id:saleId,p_items:items,p_reason:'Pembatalan transaksi',p_notes:'Seluruh sisa barang dikembalikan melalui pembatalan transaksi.'});if(error)throw error;}
+      try{if(LOCAL_PREVIEW)localProcessSaleReturn(saleId,items,'Pembatalan transaksi','Seluruh sisa barang dikembalikan melalui pembatalan transaksi.');else await runProtectedOperation(returnOperationPayload(sale,items,'Pembatalan transaksi','Seluruh sisa barang dikembalikan melalui pembatalan transaksi.'));
+        $('modalBackdrop').classList.add('hidden');notify('Pembatalan tercatat.');
         const productIds=[...new Set(items.map(row=>sale.items.find(item=>item.id===row.sale_item_id)?.product_id).filter(Boolean))];if(LOCAL_PREVIEW){const state=readInventoryLocalState();productIds.forEach(id=>syncInventoryProductFromLocalState(id,state));}else await Promise.all(productIds.map(id=>refreshInventoryProductFromServer(id)));
         await loadSales();renderSalesHistory();renderSalesDebts();renderInventoryDependentViews();showSaleDetail(saleId);notify('Transaksi berhasil dibatalkan dan riwayatnya tetap tersimpan.');
-      }catch(error){console.error('Pembatalan transaksi:',error);notify(error.message||'Transaksi gagal dibatalkan.','error');}
+      }catch(error){console.error('Pembatalan transaksi:',error);notify(error.message||'Periksa riwayat transaksi sebelum mengulang.','error');}
+      }finally{cancellingSale=false;}
     }
     async function printSaleReceipt(saleId){
       const sale=salesRecords.find(row=>row.id===saleId);if(!sale)return;
@@ -5068,23 +5124,24 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       return {sale,refund_amount:cashRefund,new_balance:saleBalance(sale)};
     }
     async function submitSaleReturn(event){
-      event.preventDefault();const form=event.target,saleId=form.dataset.saleId,reason=$('saleReturnReason').value.trim(),notes=$('saleReturnNotes').value.trim();
+      event.preventDefault();const form=event.target;if(form.dataset.submitting==='1'||form.dataset.committed==='1'||cancellingSale)return;if(!LOCAL_PREVIEW)mutationBlocked();const saleId=form.dataset.saleId,reason=$('saleReturnReason').value.trim(),notes=$('saleReturnNotes').value.trim();
       if(!reason)throw new Error('Alasan retur wajib diisi.');
       const sale=salesRecords.find(row=>row.id===saleId);if(!sale)throw new Error('Transaksi tidak ditemukan.');
       const items=[];$('modalContent').querySelectorAll('[data-return-quantity]').forEach(input=>{const item=sale.items.find(row=>row.id===input.dataset.returnQuantity);const quantity=item?parseTradeQuantity(input.value||'0',item.unit,{allowZero:true}):0;if(quantity>0){items.push({sale_item_id:input.dataset.returnQuantity,quantity,condition:$('modalContent').querySelector(`[data-return-condition="${CSS.escape(input.dataset.returnQuantity)}"]`)?.value||'resellable'});}});
       if(!items.length)throw new Error('Pilih barang dan jumlah yang akan dikembalikan.');
-      const button=event.submitter||form.querySelector('[type="submit"]');setBusy(button,true,'Menyimpan…');
+      const button=event.submitter||form.querySelector('[type="submit"]');form.dataset.submitting='1';setBusy(button,true,'Menyimpan…');
       try{
         let result;
         if(LOCAL_PREVIEW)result=localProcessSaleReturn(saleId,items,reason,notes);
-        else{const {data,error}=await client.rpc('process_sale_return',{p_sale_id:saleId,p_items:items,p_reason:reason,p_notes:notes||null});if(error)throw error;result=data;}
+        else result=await runProtectedOperation(returnOperationPayload(sale,items,reason,notes||null));
+        form.dataset.committed='1';resetSaleCartModalState();$('modalBackdrop').classList.add('hidden');notify('Retur tercatat.');
         const affectedProductIds=[...new Set(items.map(item=>sale.items.find(row=>row.id===item.sale_item_id)?.product_id).filter(Boolean))];
         if(LOCAL_PREVIEW){const localInventory=readInventoryLocalState();affectedProductIds.forEach(id=>syncInventoryProductFromLocalState(id,localInventory));}
         else await Promise.all(affectedProductIds.map(id=>refreshInventoryProductFromServer(id)));
         renderInventoryDependentViews();
         await loadSales();resetSaleCartModalState();$('modalBackdrop').classList.add('hidden');renderSalesHistory();renderSalesDebts();showSaleDetail(saleId);
         notify(`Retur tersimpan. ${result.refund_amount?`Uang kembali ${money(result.refund_amount)}.`:'Tagihan diperbarui.'}`);
-      }finally{setBusy(button,false);}
+      }finally{form.dataset.submitting='0';setBusy(button,false);}
     }
     // ================== AKHIR MODUL TRANSAKSI V1.7.0 ==================
 
@@ -5168,6 +5225,60 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       downloadFile(JSON.stringify(payload,null,2),'application/json;charset=utf-8;','ekspor-produk-tio-martani.json');notify('Ekspor data produk berhasil diunduh.');
     }
 
+
+    const BACKUP_TABLES=["products","product_codes","price_history","product_inventory","product_unit_conversions","inventory_batches","inventory_movements","inventory_batch_cost_history","inventory_batch_price_history","sales","sale_items","sale_payments","sale_returns","sale_return_items","operating_expenses"];
+    function localBackupKeys(){return {catalog:productCacheStorageKey(),products:localPreviewStorageKey(),inventory:inventoryLocalStorageKey(),sales:salesLocalStorageKey(),expenses:'tio-martani-expenses:v1:'+currentUser.id,identity:storeIdentityStorageKey(),cart:saleCartDraftKey(currentUser.id)};}
+    function makeLocalBackup(){
+      const data={};for(const [name,key] of Object.entries(localBackupKeys())){const value=localStorage.getItem(key);data[name]=value===null?null:JSON.parse(value);}
+      return {format:'tmk-local-test-v1',owner_id:currentUser.id,exported_at:new Date().toISOString(),data};
+    }
+    function validateShopBackup(file,owner,localMode){
+      if(!file||file.owner_id!==owner||!Number.isFinite(Date.parse(file.exported_at)))throw Error('File bukan milik akun toko ini atau tidak valid.');
+      if(file.format==='tmk-owner-data-v1'){
+        if(!file.tables||BACKUP_TABLES.some(t=>!Array.isArray(file.tables[t])||file.tables[t].some(row=>!row||row.owner_id!==owner)))throw Error('Isi tabel cadangan tidak lengkap atau bukan milik akun ini.');
+        return {mode:'cloud',count:BACKUP_TABLES.reduce((n,t)=>n+file.tables[t].length,0)};
+      }
+      if(file.format!=='tmk-local-test-v1'||!localMode)throw Error('Cadangan uji lokal hanya dapat diperiksa dan dipulihkan di mode uji lokal.');
+      const d=file.data;if(!d||typeof d!=='object')throw Error('Isi cadangan tidak valid.');
+      for(const k of ['catalog','products','inventory','sales','expenses','identity','cart'])if(!Object.prototype.hasOwnProperty.call(d,k))throw Error('Cadangan lokal tidak lengkap.');
+      for(const k of ['catalog','cart'])if(d[k]!==null&&!Array.isArray(d[k]))throw Error('Daftar lokal tidak valid.');
+      for(const k of ['products','inventory','sales','expenses','identity'])if(d[k]!==null&&(typeof d[k]!=='object'||Array.isArray(d[k])))throw Error('Data lokal tidak valid.');
+      if(d.sales!==null&&!Array.isArray(d.sales.sales)||d.expenses!==null&&!Array.isArray(d.expenses.expenses))throw Error('Data transaksi tidak valid.');
+      if(d.inventory!==null&&(!Array.isArray(d.inventory.batches)||!Array.isArray(d.inventory.movements)||!d.inventory.inventory||typeof d.inventory.inventory!=='object'))throw Error('Data persediaan tidak valid.');
+      return {mode:'local',count:(d.catalog||[]).length+(d.products?.newProducts||[]).length+(d.sales?.sales||[]).length};
+    }
+    function restoreLocalBackup(file){
+      if(!LOCAL_PREVIEW)throw Error('Pemulihan database produksi tidak diizinkan dari aplikasi.');
+      validateShopBackup(file,currentUser.id,true);
+      const keys=localBackupKeys(),old={};for(const [name,key] of Object.entries(keys))old[name]=localStorage.getItem(key);
+      try{for(const [name,key] of Object.entries(keys)){const value=file.data[name];if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,JSON.stringify(value));}}
+      catch(error){for(const [name,key] of Object.entries(keys)){try{if(old[name]===null)localStorage.removeItem(key);else localStorage.setItem(key,old[name]);}catch(_){}}throw Error('Pemulihan gagal. Periksa ruang penyimpanan browser.');}
+    }
+    async function exportShopBackup(){
+      if(!currentUser)return;const owner=currentUser.id,button=$('exportShopBackup');setBusy(button,true,'Menyiapkan…');
+      try{
+        let payload;if(LOCAL_PREVIEW)payload=makeLocalBackup();else{
+          const {data,error}=await client.rpc('tmk_export_backup');
+          if(error||!data)throw Error('Cadangan belum dapat dibuat. Pastikan migrasi stabilisasi terpasang dan koneksi aktif.');
+          payload=data;validateShopBackup(payload,owner,false);
+        }
+        if(currentUser?.id!==owner)return;
+        downloadFile(JSON.stringify(payload,null,2),'application/json;charset=utf-8;', 'tio-martani-'+(LOCAL_PREVIEW?'uji-lokal':'data-toko')+'-'+new Date().toISOString().slice(0,10)+'.json');
+        notify('Cadangan diunduh. Simpan di tempat aman.');
+      }catch(error){notify(error.message,'error');}finally{setBusy(button,false);}
+    }
+    async function checkShopBackup(event){
+      const input=event.target,file=input.files?.[0];input.value='';if(!file||!currentUser)return;const owner=currentUser.id;
+      try{
+        if(file.size>50*1024*1024)throw Error('File terlalu besar untuk diperiksa lewat browser.');
+        const data=JSON.parse(await file.text());if(currentUser?.id!==owner)return;
+        const result=validateShopBackup(data,owner,LOCAL_PREVIEW);
+        if(result.mode==='cloud'){await appConfirm({title:'Cadangan data valid',message:result.count+' baris dari 15 tabel. Dibuat '+dateTime(data.exported_at)+'.',details:'Ini pemeriksaan format, bukan uji pemulihan database. Pemulihan dilakukan pada project Supabase terpisah oleh pengelola; jangan menimpa data produksi.',confirmLabel:'Mengerti'});return;}
+        const approved=await appConfirm({title:'Pulihkan data uji lokal?',message:'Cadangan '+dateTime(data.exported_at)+'. Data uji browser saat ini akan diganti. Database asli tidak berubah.',details:'Unduh cadangan data uji saat ini terlebih dahulu bila masih diperlukan.',confirmLabel:'Pulihkan data uji',danger:true});
+        if(!approved||currentUser?.id!==owner)return;
+        restoreLocalBackup(data);saleCart=[];saleCartDraftOwner=null;products=[];await loadProducts();await loadSales();renderSalesHistory();renderSalesDebts();notify('Data uji lokal dipulihkan.');
+      }catch(error){notify(error.message,'error');}
+    }
 
     function normalizeImportHeader(value){
       return String(value??'').trim().toLocaleLowerCase('id-ID')
@@ -6312,6 +6423,9 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     });
     $('exportCsv').addEventListener('click',exportCsv);
     $('exportJson').addEventListener('click',exportJson);
+    $('exportShopBackup').addEventListener('click',exportShopBackup);
+    $('checkShopBackup').addEventListener('click',()=>$('shopBackupFile').click());
+    $('shopBackupFile').addEventListener('change',checkShopBackup);
     $('openBusinessIdentity').addEventListener('click',()=>navigate('business-identity'));
     $('backToSettings').addEventListener('click',()=>navigate('settings'));
     $('storeBusinessLogo').addEventListener('change',event=>{
@@ -6494,7 +6608,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       if(data.session){currentUser=data.session.user;showApp();try{await loadProducts();startInventoryRealtime();}catch(loadError){notify('Gagal memuat data: '+loadError.message,'error');}}
       else showLogin();
       client.auth.onAuthStateChange((event,session)=>{
-        if(event==='SIGNED_OUT'||!session){if(inventoryRealtimeChannel){client.removeChannel(inventoryRealtimeChannel);inventoryRealtimeChannel=null;}currentUser=null;products=[];showLogin();}
+        if(event==='SIGNED_OUT'||!session){clearTimeout(inventoryRealtimeTimer);pendingInventoryRealtimeIds.clear();if(inventoryRealtimeChannel){client.removeChannel(inventoryRealtimeChannel);inventoryRealtimeChannel=null;}currentUser=null;products=[];showLogin();}
         else if(event==='SIGNED_IN'&&session){currentUser=session.user;startInventoryRealtime();}
       });
     }
