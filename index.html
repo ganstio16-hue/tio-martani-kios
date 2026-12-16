@@ -1567,6 +1567,7 @@
       </section>
       <section id="view-sales" class="view hidden">
         <div class="page-head"><div><div class="eyebrow">Penjualan toko</div><h2>Kasir</h2><p>Cari produk dan ketik jumlah secara bebas. Barang timbang bisa ditulis 250 gram atau 0,25 kg.</p></div></div>
+        <button type="button" class="btn btn-secondary hidden" id="verifyPending">Periksa transaksi tertunda sebelum menjual lagi</button>
         <div id="salesCheckoutPanel" class="sales-layout">
           <section class="panel sales-workspace">
             <div class="sales-workspace-section sales-workspace-products">
@@ -2092,9 +2093,14 @@
       else if(button.dataset.oldLabel){button.textContent=button.dataset.oldLabel;delete button.dataset.oldLabel;}
     }
     function showLogin(message=''){
+      saleCart=[];salesRecords=[];financeLastData=null;editingId=null;pendingImportRows=[];
+      $('modalBackdrop').classList.add('hidden');$('modalContent').replaceChildren();
+      $('printReceipt').replaceChildren();
+      ['salesHistoryList','salesDebtList','salesDebtSummary','financeSummary','financeExpenseList','financeProfitProducts','financeTrendChart','financeExpenseChart'].forEach(id=>$(id)?.replaceChildren());
       $('appScreen').classList.add('hidden');$('loginScreen').classList.remove('hidden');$('loginError').textContent=message;
     }
     function showApp(){
+      navigate('dashboard',false);renderPending();
       $('loginScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');$('ownerEmail').textContent=currentUser?.email||'-';
     }
     function navigate(view,refresh=true){
@@ -2122,7 +2128,7 @@
       if(view==='products')renderProducts();
       if(view==='business-identity')renderStoreIdentitySettings();
       if(view==='inventory'){renderInventoryView();renderInventorySettings();refreshInventorySnapshot(false).catch(error=>console.info('Pembaruan stok tertunda:',error?.message||error));}
-      if(view==='sales'){renderSalesView();refreshInventorySnapshot(false).catch(error=>console.info('Pembaruan stok kasir tertunda:',error?.message||error));}
+      if(view==='sales'){renderPending();renderSalesView();refreshInventorySnapshot(false).catch(error=>console.info('Pembaruan stok kasir tertunda:',error?.message||error));}
       if(view==='sales-history'&&refresh)loadSales().then(renderSalesHistory).catch(showSalesLoadError);
       if(view==='sales-debts'&&refresh)loadSales().then(renderSalesDebts).catch(showSalesLoadError);
       if(view==='sales-report'&&refresh)loadSalesReport().catch(showSalesReportError);
@@ -3804,12 +3810,13 @@ Lanjutkan?`
       if(inventoryEnabled(product)&&!inventoryFifoAvailable){notify('Database belum memakai FIFO. Pasang migrasi V2.0.0 terlebih dahulu.','error');return;}
       if(inventoryEnabled(product)&&product.inventory?.fifo_consistent===false){notify('Jumlah stok dan rincian batch belum cocok. Periksa riwayat stok sebelum menjual.','error');return;}
       const existing=saleCart.find(row=>row.product_id===productId);
-      const nextQuantity=Number(existing?.quantity||0)+1;
+      const step=quantityStepForUnit(product.unit);
+      const nextQuantity=Number((Number(existing?.quantity||0)+step).toFixed(4));
       if(inventoryEnabled(product)&&nextQuantity>Number(product.inventory?.current_quantity||0)){
         notify(`Stok ${product.name} tidak cukup. Tersedia ${formatQuantity(product.inventory.current_quantity)} ${product.unit}.`,'error');return;
       }
       if(existing)existing.quantity=nextQuantity;
-      else saleCart.push({product_id:product.id,product,quantity:1,unit_price:Number(product.selling_price||0)});
+      else saleCart.push({product_id:product.id,product,quantity:nextQuantity,unit_price:Number(product.selling_price||0)});
       renderSaleCart();renderSaleProductResults();
     }
     function renderSaleCategoryChips(){
@@ -3974,7 +3981,7 @@ Lanjutkan?`
       if(inventoryEnabled(product)&&product.inventory?.fifo_consistent===false){notify('Jumlah stok dan rincian batch belum cocok. Periksa riwayat stok sebelum menjual.','error');return;}
       const item=saleCart.find(row=>row.product_id===productId);
       const increment=quantityStepForUnit(product.unit);
-      const next=Number(item?.quantity||0)+Number(delta||0)*increment;
+      const next=Number((Number(item?.quantity||0)+Number(delta||0)*increment).toFixed(4));
       if(next<=0){saleCart=saleCart.filter(row=>row.product_id!==productId);renderSaleCart();renderSaleProductResults();return;}
       if(!isFractionalUnit(product.unit)&&!Number.isInteger(next)){notify(`Jumlah ${product.unit} harus bilangan utuh.`,'error');return;}
       if(inventoryEnabled(product)&&next>Number(product.inventory?.current_quantity||0)){notify(`Stok hanya ${formatQuantity(product.inventory.current_quantity)} ${product.unit}.`,'error');return;}
@@ -4434,10 +4441,36 @@ Lanjutkan?`
       const modalOpen=!$('modalBackdrop').classList.contains('hidden')&&$('modalTitle').textContent===`Transaksi · ${sale.invoice_number}`;
       if(modalOpen)showSaleDetail(saleId);
     }
+    let savingOrder=false;
+    function pendingKey(){return 'tmk.checkout.v1.'+currentUser.id;}
+    function renderPending(){
+      if(!currentUser||LOCAL_PREVIEW)return;
+      $('verifyPending').classList.toggle('hidden',!localStorage.getItem(pendingKey()));
+    }
+    $('verifyPending').onclick=async()=>{
+      if(savingOrder||!currentUser)return;
+      savingOrder=true;
+      try{
+        const key=pendingKey(),id=localStorage.getItem(key);
+        if(!id)return;
+        const {data,error}=await client.rpc('tmk_checkout',{p_id:id,p_order:null});
+        if(error||(!data?.sale_id&&!data?.cancelled))throw Error('Status belum diketahui. Periksa lagi saat internet stabil.');
+        if(!currentUser||key!==pendingKey())return;
+        if(localStorage.getItem(key)===id)localStorage.removeItem(key);
+        renderPending();
+        if(data.sale_id){
+          saleCart=[];renderSaleCart();renderSaleProductResults();
+          navigate('sales-history');
+          await appConfirm({title:'Transaksi sudah tercatat',message:'Nota '+data.invoice_number+' · '+money(data.total_amount)+'. Jangan input ulang.',confirmLabel:'Mengerti'});
+        }else notify('Transaksi belum tercatat. Permintaan lama dibatalkan. Periksa keranjang sebelum menyimpan lagi.');
+        await loadProducts();
+      }catch(e){notify(e.message,'error');}finally{savingOrder=false;}
+    };
     async function submitSaleCheckout(event){
       event.preventDefault();
       const form=event.target;
-      if(form.dataset.submitting==='1'||form.dataset.confirming==='1')return;
+      if(savingOrder||form.dataset.submitting==='1'||form.dataset.confirming==='1')return;
+      if(!LOCAL_PREVIEW&&(!inventorySchemaAvailable||!inventoryFifoAvailable))throw Error('Stok belum dapat diperiksa. Muat ulang sebelum membayar.');
       const mode=$('salePaymentMode').value,customerName=$('saleCustomerName').value.trim(),notes=$('saleNotes')?.value.trim()||'';
       const total=getSaleCartTotal();
       const cashReceived=mode==='paid'?total:mode==='credit'?0:Number($('saleCashReceived').value||0);
@@ -4460,6 +4493,10 @@ Lanjutkan?`
         if(!approved)return;
       }
       const button=event.submitter||form.querySelector('[type="submit"]');
+      if(!LOCAL_PREVIEW&&localStorage.getItem(pendingKey())){
+        $('modalBackdrop').classList.add('hidden');renderPending();throw Error('Periksa transaksi tertunda di halaman Kasir.');
+      }
+      savingOrder=true;
       form.dataset.submitting='1';
       const saveStatus=$('saleSaveStatus');
       setBusy(button,true,'Menyimpan…');
@@ -4471,8 +4508,16 @@ Lanjutkan?`
         let result;
         if(LOCAL_PREVIEW)result=localCreateSale(customerName,cashReceived,notes);
         else{
-          const {data,error}=await client.rpc('complete_sale',{p_items:cartSnapshot.map(item=>({product_id:item.product_id,quantity:item.quantity,unit_price:Number(item.product.selling_price||0)})),p_customer_name:customerName||null,p_cash_received:cashReceived,p_notes:notes||null});
-          if(error)throw error;result={...data};
+          const key=pendingKey(),id=crypto.randomUUID();
+          localStorage.setItem(key,id);
+          renderPending();
+          const {data,error}=await client.rpc('tmk_checkout',{p_id:id,p_order:{
+            items:cartSnapshot.map(item=>({product_id:item.product_id,quantity:item.quantity,unit_price:Number(item.product.selling_price||0)})),
+            customer:customerName||null,cash:cashReceived,notes:notes||null,total:Math.round(total*100)/100}});
+          if(!currentUser||pendingKey()!==key)return;
+          if(error?.code==='P0001'){localStorage.removeItem(key);renderPending();throw error;}
+          if(error||!data?.sale_id)throw Error('Status belum pasti. Periksa transaksi tertunda di Kasir.');
+          localStorage.removeItem(key);renderPending();result=data;
         }
         const saleId=LOCAL_PREVIEW?result.sale.id:result.sale_id;
         if(!saleId)throw new Error('Transaksi tersimpan, tetapi nomor transaksi belum diterima. Muat Riwayat Transaksi untuk memeriksa statusnya.');
@@ -4513,6 +4558,8 @@ Lanjutkan?`
           }).catch(showSalesLoadError);
         }
       }finally{
+        savingOrder=false;
+        if(!LOCAL_PREVIEW&&currentUser&&localStorage.getItem(pendingKey()))$('modalBackdrop').classList.add('hidden');
         clearTimeout(slowSaveTimer);
         if(saveStatus){saveStatus.textContent='';saveStatus.classList.add('hidden');}
         form.dataset.submitting='0';
