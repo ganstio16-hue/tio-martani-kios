@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const script=html.split('<script>').pop().split('</script>')[0];
-assert.doesNotMatch(html,/saleScanQtyForm|scanQtyEditing|saleScanProductId|scanQuantityInputValue|setScannerQuantity|scanEditWeight|scanQtyMinus|scanQtyPlus|scanQtyApply|stepScannerQty|saleScanQuantity/);
+assert.doesNotMatch(html,/saleScanResult|clearSaleScanResult|showSaleScanResult|saleScanQtyForm|scanQtyEditing|saleScanProductId|scanQuantityInputValue|setScannerQuantity|scanEditWeight|scanQtyMinus|scanQtyPlus|scanQtyApply|stepScannerQty|saleScanQuantity/);
 assert.match(html,/data-sale-product-quantity/);assert.match(html,/data-sale-step/);assert.match(html,/confirmRepeatSaleScan/);
 new Function(script);
 const section=(a,b)=>{const i=script.indexOf(a),j=script.indexOf(b,i+1);assert.ok(i>=0&&j>i,a);return script.slice(i,j);};
@@ -54,9 +54,8 @@ assert.equal(ctx.canProcessSaleScan('456','123',false,true),false);
  await ctx.handleBarcodeValue('a','saleProductSearch',false,'barcode',1);
  ctx.addToSaleCart=()=>false;ctx.resolveRepeatSaleScan(true);
  assert.equal(ctx.saleCart[0].quantity,2);assert.match(notices.at(-1),/Gagal ditambahkan/);
- assert.equal($('saleScanResult').classList.contains('hidden'),true);
- ctx.addToSaleCart=id=>true;ctx.showSaleScanResult('a');assert.equal($('saleScanResultName').textContent,'Sabun');
- assert.match($('saleScanResultSummary').textContent,/Di keranjang: 2 pcs/);
+ assert.match(notices.at(-1),/Gagal ditambahkan/);
+ ctx.addToSaleCart=id=>true;ctx.showSaleScanSuccess('Berhasil masuk keranjang.');assert.match(notices.at(-1),/Berhasil masuk keranjang/);
  let r={since:null,last:null,count:0};for(let i=0;i<13;i++){const a=ctx.advanceSaleScanRelease(r,100*i);r=a.state;assert.equal(a.released,i===12);}
  assert.equal(ctx.advanceSaleScanRelease(r,2000).released,false);
  ctx.scannerWeightPending={id:'b',generation:1};ctx.finishScannerWeight(false);assert.match(notices.at(-1),/Batal timbang/);
@@ -65,7 +64,7 @@ assert.equal(ctx.canProcessSaleScan('456','123',false,true),false);
  ctx.resolveRepeatSaleScan(false);assert.equal(ctx.saleCart[1].quantity,1.25);
  let weightOpened=0;ctx.addToSaleCart=(id,cb)=>{assert.equal(id,'b');assert.equal(typeof cb,'function');weightOpened++;return true;};
  await ctx.handleBarcodeValue('b','saleProductSearch',false,'barcode',1);ctx.resolveRepeatSaleScan(true);assert.equal(weightOpened,1);assert.equal(ctx.saleCart[1].quantity,1.25);
- ctx.scannerWeightPending={id:'b',generation:1};ctx.finishScannerWeight(true);assert.equal($('saleScanResultName').textContent,'Beras');assert.match(notices.at(-1),/Berat disimpan/);
+ ctx.scannerWeightPending={id:'b',generation:1};ctx.finishScannerWeight(true);assert.match(notices.at(-1),/Berat disimpan/);
  // Registration scanner is not a sale and must not show the repeat panel or play checkout audio.
  const audioNotes=[];ctx.scanAudioContext={state:'running',currentTime:0,destination:{},createOscillator:()=>({frequency:{},connect(){},start(){audioNotes.push(this.frequency.value)},stop(){}}),createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}})};
  $('scanSoundEnabled').checked=true;ctx.playScanFeedback(true);assert.deepEqual(audioNotes,[2450]);ctx.playScanFeedback('confirm');assert.deepEqual(audioNotes,[2450,1200,1500]);
