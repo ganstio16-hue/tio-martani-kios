@@ -1662,6 +1662,7 @@
         <div id="financeRangeLabel" class="sales-report-range">Memuat periode…</div>
         <div id="financeNotice" class="finance-note hidden"></div>
         <div id="financeSummary" class="finance-kpis"><div class="empty"><b>Memuat data keuangan…</b></div></div>
+        <section id="financeCostDetails" class="panel finance-section-gap hidden"><div class="panel-head"><div><h3>Rincian modal belum diketahui</h3><p>Catatan historis tanpa harga modal. Periksa bukti pembelian dan nomor batch.</p></div></div><div class="panel-body"><div id="financeCostDetailRows" class="finance-profit-list"></div></div></section>
         <div class="finance-charts-grid finance-section-gap">
           <section class="panel"><div class="finance-chart-wrap"><h3 class="finance-chart-title">Tren keuangan</h3><p class="finance-chart-subtitle">Omzet bersih, HPP, dan biaya operasional pada periode terpilih.</p><div id="financeTrendChart"></div></div></section>
           <section class="panel"><div class="finance-chart-wrap"><h3 class="finance-chart-title">Pengeluaran per kategori</h3><p class="finance-chart-subtitle">Komposisi biaya operasional yang tercatat.</p><div id="financeExpenseChart"></div></div></section>
@@ -2121,7 +2122,7 @@
       if(barcodeScanner||barcodeScanStarting||!$('scannerBackdrop').classList.contains('hidden'))stopBarcodeScanner();
       $('modalBackdrop').classList.add('hidden');$('modalContent').replaceChildren();
       $('printReceipt').replaceChildren();
-      ['salesHistoryList','salesDebtList','salesDebtSummary','financeSummary','financeExpenseList','financeProfitProducts','financeTrendChart','financeExpenseChart'].forEach(id=>$(id)?.replaceChildren());
+      ['salesHistoryList','salesDebtList','salesDebtSummary','financeSummary','financeExpenseList','financeProfitProducts','financeTrendChart','financeExpenseChart','financeCostDetailRows'].forEach(id=>$(id)?.replaceChildren());
       $('appScreen').classList.add('hidden');$('loginScreen').classList.remove('hidden');$('loginError').textContent=message;
     }
     function showApp(){
@@ -2938,6 +2939,10 @@
       return (rows||[]).filter(batch=>Number(batch.remaining_quantity||0)>0)
         .slice().sort((a,b)=>((a.batch_type==='opening'?0:1)-(b.batch_type==='opening'?0:1))||String(a.purchase_date||'').localeCompare(String(b.purchase_date||''))||new Date(a.created_at||0)-new Date(b.created_at||0)||String(a.id).localeCompare(String(b.id)));
     }
+    function validHistoricalCost(value){
+      return (typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isFinite(Number(value))&&Number(value)>=0;
+    }
+    function batchCostKnown(batch){return batch.cost_known!==false&&validHistoricalCost(batch.base_unit_cost);}
     function consumeLocalFifoBatches(state,productId,quantity){
       let remaining=Number(quantity||0);
       const allocations=[];
@@ -2947,7 +2952,7 @@
         const take=Math.min(remaining,Number(batch.remaining_quantity||0));
         if(take<=0)continue;
         batch.remaining_quantity=Number((Number(batch.remaining_quantity)-take).toFixed(4));
-        allocations.push({batch_id:batch.id,quantity:take,unit_price:Number(batch.selling_unit_price||0),unit_cost:batch.cost_known===false||batch.base_unit_cost==null?null:Number(batch.base_unit_cost),cost_known:batch.cost_known!==false&&batch.base_unit_cost!=null,line_total:Math.round(take*Number(batch.selling_unit_price||0)*100)/100});
+        allocations.push({batch_id:batch.id,quantity:take,unit_price:Number(batch.selling_unit_price||0),unit_cost:batchCostKnown(batch)?Number(batch.base_unit_cost):null,cost_known:batchCostKnown(batch),line_total:Math.round(take*Number(batch.selling_unit_price||0)*100)/100});
         remaining=Number((remaining-take).toFixed(4));
       }
       if(remaining>0.00001)throw new Error('Rincian stok per batch tidak sesuai dengan jumlah stok. Muat ulang data stok sebelum melanjutkan.');
@@ -3536,10 +3541,11 @@ Lanjutkan?`
         let syncExistingPrices=false;
         if(existingBatches.length&&oldPrices.some(price=>price!==sellingPrice)){
           const oldPriceText=oldPrices.map(money).join(', ');
+          const oldStockAtPrice=oldPrices.map(price=>formatQuantity(existingBatches.filter(b=>Number(b.selling_unit_price||0)===price).reduce((sum,b)=>sum+Number(b.remaining_quantity||0),0))+' '+(product.unit||'pcs')+' × '+money(price)).join(' · ');
           const decision=await showAppDialog({
             title:'Harga jual berbeda',
             message:`Harga jual stok baru ${money(sellingPrice)} berbeda dari harga stok lama ${oldPriceText}.`,
-            details:`Pilih tindakan untuk pembelian ini.\n\n• Samakan harga: semua stok lama yang masih tersisa diubah ke harga baru.\n• Biarkan berbeda: harga stok lama tetap, batch baru memakai harga yang Anda masukkan.\n• Batalkan pembelian: tidak ada stok atau pembelian yang disimpan.`,
+            details:`Stok lama: ${oldStockAtPrice}\nStok baru: ${formatQuantity(quantity)} ${product.unit||'pcs'} × ${money(sellingPrice)} (modal ${money(unitCost)}/${product.unit||'pcs'})\n\n• Samakan harga: harga jual semua stok lama yang tersisa menjadi ${money(sellingPrice)}.\n• Biarkan berbeda: harga jual stok lama tetap. Setelah simpan, gunakan Ubah harga pada batch untuk menetapkan harga lain.\n• Batalkan: pembelian tidak disimpan.\n\nModal tiap batch dan riwayat transaksi tetap. Stok lama dijual lebih dahulu (FIFO).`,
             cancelValue:'cancel',
             buttons:[
               {label:'Batalkan pembelian',value:'cancel',kind:'ghost',autofocus:true},
@@ -3573,7 +3579,7 @@ Lanjutkan?`
           }
           state.batches.push({id:batchId,product_id:product.id,purchase_date:payload.purchase_date,purchase_quantity:quantity,purchase_unit:payload.purchase_unit,conversion_factor:1,base_quantity:quantity,base_unit:product.unit||'pcs',unit_cost:unitCost,total_cost:totalCost,base_unit_cost:baseUnitCost,supplier_name:payload.supplier_name,notes:payload.notes,remaining_quantity:quantity,selling_unit_price:sellingPrice,cost_known:true,batch_type:'purchase',created_at:now});
           state.movements.unshift({id:`${batchId}-movement`,product_id:product.id,batch_id:batchId,movement_type:'purchase',quantity_delta:quantity,quantity_before:before,quantity_after:after,entered_quantity:quantity,entered_unit:payload.purchase_unit,conversion_factor:1,note:payload.notes||'Pembelian barang',created_at:now});
-          inv.current_quantity=after;inv.updated_at=now;inv.last_purchase_unit_cost=Number(baseUnitCost.toFixed(4));inv.last_purchase_at=now;inv.cost_basis_complete=true;
+          inv.current_quantity=after;inv.updated_at=now;inv.last_purchase_unit_cost=Number(baseUnitCost.toFixed(4));inv.last_purchase_at=now;inv.cost_basis_complete=sortFifoBatches(state.batches.filter(b=>b.product_id===product.id)).every(batchCostKnown);
           writeInventoryLocalState(state);
           if(Number(product.selling_price||0)!==sellingPrice)localUpdateProduct(product.id,{selling_price:sellingPrice},'Harga jual pembelian baru');
           product.selling_price=sellingPrice;
@@ -3634,13 +3640,13 @@ Lanjutkan?`
       if(delta<0)for(const batch of getProductFifoBatches(product)){
         const take=Math.min(left,Number(batch.remaining_quantity));
         if(take<=0)continue;
-        if(batch.cost_known===false||batch.base_unit_cost==null)known=false;
+        if(!batchCostKnown(batch))known=false;
         else cost+=take*Number(batch.base_unit_cost);
         left=Number((left-take).toFixed(4));if(!left)break;
       }
       if(delta<0&&left>0)throw Error('Rincian stok tidak lengkap. Muat ulang stok.');
       const detail=formatQuantity(before)+' → '+formatQuantity(after)+' '+product.unit+' ('+(delta>0?'+':'')+formatQuantity(delta)+')';
-      const valuation=delta>0?'Modal stok tambahan belum diketahui.':known?'Estimasi modal keluar (FIFO) '+money(cost):'Modal keluar belum lengkap.';
+      const valuation=delta>0?'Modal stok tambahan belum diketahui. Isi melalui Ubah harga pada batch baru sebelum barang dijual.':known?'Modal keluar (FIFO) '+money(cost):'Modal keluar yang diketahui: '+money(cost)+'. Sebagian batch belum memiliki modal; lengkapi modal batch sebelum mengurangi stok bila ada bukti harga beli.';
       return {before,after,quantity,direction:delta>0?'increase':'decrease',detail,valuation};
     }
     function adjustmentOptions(stock){
@@ -3711,9 +3717,9 @@ Lanjutkan?`
             state.movements.unshift({id:makeLocalId('movement'),product_id:product.id,batch_id:id,movement_type:'adjustment_in',quantity_delta:quantity,quantity_before:before,quantity_after:after,note,created_at:now});
           }else{
           const allocations=consumeLocalFifoBatches(state,product.id,quantity);let runningStock=before;
-          allocations.forEach(allocation=>{const nextStock=Number((runningStock-allocation.quantity).toFixed(4));state.movements.unshift({id:makeLocalId('adjust-out'),product_id:product.id,batch_id:allocation.batch_id,movement_type:'adjustment_out',quantity_delta:-allocation.quantity,quantity_before:runningStock,quantity_after:nextStock,entered_quantity:allocation.quantity,entered_unit:product.unit||'pcs',conversion_factor:1,note,unit_cost_snapshot:allocation.cost_known?allocation.unit_cost:null,created_at:now});runningStock=nextStock;});
+          allocations.forEach(allocation=>{const nextStock=Number((runningStock-allocation.quantity).toFixed(4));state.movements.unshift({id:makeLocalId('adjust-out'),product_id:product.id,product_name:product.name,batch_id:allocation.batch_id,movement_type:'adjustment_out',quantity_delta:-allocation.quantity,quantity_before:runningStock,quantity_after:nextStock,entered_quantity:allocation.quantity,entered_unit:product.unit||'pcs',conversion_factor:1,note,unit_cost_snapshot:allocation.cost_known?allocation.unit_cost:null,created_at:now});runningStock=nextStock;});
           }
-          inv.current_quantity=Math.max(0,after);inv.updated_at=now;writeInventoryLocalState(state);syncInventoryProductFromLocalState(product.id,state);
+          inv.current_quantity=Math.max(0,after);inv.updated_at=now;inv.cost_basis_complete=sortFifoBatches(state.batches.filter(b=>b.product_id===product.id)).every(batchCostKnown);writeInventoryLocalState(state);syncInventoryProductFromLocalState(product.id,state);
         }else{
           await runProtectedOperation({kind:'adjust',product_id:product.id,direction,quantity,note,expected_stock:currentQuantity});
           form.dataset.committed='1';
@@ -3850,7 +3856,7 @@ Lanjutkan?`
           state.batchPriceHistory=state.batchPriceHistory||[];
           state.batchPriceHistory.unshift({id:makeLocalId('batch-price-history'),product_id:productId,batch_id:batchId,old_base_unit_cost:oldBaseCost,new_base_unit_cost:target.cost_known===false?null:Number(target.base_unit_cost||0),old_cost_known:oldCostKnown,new_cost_known:target.cost_known!==false,old_selling_unit_price:oldSelling,new_selling_unit_price:Number(target.selling_unit_price||0),note,changed_at:new Date().toISOString()});
           const activeBatches=(state.batches||[]).filter(row=>row.product_id===productId&&Number(row.remaining_quantity||0)>0);
-          if(state.inventory[productId])state.inventory[productId].cost_basis_complete=activeBatches.every(row=>row.cost_known!==false);
+          if(state.inventory[productId])state.inventory[productId].cost_basis_complete=activeBatches.every(batchCostKnown);
           writeInventoryLocalState(state);
           if(updateSelling){
             const latestBatch=(state.batches||[]).filter(row=>row.product_id===productId).sort((a,b)=>new Date(b.created_at||b.purchase_date||0)-new Date(a.created_at||a.purchase_date||0))[0];
@@ -3937,7 +3943,7 @@ Lanjutkan?`
       const quantity=Number(item.quantity||0);
       if(!inventoryEnabled(product)){
         const price=Number(product.selling_price??item.unit_price??0);
-        const cost=product.cost_price===null||product.cost_price===undefined||product.cost_price===''?null:Number(product.cost_price);
+        const cost=validHistoricalCost(product.cost_price)?Number(product.cost_price):null;
         const total=Math.round(quantity*price*100)/100;
         return {complete:true,total,allocations:[{batch_id:null,quantity,unit_price:price,unit_cost:cost,cost_known:cost!==null}],priceLabel:`${money(price)}/${product.unit||'pcs'}`};
       }
@@ -3949,7 +3955,7 @@ Lanjutkan?`
         const available=Number(batch.remaining_quantity||0);
         if(available<=0)continue;
         const take=Math.min(remaining,available),price=Number(batch.selling_unit_price||0);
-        const costKnown=batch.cost_known!==false&&batch.base_unit_cost!==null&&batch.base_unit_cost!==undefined;
+        const costKnown=batchCostKnown(batch);
         const cost=costKnown?Number(batch.base_unit_cost):null;
         const lineTotal=Math.round(take*price*100)/100;
         allocations.push({batch_id:batch.id,quantity:take,unit_price:price,unit_cost:cost,cost_known:costKnown,line_total:lineTotal});
@@ -4486,11 +4492,12 @@ Lanjutkan?`
       const itemById=new Map(allItems.map(row=>[row.id,row]));
       const returnValue=validReturnItems.reduce((sum,row)=>sum+Number(row.line_refund_amount||0),0);
       const revenue=validSales.reduce((sum,row)=>sum+Number(row.total_amount||0),0)-returnValue;
-      const soldCost=validPeriodItems.reduce((sum,row)=>sum+(row.unit_cost_snapshot===null||row.unit_cost_snapshot===undefined?0:Number(row.quantity||0)*Number(row.unit_cost_snapshot||0)),0);
-      const unknownCostItems=validPeriodItems.filter(row=>row.unit_cost_snapshot===null||row.unit_cost_snapshot===undefined);
-      let returnedCost=0,unknownReturnedCostCount=0;
-      for(const row of validReturnItems){if(row.condition==='resellable'){const original=itemById.get(row.sale_item_id);if(original&&original.unit_cost_snapshot!==null&&original.unit_cost_snapshot!==undefined)returnedCost+=Number(row.quantity||0)*Number(original.unit_cost_snapshot||0);else unknownReturnedCostCount++;}}
-      const hpp=soldCost-returnedCost;
+      const soldCost=validPeriodItems.reduce((sum,row)=>sum+(validHistoricalCost(row.unit_cost_snapshot)?Number(row.quantity||0)*Number(row.unit_cost_snapshot):0),0);
+      const unknownCostItems=validPeriodItems.filter(row=>!validHistoricalCost(row.unit_cost_snapshot));
+      let returnedCost=0;const unknownReturnedItems=[];
+      for(const row of validReturnItems){if(row.condition==='resellable'){const original=itemById.get(row.sale_item_id);if(original&&validHistoricalCost(original.unit_cost_snapshot))returnedCost+=Number(row.quantity||0)*Number(original.unit_cost_snapshot);else unknownReturnedItems.push(row);}}
+      const unknownReturnedCostCount=unknownReturnedItems.length;
+      const hpp=roundSaleMoney(soldCost-returnedCost);
       const validExpenses=expenses.filter(row=>!row.voided_at);
       const expenseTotal=validExpenses.reduce((sum,row)=>sum+Number(row.amount||0),0);
       const grossProfit=unknownCostItems.length||unknownReturnedCostCount?null:revenue-hpp;
@@ -4498,34 +4505,51 @@ Lanjutkan?`
       const movements=LOCAL_PREVIEW?(inventory.movements||[]):await fetchAllSalesReportRows(()=>client.from('inventory_movements').select('*').eq('movement_type','adjustment_out').gte('created_at',range.start).lt('created_at',range.end).order('created_at').order('id'));
       const reasons=['Barang rusak','Barang hilang','Barang kedaluwarsa'];
       const losses=movements.filter(m=>m.movement_type==='adjustment_out'&&Number(m.quantity_delta)<0&&inRange(m.created_at)&&reasons.includes(String(m.note||'').split(' — ')[0].trim()));
-      const lossTotals=[0,0,0];let missingLoss=0;
+      const lossTotals=[0,0,0],unknownLossItems=[];let knownLossCount=0;
       for(const m of losses){
-        if(m.unit_cost_snapshot==null||!Number.isFinite(Number(m.unit_cost_snapshot))||Number(m.unit_cost_snapshot)<0){missingLoss++;continue;}
+        m.lossCost=null;
+        if(!validHistoricalCost(m.unit_cost_snapshot)){unknownLossItems.push(m);continue;}
+        knownLossCount++;
         m.lossCost=roundSaleMoney(-Number(m.quantity_delta)*Number(m.unit_cost_snapshot));
         lossTotals[reasons.indexOf(m.note.split(' — ')[0].trim())]+=m.lossCost;
       }
-      const stockLoss=missingLoss?null:roundSaleMoney(lossTotals.reduce((s,v)=>s+v,0));
-      const lossDetail=missingLoss?missingLoss+' baris tanpa catatan modal saat stok keluar':lossTotals.map((v,i)=>reasons[i].replace('Barang ','')+' '+money(v)).join(' · ');
+      const missingLoss=unknownLossItems.length,knownStockLoss=roundSaleMoney(lossTotals.reduce((s,v)=>s+v,0));
+      const stockLoss=missingLoss?null:knownStockLoss;
+      const lossDetail=(missingLoss?'Tercatat: ':'')+lossTotals.map((v,i)=>reasons[i].replace('Barang ','')+' '+money(v)).join(' · ')+(missingLoss?' · '+missingLoss+' baris modal belum diketahui':'');
+      const costName=row=>row.product_name||products.find(p=>p.id===row.product_id)?.name||('Produk '+(row.product_id||'tidak diketahui'));
+      const missingCostDetails=[
+        ...unknownCostItems.map(row=>({type:'Penjualan',name:costName(row),quantity:row.quantity,unit:row.unit,date:parentMap.get(row.sale_id)?.created_at,reference:parentMap.get(row.sale_id)?.invoice_number,batch:row.batch_id})),
+        ...unknownReturnedItems.map(row=>{const original=itemById.get(row.sale_item_id),ret=validReturns.find(r=>r.id===row.return_id);return {type:'Retur layak jual',name:costName(original||row),quantity:row.quantity,unit:original?.unit,date:ret?.created_at,reference:parentMap.get(ret?.sale_id)?.invoice_number,batch:original?.batch_id};}),
+        ...unknownLossItems.map(row=>({type:String(row.note||'').split(' — ')[0],name:costName(row),quantity:Math.abs(Number(row.quantity_delta)),unit:row.entered_unit||products.find(p=>p.id===row.product_id)?.unit,date:row.created_at,reference:row.id,batch:row.batch_id}))
+      ];
       const operatingProfit=grossProfit===null||missingLoss?null:roundSaleMoney(grossProfit-expenseTotal-stockLoss);
       const productMap=new Map();
-      const getProductRow=(item)=>{const key=item.product_id||`name:${String(item.product_name||'Produk').toLocaleLowerCase('id-ID')}`;if(!productMap.has(key))productMap.set(key,{name:item.product_name||'Produk dihapus',unit:item.unit||'unit',quantity:0,revenue:0,hpp:0,unknown:false});return productMap.get(key);};
-      for(const item of validPeriodItems){const row=getProductRow(item),qty=Number(item.quantity||0);row.quantity+=qty;row.revenue+=Number(item.line_total||qty*Number(item.sold_unit_price||0));if(item.unit_cost_snapshot===null||item.unit_cost_snapshot===undefined)row.unknown=true;else row.hpp+=qty*Number(item.unit_cost_snapshot||0);}
-      for(const item of validReturnItems){const original=itemById.get(item.sale_item_id),row=getProductRow(original||item),qty=Number(item.quantity||0);row.quantity-=qty;row.revenue-=Number(item.line_refund_amount||0);if(item.condition==='resellable'&&original&&original.unit_cost_snapshot!==null&&original.unit_cost_snapshot!==undefined)row.hpp-=qty*Number(original.unit_cost_snapshot||0);else if(item.condition==='resellable')row.unknown=true;}
+      const getProductRow=(item)=>{const key=item.product_id||`name:${String(item.product_name||'Produk').toLocaleLowerCase('id-ID')}`;if(!productMap.has(key))productMap.set(key,{name:item.product_name||'Produk dihapus',unit:item.unit||'unit',quantity:0,revenue:0,hpp:0,unknown:false,knownCostRows:0});return productMap.get(key);};
+      for(const item of validPeriodItems){const row=getProductRow(item),qty=Number(item.quantity||0);row.quantity+=qty;row.revenue+=Number(item.line_total||qty*Number(item.sold_unit_price||0));if(!validHistoricalCost(item.unit_cost_snapshot))row.unknown=true;else{row.hpp+=qty*Number(item.unit_cost_snapshot);row.knownCostRows++;}}
+      for(const item of validReturnItems){const original=itemById.get(item.sale_item_id),row=getProductRow(original||item),qty=Number(item.quantity||0);row.quantity-=qty;row.revenue-=Number(item.line_refund_amount||0);if(item.condition==='resellable'&&original&&validHistoricalCost(original.unit_cost_snapshot)){row.hpp-=qty*Number(original.unit_cost_snapshot);row.knownCostRows++;}else if(item.condition==='resellable')row.unknown=true;}
       const productProfit=[...productMap.values()].filter(row=>Math.abs(row.quantity)>0.00001||Math.abs(row.revenue)>0.005||Math.abs(row.hpp)>0.005||row.unknown).map(row=>({...row,profit:row.unknown?null:row.revenue-row.hpp,margin:row.unknown||row.revenue<=0?null:(row.revenue-row.hpp)/row.revenue*100})).sort((a,b)=>(b.profit??-Infinity)-(a.profit??-Infinity));
       const daily=new Map();
       const dayFor=key=>{if(!daily.has(key))daily.set(key,{date:key,revenue:0,hpp:0,expenses:0,profit:0});return daily.get(key);};
       for(const sale of validSales){const key=financeDateKey(new Date(sale.created_at));dayFor(key).revenue+=Number(sale.total_amount||0);}
-      for(const item of validPeriodItems){const sale=validSales.find(row=>row.id===item.sale_id);if(!sale)continue;const day=dayFor(financeDateKey(new Date(sale.created_at)));if(item.unit_cost_snapshot!==null&&item.unit_cost_snapshot!==undefined)day.hpp+=Number(item.quantity||0)*Number(item.unit_cost_snapshot||0);}
+      for(const item of validPeriodItems){const sale=validSales.find(row=>row.id===item.sale_id);if(!sale)continue;const day=dayFor(financeDateKey(new Date(sale.created_at)));if(validHistoricalCost(item.unit_cost_snapshot))day.hpp+=Number(item.quantity||0)*Number(item.unit_cost_snapshot);else{day.incomplete=true;day.hppIncomplete=true;}}
       for(const ret of validReturns){const key=financeDateKey(new Date(ret.created_at));dayFor(key).revenue-=validReturnItems.filter(item=>item.return_id===ret.id).reduce((sum,item)=>sum+Number(item.line_refund_amount||0),0);}
-      for(const item of validReturnItems){if(item.condition!=='resellable')continue;const original=itemById.get(item.sale_item_id);const ret=validReturns.find(row=>row.id===item.return_id);if(original&&ret&&original.unit_cost_snapshot!==null&&original.unit_cost_snapshot!==undefined)dayFor(financeDateKey(new Date(ret.created_at))).hpp-=Number(item.quantity||0)*Number(original.unit_cost_snapshot||0);}
+      for(const item of validReturnItems){if(item.condition!=='resellable')continue;const original=itemById.get(item.sale_item_id);const ret=validReturns.find(row=>row.id===item.return_id);if(ret){const day=dayFor(financeDateKey(new Date(ret.created_at)));if(original&&validHistoricalCost(original.unit_cost_snapshot))day.hpp-=Number(item.quantity||0)*Number(original.unit_cost_snapshot);else{day.incomplete=true;day.hppIncomplete=true;}}}
       for(const expense of validExpenses)dayFor(expense.expense_date).expenses+=Number(expense.amount||0);
       for(const m of losses){const day=dayFor(financeDateKey(new Date(m.created_at)));if(m.lossCost==null)day.incomplete=true;else day.stockLoss=(day.stockLoss||0)+m.lossCost;}
-      for(const day of daily.values())day.profit=day.incomplete||grossProfit===null?null:roundSaleMoney(day.revenue-day.hpp-day.expenses-(day.stockLoss||0));
+      for(const day of daily.values())day.profit=day.incomplete?null:roundSaleMoney(day.revenue-day.hpp-day.expenses-(day.stockLoss||0));
       const categoryMap=new Map();for(const expense of validExpenses)categoryMap.set(expense.category,(categoryMap.get(expense.category)||0)+Number(expense.amount||0));
-      return {stockLoss,lossDetail,missingLoss,sales:validSales,returns:validReturns,items:validPeriodItems,returnItems:validReturnItems,expenses,validExpenses,revenue,hpp,returnValue,expenseTotal,grossProfit,operatingProfit,unknownCostCount:unknownCostItems.length+unknownReturnedCostCount,productProfit,daily:[...daily.values()].sort((a,b)=>a.date.localeCompare(b.date)),expenseCategories:[...categoryMap.entries()].map(([category,amount])=>({category,amount})).sort((a,b)=>b.amount-a.amount)};
+      return {stockLoss,knownStockLoss,knownLossCount,lossDetail,missingLoss,missingCostDetails,knownHppCount:validPeriodItems.length-unknownCostItems.length+validReturnItems.filter(row=>row.condition==='resellable').length-unknownReturnedCostCount,sales:validSales,returns:validReturns,items:validPeriodItems,returnItems:validReturnItems,expenses,validExpenses,revenue,hpp,returnValue,expenseTotal,grossProfit,operatingProfit,unknownCostCount:unknownCostItems.length+unknownReturnedCostCount,productProfit,daily:[...daily.values()].sort((a,b)=>a.date.localeCompare(b.date)),expenseCategories:[...categoryMap.entries()].map(([category,amount])=>({category,amount})).sort((a,b)=>b.amount-a.amount)};
     }
     function compactMoney(value){const n=Number(value||0);if(Math.abs(n)>=1000000000)return `Rp${(n/1000000000).toLocaleString('id-ID',{maximumFractionDigits:1})}M`;if(Math.abs(n)>=1000000)return `Rp${(n/1000000).toLocaleString('id-ID',{maximumFractionDigits:1})}jt`;if(Math.abs(n)>=1000)return `Rp${(n/1000).toLocaleString('id-ID',{maximumFractionDigits:0})}rb`;return money(n);}
-    function financeKpi(label,value,detail='',tone=''){return `<div class="finance-kpi"><small>${esc(label)}</small><strong class="${tone}">${value===null?'Belum lengkap':money(value)}</strong>${detail?`<small>${esc(detail)}</small>`:''}</div>`;}
+    function financeKpi(label,value,detail='',tone='',partial=false){return `<div class="finance-kpi"><small>${esc(label)}</small><strong class="${tone}">${value===null?'Belum lengkap':money(value)+(partial?' (tercatat)':'')}</strong>${detail?`<small>${esc(detail)}</small>`:''}</div>`;}
+    function financeHppKpi(data){return financeKpi('HPP FIFO',data.unknownCostCount&&!data.knownHppCount?null:data.hpp,data.unknownCostCount?`${data.unknownCostCount} baris modal belum diketahui; bukan HPP total`:'Harga pokok barang terjual','',!!data.unknownCostCount);}
+    function financeLossKpi(data){return financeKpi('Kerugian stok',data.missingLoss&&!data.knownLossCount?null:data.knownStockLoss,data.lossDetail,'',!!data.missingLoss);}
+    function renderFinanceCostDetails(data){
+      const host=$('financeCostDetails');if(!host)return;
+      host.classList.toggle('hidden',!data.missingCostDetails.length);
+      const rows=$('financeCostDetailRows');
+      rows.innerHTML=data.missingCostDetails.map(row=>`<article class="finance-profit-row"><div><strong>${esc(row.name)}</strong><small>${esc(row.type)} · ${formatQuantity(row.quantity)} ${esc(row.unit||'unit')}${row.date?' · '+esc(dateTime(row.date)):''}</small><small>${row.reference?'Ref: '+esc(row.reference)+' · ':''}Batch: ${esc(row.batch||'tidak tersedia')}</small></div><div class="finance-profit-value">Modal belum diketahui</div></article>`).join('');
+    }
     function renderFinanceLineChart(host,daily){
       if(!host)return;if(!daily.length){host.innerHTML='<div class="empty">Belum ada transaksi atau pengeluaran pada periode ini.</div>';return;}
       let points=daily;
@@ -4536,7 +4560,7 @@ Lanjutkan?`
       const grid=[0,.25,.5,.75,1].map(fr=>{const val=min+span*fr,yy=y(val);return `<line x1="${left}" y1="${yy}" x2="${w-right}" y2="${yy}" stroke="#e8eee9" stroke-width="1"/><text x="${left-8}" y="${yy+3}" text-anchor="end" fill="#87938b" font-size="10">${esc(compactMoney(val))}</text>`;}).join('');
       const labels=points.map((row,i)=>{if(points.length>10&&i%Math.ceil(points.length/6)!==0&&i!==points.length-1)return '';const d=financeDateFromKey(row.date);return `<text x="${x(i)}" y="${h-12}" text-anchor="middle" fill="#87938b" font-size="10">${esc(row.label||`${d.getDate()} ${new Intl.DateTimeFormat('id-ID',{month:'short'}).format(d)}`)}</text>`;}).join('');
       const circles=(key,color)=>points.map((row,i)=>`<circle cx="${x(i)}" cy="${y(row[key])}" r="3.2" fill="${color}"/>`).join('');
-      host.innerHTML=`<svg class="finance-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Grafik omzet, HPP, dan biaya operasional"><title>Tren keuangan</title>${grid}<path d="${pathFor('revenue')}" fill="none" stroke="#16784b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${circles('revenue','#16784b')}<path d="${pathFor('hpp')}" fill="none" stroke="#3b82c4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${circles('hpp','#3b82c4')}<path d="${pathFor('expenses')}" fill="none" stroke="#d18a35" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${circles('expenses','#d18a35')}${labels}</svg><div class="finance-chart-legend"><span><i class="finance-legend-dot" style="background:#16784b"></i>Omzet bersih (tren)</span><span><i class="finance-legend-dot" style="background:#3b82c4"></i>HPP</span><span><i class="finance-legend-dot" style="background:#d18a35"></i>Pengeluaran</span></div>`;
+      host.innerHTML=`<svg class="finance-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Grafik omzet, HPP, dan biaya operasional"><title>Tren keuangan</title>${grid}<path d="${pathFor('revenue')}" fill="none" stroke="#16784b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${circles('revenue','#16784b')}<path d="${pathFor('hpp')}" fill="none" stroke="#3b82c4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${circles('hpp','#3b82c4')}<path d="${pathFor('expenses')}" fill="none" stroke="#d18a35" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${circles('expenses','#d18a35')}${labels}</svg><div class="finance-chart-legend"><span><i class="finance-legend-dot" style="background:#16784b"></i>Omzet bersih (tren)</span><span><i class="finance-legend-dot" style="background:#3b82c4"></i>${daily.some(row=>row.hppIncomplete)?'HPP tercatat (belum lengkap)':'HPP'}</span><span><i class="finance-legend-dot" style="background:#d18a35"></i>Pengeluaran</span></div>`;
     }
     function renderFinanceExpenseChart(host,categories){
       if(!host)return;const total=categories.reduce((sum,row)=>sum+row.amount,0);if(!total){host.innerHTML='<div class="empty">Belum ada pengeluaran pada periode ini.</div>';return;}
@@ -4544,7 +4568,7 @@ Lanjutkan?`
     }
     function renderFinanceProfitProducts(host,rows){
       if(!host)return;if(!rows.length){host.innerHTML='<div class="empty">Belum ada produk terjual pada periode ini.</div>';return;}
-      host.innerHTML=rows.map(row=>`<article class="finance-profit-row"><div><strong>${esc(row.name)}</strong><small>${formatQuantity(row.quantity)} ${esc(row.unit)} bersih · Omzet ${money(row.revenue)} · HPP ${row.unknown?'belum lengkap':money(row.hpp)}${row.margin===null?'':` · Margin ${row.margin.toLocaleString('id-ID',{maximumFractionDigits:1})}%`}</small></div><div class="finance-profit-value ${row.profit===null?'':row.profit>=0?'positive':'negative'}">${row.profit===null?'HPP belum lengkap':money(row.profit)}<small style="display:block;color:var(--muted);font-size:9px;font-weight:600">Laba kotor</small></div></article>`).join('');
+      host.innerHTML=rows.map(row=>`<article class="finance-profit-row"><div><strong>${esc(row.name)}</strong><small>${formatQuantity(row.quantity)} ${esc(row.unit)} bersih · Omzet ${money(row.revenue)} · HPP ${row.unknown?(row.knownCostRows?money(row.hpp)+' tercatat (belum lengkap)':'belum diketahui'):money(row.hpp)}${row.margin===null?'':` · Margin ${row.margin.toLocaleString('id-ID',{maximumFractionDigits:1})}%`}</small></div><div class="finance-profit-value ${row.profit===null?'':row.profit>=0?'positive':'negative'}">${row.profit===null?'HPP belum lengkap':money(row.profit)}<small style="display:block;color:var(--muted);font-size:9px;font-weight:600">Laba kotor</small></div></article>`).join('');
     }
     function renderFinanceExpenses(host,expenses){
       if(!host)return;if(!expenses.length){host.innerHTML='<div class="empty"><b>Belum ada pengeluaran.</b>Catat pengeluaran operasional melalui formulir di atas.</div>';return;}
@@ -4553,19 +4577,20 @@ Lanjutkan?`
     }
     function renderFinancePage(data,range){
       financeLastData=data;$('financeRangeLabel').textContent=range.label;
-      const summary=$('financeSummary');summary.innerHTML=[financeKpi('Omzet bersih',data.revenue,'Penjualan dikurangi retur'),financeKpi('HPP FIFO',data.unknownCostCount?null:data.hpp,data.unknownCostCount?`${data.unknownCostCount} baris belum memiliki modal`:'Harga pokok barang terjual'),financeKpi('Laba kotor',data.grossProfit,'Omzet bersih dikurangi HPP',data.grossProfit===null?'':data.grossProfit>=0?'positive':'negative'),financeKpi('Biaya operasional',data.expenseTotal),financeKpi('Kerugian stok',data.stockLoss,data.lossDetail),financeKpi('Hasil setelah biaya dan kerugian',data.operatingProfit,'Laba kotor dikurangi biaya operasional dan kerugian stok',data.operatingProfit===null?'':data.operatingProfit>=0?'positive':'negative')].join('');
-      const notice=$('financeNotice');if(data.missingLoss){notice.textContent='Modal kerugian stok belum lengkap. Hasil akhir belum dapat dihitung.';notice.classList.remove('hidden');}else if(data.unknownCostCount){notice.textContent=`Ada ${data.unknownCostCount} baris barang terjual yang belum memiliki harga modal. Laba kotor dan hasil setelah biaya tidak ditampilkan agar laporan tidak menyesatkan. Periksa harga modal batch lama.`;notice.classList.remove('hidden');}else notice.classList.add('hidden');
+      const summary=$('financeSummary');summary.innerHTML=[financeKpi('Omzet bersih',data.revenue,'Penjualan dikurangi retur'),financeHppKpi(data),financeKpi('Laba kotor',data.grossProfit,'Omzet bersih dikurangi HPP',data.grossProfit===null?'':data.grossProfit>=0?'positive':'negative'),financeKpi('Biaya operasional',data.expenseTotal),financeLossKpi(data),financeKpi('Hasil setelah biaya dan kerugian',data.operatingProfit,'Laba kotor dikurangi biaya operasional dan kerugian stok',data.operatingProfit===null?'':data.operatingProfit>=0?'positive':'negative')].join('');
+      const notice=$('financeNotice');notice.classList.toggle('hidden',!data.missingLoss&&!data.unknownCostCount);notice.textContent=(data.unknownCostCount||data.missingLoss)?`Modal belum diketahui: ${data.unknownCostCount} baris HPP dan ${data.missingLoss} baris kerugian stok. Nominal tercatat adalah sebagian, bukan total; laba terkait belum bisa dipastikan. Jangan gunakan harga modal terbaru untuk mengisi riwayat lama.`:'';
+      renderFinanceCostDetails(data);
       renderFinanceLineChart($('financeTrendChart'),data.daily);renderFinanceExpenseChart($('financeExpenseChart'),data.expenseCategories);renderFinanceProfitProducts($('financeProfitProducts'),data.productProfit);renderFinanceExpenses($('financeExpenseList'),data.expenses);
       document.querySelectorAll('[data-finance-period]').forEach(button=>button.classList.toggle('active',button.dataset.financePeriod===financePeriod));
     }
     async function loadFinancePage(){
-      const request=++financeRequest,range=getFinanceRange();$('financeSummary').innerHTML='<div class="empty"><b>Memuat data keuangan…</b></div>';
+      const request=++financeRequest,range=getFinanceRange();$('financeCostDetails').classList.add('hidden');$('financeSummary').innerHTML='<div class="empty"><b>Memuat data keuangan…</b></div>';
       const data=await loadFinanceData(range);if(request!==financeRequest)return;renderFinancePage(data,range);
     }
     function showFinanceError(error){console.error('Keuangan:',error);const note=$('financeNotice');if(note){note.textContent=/operating_expenses|schema cache|does not exist|relation/i.test(String(error?.message||''))?'Database belum memiliki modul pengeluaran V2.4.0. Jalankan migrasi database V2.4.0 yang disertakan dalam paket sebelum menggunakan halaman Keuangan.':(error?.message||'Data keuangan belum dapat dimuat.');note.classList.remove('hidden');}$('financeSummary').innerHTML='<div class="empty"><b>Data keuangan belum dapat dimuat.</b>Periksa koneksi atau migrasi V2.4.0.</div>';}
     async function loadFinanceDashboard(){
       if(!currentUser||!client||!$('dashboardFinanceStats'))return;const request=++financeDashboardRequest;const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),1),end=new Date(now.getFullYear(),now.getMonth()+1,1);const range={from:financeDateKey(start),to:financeDateKey(new Date(end.getTime()-86400000)),start:start.toISOString(),end:end.toISOString(),label:'Bulan ini'};
-      try{const data=await loadFinanceData(range);if(request!==financeDashboardRequest)return;$('dashboardFinanceStats').innerHTML=[financeKpi('Omzet bersih',data.revenue),financeKpi('HPP FIFO',data.unknownCostCount?null:data.hpp),financeKpi('Laba kotor',data.grossProfit,'',data.grossProfit===null?'':data.grossProfit>=0?'positive':'negative'),financeKpi('Biaya operasional',data.expenseTotal),financeKpi('Kerugian stok',data.stockLoss,data.lossDetail),financeKpi('Hasil setelah biaya dan kerugian',data.operatingProfit,'Setelah biaya operasional dan kerugian stok',data.operatingProfit===null?'':data.operatingProfit>=0?'positive':'negative')].join('');renderFinanceLineChart($('dashboardFinanceTrend'),data.daily.slice(-10));$('dashboardFinanceNotice').classList.toggle('hidden',!data.unknownCostCount&&!data.missingLoss);if(data.unknownCostCount||data.missingLoss)$('dashboardFinanceNotice').textContent='Modal belum lengkap pada '+data.unknownCostCount+' baris penjualan dan '+data.missingLoss+' baris kerugian stok. Hasil akhir belum dapat dipastikan.';}
+      try{const data=await loadFinanceData(range);if(request!==financeDashboardRequest)return;$('dashboardFinanceStats').innerHTML=[financeKpi('Omzet bersih',data.revenue),financeHppKpi(data),financeKpi('Laba kotor',data.grossProfit,'',data.grossProfit===null?'':data.grossProfit>=0?'positive':'negative'),financeKpi('Biaya operasional',data.expenseTotal),financeLossKpi(data),financeKpi('Hasil setelah biaya dan kerugian',data.operatingProfit,'Setelah biaya operasional dan kerugian stok',data.operatingProfit===null?'':data.operatingProfit>=0?'positive':'negative')].join('');renderFinanceLineChart($('dashboardFinanceTrend'),data.daily.slice(-10));$('dashboardFinanceNotice').classList.toggle('hidden',!data.unknownCostCount&&!data.missingLoss);if(data.unknownCostCount||data.missingLoss)$('dashboardFinanceNotice').textContent='Modal belum lengkap pada '+data.unknownCostCount+' baris penjualan dan '+data.missingLoss+' baris kerugian stok. Hasil akhir belum dapat dipastikan.';}
       catch(error){showFinanceDashboardError(error);}
     }
     function showFinanceDashboardError(error){const host=$('dashboardFinanceStats');if(!host)return;host.innerHTML='<div class="empty"><b>Ringkasan keuangan belum tersedia.</b>Jalankan migrasi V2.4.0 untuk mengaktifkan pencatatan pengeluaran.</div>';const note=$('dashboardFinanceNotice');if(note){note.textContent=error?.message||'Modul keuangan belum tersedia.';note.classList.remove('hidden');}}
@@ -4708,7 +4733,7 @@ Lanjutkan?`
             inventoryState.movements.unshift({id:makeLocalId('sale-movement'),product_id:product.id,batch_id:allocation.batch_id,movement_type:'sale',quantity_delta:-allocation.quantity,quantity_before:runningStock,quantity_after:nextStock,entered_quantity:allocation.quantity,entered_unit:product.unit,conversion_factor:1,note:'Penjualan '+invoiceNumber,created_at:movementTime});
             runningStock=nextStock;
           });
-          const after=runningStock;inv.current_quantity=after;inv.updated_at=movementTime;
+          const after=runningStock;inv.current_quantity=after;inv.updated_at=movementTime;inv.cost_basis_complete=sortFifoBatches(inventoryState.batches.filter(b=>b.product_id===product.id)).every(batchCostKnown);
         }else{
           const pricing=getSaleItemPricing(item,inventoryState),allocation=pricing.allocations[0];
           const lineTotal=Math.round(item.quantity*allocation.unit_price*100)/100;total+=lineTotal;
@@ -4818,17 +4843,23 @@ Lanjutkan?`
       const cashReceived=checkoutAmounts(total,mode,$('saleCashReceived').value).received;
       if(saleCart.some(item=>!getSaleItemPricing(item).complete))throw new Error('Rincian batch stok belum lengkap. Muat ulang stok sebelum transaksi.');
       if(mode!=='paid'&&!customerName)throw new Error('Nama pelanggan wajib diisi untuk pembayaran sebagian atau utang.');
-      const belowCost=[];
-      saleCart.forEach(item=>getSaleItemPricing(item).allocations.forEach(allocation=>{if(allocation.cost_known&&allocation.unit_cost!==null&&allocation.unit_price<Number(allocation.unit_cost))belowCost.push({name:item.product.name,price:allocation.unit_price,cost:allocation.unit_cost});}));
-      if(belowCost.length){
+      const belowCost=[],unknownCost=new Set();
+      saleCart.forEach(item=>getSaleItemPricing(item).allocations.forEach(allocation=>{
+        const name=item.product?.name||'Produk';
+        if(!allocation.cost_known)unknownCost.add(name);
+        else if(allocation.unit_price<Number(allocation.unit_cost))belowCost.push({name,price:allocation.unit_price,cost:allocation.unit_cost});
+      }));
+      if(belowCost.length||unknownCost.size){
         form.dataset.confirming='1';
-        const approved=await appConfirm({
-          title:'Penjualan di bawah modal',
-          message:`${belowCost.length} kelompok stok memiliki harga jual di bawah harga modal.`,
-          details:belowCost.slice(0,5).map(row=>`${row.name}: jual ${money(row.price)}, modal ${money(row.cost)}`).join('\n'),
-          confirmLabel:'Tetap lanjutkan'
-        });
-        form.dataset.confirming='0';
+        let approved=false;
+        try{
+          approved=await appConfirm({
+            title:belowCost.length?'Penjualan di bawah modal':'Harga modal belum lengkap',
+            message:[belowCost.length?`${belowCost.length} kelompok stok memiliki harga jual di bawah harga modal.`:'',unknownCost.size?`${unknownCost.size} produk memiliki stok tanpa catatan modal.`:''].filter(Boolean).join(' '),
+            details:[...belowCost.slice(0,5).map(row=>`${row.name}: jual ${money(row.price)}, modal ${money(row.cost)}`),...(unknownCost.size?['Modal belum diketahui: '+[...unknownCost].slice(0,5).join(', '),'Jika dilanjutkan, HPP dan laba transaksi ini belum lengkap. Pastikan modal diisi berdasarkan bukti pembelian.']:[])].join('\n'),
+            confirmLabel:'Tetap lanjutkan'
+          });
+        }finally{form.dataset.confirming='0';}
         if(!approved)return;
       }
       const button=event.submitter||form.querySelector('[type="submit"]');
@@ -5102,7 +5133,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
             let batch=original.batch_id?(inventoryState.batches||[]).find(item=>item.id===original.batch_id):null;
             if(batch){batch.remaining_quantity=Number((Number(batch.remaining_quantity||0)+row.quantity).toFixed(4));}
             else{
-              const batchId=makeLocalId('fifo-return'),costKnown=original.unit_cost_snapshot!==null&&original.unit_cost_snapshot!==undefined&&original.unit_cost_snapshot!=='';
+              const batchId=makeLocalId('fifo-return'),costKnown=validHistoricalCost(original.unit_cost_snapshot);
               const cost=costKnown?Number(original.unit_cost_snapshot):0;
               batch={id:batchId,product_id:original.product_id,purchase_date:new Date().toISOString().slice(0,10),purchase_quantity:row.quantity,purchase_unit:original.unit||'pcs',conversion_factor:1,base_quantity:row.quantity,base_unit:original.unit||'pcs',unit_cost:cost,total_cost:cost*row.quantity,base_unit_cost:cost,supplier_name:'Retur penjualan',notes:'Retur dari '+sale.invoice_number,remaining_quantity:row.quantity,selling_unit_price:Number(original.sold_unit_price||0),cost_known:costKnown,batch_type:'return',created_at:new Date().toISOString()};
               inventoryState.batches.push(batch);

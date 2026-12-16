@@ -118,6 +118,35 @@ assert.equal(reportLoss.stockLoss,3000);assert.equal(reportLoss.operatingProfit,
 inventoryState.batches.find(b=>b.id==='batch1').base_unit_cost=99999;
 assert.equal((await ctx.loadFinanceData(range)).stockLoss,3000);
 inventoryState.movements.push(loss('Barang hilang',{batch_id:null,unit_cost_snapshot:null}));
-assert.equal((await ctx.loadFinanceData(range)).operatingProfit,null);
+const partial=await ctx.loadFinanceData(range);
+assert.equal(partial.operatingProfit,null);
+assert.equal(partial.stockLoss,null);
+assert.equal(partial.knownStockLoss,3000);
+assert.equal(partial.knownLossCount,3);
+assert.equal(partial.missingLoss,1);
+assert.equal(partial.missingCostDetails[0].type,'Barang hilang');
+assert.equal(partial.grossProfit,-12500);
+// Reload from serialized storage: previously recorded loss and HPP remain unchanged.
+inventoryState=JSON.parse(JSON.stringify(inventoryState));
+salesState=JSON.parse(JSON.stringify(salesState));
+assert.equal((await ctx.loadFinanceData(range)).knownStockLoss,3000);
+assert.equal((await ctx.loadFinanceData(range)).hpp,12500);
+// Unknown costs are not zero; genuine zero remains a valid historical amount.
+for(const value of [null,undefined,'',' ',NaN,-1,Infinity])assert.equal(ctx.validHistoricalCost(value),false);
+for(const value of [0,'0',10000,'10000.00'])assert.equal(ctx.validHistoricalCost(value),true);
+const sample=structuredClone(salesState.sales[0]);
+sample.id='unknown-sale';sample.invoice_number='UJI-UNKNOWN';sample.total_amount=20000;
+sample.items=[{id:'unknown-item',sale_id:sample.id,product_id:'weight',product_name:'Beras Uji',quantity:1,unit:'kg',unit_cost_snapshot:null,line_total:20000}];
+sample.returns=[];salesState.sales.push(sample);
+const unknown=await ctx.loadFinanceData(range);
+assert.equal(unknown.hpp,12500);assert.equal(unknown.unknownCostCount,1);assert.equal(unknown.grossProfit,null);
+assert.ok(unknown.missingCostDetails.some(row=>row.reference==='UJI-UNKNOWN'&&row.name==='Beras Uji'));
+// FIFO still consumes the older batch first when selling prices are changed.
+const mixed={batches:[{id:'a',product_id:'p',purchase_date:'2026-01-01',remaining_quantity:2,base_unit_cost:8000,cost_known:true,selling_unit_price:12000},{id:'b',product_id:'p',purchase_date:'2026-02-01',remaining_quantity:2,base_unit_cost:9000,cost_known:true,selling_unit_price:12000}]};
+const allocation=ctx.consumeLocalFifoBatches(mixed,'p',3);
+eq(allocation.map(row=>[row.batch_id,row.quantity,row.unit_cost,row.unit_price]),[['a',2,8000,12000],['b',1,9000,12000]]);
+mixed.batches[0].base_unit_cost=99999;
+assert.equal(allocation[0].unit_cost,8000);
+console.log('OK: kerugian parsial tetap terlihat, HPP historis setelah reload, rincian modal kosong, nilai nol sah, urutan FIFO setelah harga jual disamakan.');
 console.log('OK: pilihan kg/gram, tombol kg, 1050/1250 gram, validasi input dan stok, format/roundtrip, keranjang, scan (fungsi penambahan), retur rusak & layak, laba & laporan (data sintetis).');
 })().catch(e=>{console.error(e);process.exitCode=1;});
