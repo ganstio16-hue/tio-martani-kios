@@ -3256,7 +3256,7 @@
           ${fifoIssue?'<div class="price-warning">Data stok perlu diperiksa sebelum menambah, mengurangi, atau menjual barang. Riwayat tetap bisa dilihat.</div>':''}
           <div class="action-buttons">
             <button class="btn btn-primary" type="button" data-stock-action="purchase" data-stock-product="${esc(product.id)}" ${fifoIssue?'disabled title="Periksa data stok terlebih dahulu"':''}>＋ Tambah Stok</button>
-            <button class="btn btn-secondary" type="button" data-stock-action="adjust" data-stock-product="${esc(product.id)}" ${fifoIssue?'disabled title="Periksa data stok terlebih dahulu"':''}>Kurangi / hitung fisik</button>
+            <button class="btn btn-secondary" type="button" data-stock-action="adjust" data-stock-product="${esc(product.id)}" ${fifoIssue?'disabled title="Periksa data stok terlebih dahulu"':''}>${Number(product.inventory.current_quantity)>0?'Kurangi / hitung fisik':'Hitung fisik'}</button>
             <button class="btn btn-ghost" type="button" data-stock-action="history" data-stock-product="${esc(product.id)}">◷ Riwayat Stok</button>
           </div>
           <section class="inventory-batches-section">
@@ -3579,12 +3579,12 @@ Lanjutkan?`
       if(!product||!inventoryEnabled(product)){notify('Pilih barang dengan stok aktif terlebih dahulu.','error');return;}
       if(product.inventory?.fifo_consistent===false){notify('Data stok barang ini perlu diperiksa sebelum mengurangi stok.','error');return;}
       const unit=product.unit||'pcs',currentQuantity=Number(product.inventory?.current_quantity||0);
-      $('modalTitle').textContent='Sesuaikan stok';
+      $('modalTitle').textContent=currentQuantity>0?'Sesuaikan stok':'Hitung fisik';
       $('modalContent').innerHTML=`
         <form id="inventoryAdjustmentForm" data-before="${currentQuantity}">
           <input type="hidden" id="adjustProduct" value="${esc(product.id)}">
           <div class="selected-inventory-product"><strong>${esc(product.name)}</strong><small>Stok sistem: ${formatQuantity(currentQuantity)} ${esc(unit)}</small></div>
-          <div class="field"><label for="adjustReason">Jenis perubahan</label><select id="adjustReason" required><option value="">Pilih alasan</option><option>Hitung fisik</option><option>Barang rusak</option><option>Barang hilang</option><option>Barang kedaluwarsa</option><option>Dipakai sendiri</option><option>Penjualan di luar aplikasi</option><option>Lainnya</option></select></div>
+          <div class="field"><label for="adjustReason">Jenis perubahan</label><select id="adjustReason" required ${currentQuantity>0?'':'disabled'}>${adjustmentOptions(currentQuantity)}</select>${currentQuantity>0?'':'<span class="hint">Stok kosong. Hanya hitung fisik yang tersedia.</span>'}</div>
           <div class="field"><label id="adjustLabel" for="adjustQuantity">Jumlah</label><input id="adjustQuantity" type="text" inputmode="decimal" autocomplete="off" required><span class="hint">${isWeightUnit(unit)?'Masukkan gram, misalnya 1250 untuk 1,25 kg.':'Gunakan satuan '+esc(unit)+'.'}</span></div>
           <div class="inventory-preview" id="stockCheckPreview" aria-live="polite"></div>
           <div class="field"><label for="adjustNotes">Catatan (opsional)</label><textarea id="adjustNotes" rows="2" maxlength="500"></textarea></div>
@@ -3599,6 +3599,7 @@ Lanjutkan?`
     }
     function stockPlan(product,reason,raw){
       const before=Number(product.inventory.current_quantity),physical=reason==='Hitung fisik';
+      if(!physical&&!(before>0))throw Error('Stok kosong. Tidak bisa dikurangi.');
       if(!reason)throw Error('Pilih alasan perubahan.');
       const value=parseTradeQuantity(raw,product.unit,{allowZero:physical});
       const after=physical?value:Number((before-value).toFixed(4));
@@ -3617,6 +3618,9 @@ Lanjutkan?`
       const detail=formatQuantity(before)+' → '+formatQuantity(after)+' '+product.unit+' ('+(delta>0?'+':'')+formatQuantity(delta)+')';
       const valuation=delta>0?'Modal stok tambahan belum diketahui.':known?'Estimasi modal keluar (FIFO) '+money(cost):'Modal keluar belum lengkap.';
       return {before,after,quantity,direction:delta>0?'increase':'decrease',detail,valuation};
+    }
+    function adjustmentOptions(stock){
+      return stock>0?'<option value="">Pilih alasan</option><option>Hitung fisik</option><option>Barang rusak</option><option>Barang hilang</option><option>Barang kedaluwarsa</option><option>Dipakai sendiri</option><option>Penjualan di luar aplikasi</option><option>Lainnya</option>':'<option selected>Hitung fisik</option>';
     }
     function updateAdjustmentPreview(){
       const product=products.find(item=>item.id===$('adjustProduct')?.value);if(!product)return;

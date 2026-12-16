@@ -49,6 +49,12 @@ for(const raw of ['-250','1..250','1kg','x'])assert.throws(()=>ctx.parseSaleWeig
 assert.equal(ctx.formatWeight(1,'kg'),'1 kg');
 assert.equal(ctx.formatWeight(1.05,'kg'),'1.050 gram');
 const rice=ctx.products[0];
+const emptyStock={...rice,inventory:{current_quantity:0}};
+assert.equal(ctx.adjustmentOptions(0),'<option selected>Hitung fisik</option>');
+assert.match(ctx.adjustmentOptions(1),/Barang rusak/);
+for(const reason of ['Barang rusak','Barang hilang','Barang kedaluwarsa','Lainnya'])assert.throws(()=>ctx.stockPlan(emptyStock,reason,'1'),/Stok kosong/);
+assert.equal(ctx.stockPlan(emptyStock,'Hitung fisik','250').after,.25);
+assert.throws(()=>ctx.stockPlan(emptyStock,'Hitung fisik','0'),/sudah sesuai/);
 for(const reason of ['Barang kedaluwarsa','Barang rusak','Barang hilang']){
  const p=ctx.stockPlan(rice,reason,'250');assert.equal(p.after,1.75);assert.match(p.valuation,/2\.500/);
 }
