@@ -111,5 +111,11 @@ run("localProcessSaleReturn(sale2.id,[{sale_item_id:sale2.items[0].id,quantity:.
 assert.equal(inventoryState.inventory.weight.current_quantity,.75);
 const after=await ctx.loadFinanceData(range);
 eq({revenue:after.revenue,hpp:after.hpp,profit:after.grossProfit},{revenue:0,hpp:12500,profit:-12500});
+const loss=(note,extra={})=>({movement_type:'adjustment_out',batch_id:'batch1',quantity_delta:-.1,created_at:new Date().toISOString(),note,...extra});
+inventoryState.movements.push(...['Barang rusak — bocor','Barang hilang','Barang kedaluwarsa','Hitung fisik','Dipakai sendiri'].map(s=>loss(s)),loss('Barang rusak',{created_at:'2000-01-01'}));
+const reportLoss=await ctx.loadFinanceData(range);
+assert.equal(reportLoss.stockLoss,3000);assert.equal(reportLoss.operatingProfit,-15500);assert.equal(reportLoss.grossProfit,-12500);
+inventoryState.movements.push(loss('Barang hilang',{batch_id:null}));
+assert.equal((await ctx.loadFinanceData(range)).operatingProfit,null);
 console.log('OK: pilihan kg/gram, tombol kg, 1050/1250 gram, validasi input dan stok, format/roundtrip, keranjang, scan (fungsi penambahan), retur rusak & layak, laba & laporan (data sintetis).');
 })().catch(e=>{console.error(e);process.exitCode=1;});
