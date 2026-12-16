@@ -38,13 +38,37 @@ const eq=(actual,expected)=>assert.deepEqual(JSON.parse(JSON.stringify(actual)),
 eq(run("['250','222gram','1,250 gram','1.250 gram','1,25 kg','0,25 kg'].map(x=>parseTradeQuantity(x,'kg'))"),[.25,.222,1.25,1.25,1.25,.25]);
 eq(run("[1.234,1.25,1250,.125,0].map(x=>parseTradeQuantity(weightInputValue(x,'gram'),'gram',{allowZero:true}))"),[1.234,1.25,1250,.125,0]);
 for(const raw of ['-250','222 ml','xx','0.00001 gram'])assert.throws(()=>ctx.parseTradeQuantity(raw,'kg'));
+// Explicit kg/gram mode: never interpret a fractional kg input as thousands.
+eq(run("[1,2,3,5].map(x=>parseSaleWeightQuantity(x,'kg','kg'))"),[1,2,3,5]);
+eq(run("['222','250','1050','1.050','1.250','1,250','1250'].map(x=>parseSaleWeightQuantity(x,'kg','gram'))"),[.222,.25,1.05,1.05,1.25,1.25,1.25]);
+eq(run("['kg','gram','ons','kuintal'].map(x=>parseSaleWeightQuantity('1000',x,'gram'))"),[1,1000,10,.01]);
+for(const raw of ['1.250','1,25','1.05','-1','1 kg','x'])assert.throws(()=>ctx.parseSaleWeightQuantity(raw,'kg','kg'));
+for(const raw of ['-250','1..250','1kg','x'])assert.throws(()=>ctx.parseSaleWeightQuantity(raw,'kg','gram'));
+assert.equal(ctx.formatWeight(1,'kg'),'1 kg');
+assert.equal(ctx.formatWeight(1.05,'kg'),'1.050 gram');
 function setWeight(raw){$('saleWeightInput').value=raw;$('saleWeightInput').events.input();}
+function setMode(mode){$('saleWeightUnit').value=mode;$('saleWeightUnit').events.change();}
 function save(){ $('saleWeightForm').events.submit({preventDefault(){}});}
 run("openWeightEntry('weight')");
+assert.equal($('saleWeightUnit').value,'gram');assert.match($('modalContent').innerHTML,/1,25 kg = 1250 gram/);
+$('saleWeightQuick1').events.click();assert.equal($('saleWeightUnit').value,'kg');assert.equal($('saleWeightInput').value,'1');
+assert.match($('saleWeightPreview').textContent,/1 kg \(1\.000 gram\)/);assert.match($('saleWeightPrice').textContent,/20\.000/);
+save();assert.equal(ctx.saleCart[0].quantity,1);
+run("openWeightEntry('weight')");
+assert.equal($('saleWeightUnit').value,'kg');assert.equal($('saleWeightInput').value,'1');
+$('saleWeightQuick2').events.click();assert.match($('saleWeightPrice').textContent,/40\.000/);
+$('saleWeightQuick3').events.click();assert.equal($('saveSaleWeight').disabled,true);
+$('saleWeightQuick5').events.click();assert.equal($('saveSaleWeight').disabled,true);
+setWeight('1.250');assert.equal($('saveSaleWeight').disabled,true);
+assert.match($('saleWeightStatus').textContent,/pilih Gram/);
+setWeight('1');setMode('gram');assert.equal($('saleWeightInput').value,'1000');
 setWeight('222');assert.match($('saleWeightPrice').textContent,/4\.440/);save();assert.equal(ctx.saleCart[0].quantity,.222);
-run("openWeightEntry('weight')");setWeight('250 gram');save();assert.equal(ctx.saleCart[0].quantity,.25);
+run("openWeightEntry('weight')");assert.equal($('saleWeightUnit').value,'gram');assert.equal($('saleWeightInput').value,'222');
+setMode('kg');assert.equal($('saleWeightInput').value,'');assert.equal($('saveSaleWeight').disabled,true);
+setMode('gram');setWeight('250');save();assert.equal(ctx.saleCart[0].quantity,.25);
 run("openWeightEntry('weight')");setWeight('2250');assert.equal($('saveSaleWeight').disabled,true);
-setWeight('1,250 gram');assert.match($('saleWeightPrice').textContent,/25\.000/);save();assert.equal(ctx.saleCart[0].quantity,1.25);
+setWeight('1.050');assert.match($('saleWeightPrice').textContent,/21\.000/);save();assert.equal(ctx.saleCart[0].quantity,1.05);
+run("openWeightEntry('weight')");setWeight('1.250');assert.match($('saleWeightPrice').textContent,/25\.000/);save();assert.equal(ctx.saleCart[0].quantity,1.25);
 run("addToSaleCart('weight')");assert.equal(ctx.saleCart[0].quantity,1.25);
 run("addToSaleCart('unit');addToSaleCart('unit')");assert.equal(ctx.saleCart.find(x=>x.product_id==='unit').quantity,2);
 run("saleCart=saleCart.filter(x=>x.product_id==='weight');var sale1=localCreateSale('Test owner',0,'').sale");
@@ -67,5 +91,5 @@ run("localProcessSaleReturn(sale2.id,[{sale_item_id:sale2.items[0].id,quantity:.
 assert.equal(inventoryState.inventory.weight.current_quantity,.75);
 const after=await ctx.loadFinanceData(range);
 eq({revenue:after.revenue,hpp:after.hpp,profit:after.grossProfit},{revenue:0,hpp:12500,profit:-12500});
-console.log('OK: 6 input gram/kg, format/roundtrip, 4 invalid inputs, keranjang, stok, scan (fungsi penambahan), retur rusak & layak, laba & laporan (data sintetis).');
+console.log('OK: pilihan kg/gram, tombol kg, 1050/1250 gram, validasi input dan stok, format/roundtrip, keranjang, scan (fungsi penambahan), retur rusak & layak, laba & laporan (data sintetis).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

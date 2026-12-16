@@ -1341,6 +1341,11 @@
       .sale-weight-button{min-width:74px;min-height:34px;font-size:12px;white-space:normal;max-width:115px}
     .sale-weight-link{display:block;padding:3px 0;border:0;background:transparent;color:var(--green);font-size:11px;font-weight:750;text-align:left;cursor:pointer}
     #saleWeightInput{font-size:20px;min-height:52px;font-weight:700}
+    .sale-weight-entry{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:8px;align-items:stretch}
+    .sale-weight-entry select{min-height:52px;font-size:14px;font-weight:700}
+    .sale-weight-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .sale-weight-quick .btn{padding:10px 4px;min-height:40px;border:1px solid var(--line);background:var(--green-soft);color:var(--green);font-size:12px;white-space:nowrap}
+    #saleWeightStatus{color:var(--red)}
   </style>
 </head>
 <body>
@@ -2728,8 +2733,27 @@
       if(/^[1-9]\d*\.\d{3}$/.test(value))value+='0';
       return value.replace('.',',');
     }
+    function weightGrams(quantity,unit){
+      return Number((Number(quantity||0)*unitMeasure(unit).factor).toFixed(4));
+    }
+    function wholeWeightKg(quantity,unit){
+      const grams=weightGrams(quantity,unit);
+      return grams>=1000&&Number.isInteger(grams/1000);
+    }
     function formatWeight(quantity,unit){
-      return formatQuantity(Number(quantity||0)*unitMeasure(unit).factor)+' gram';
+      const grams=weightGrams(quantity,unit);
+      return wholeWeightKg(quantity,unit)?formatQuantity(grams/1000)+' kg':formatQuantity(grams)+' gram';
+    }
+    // Kasir: satu kolom, kg bulat atau gram. Jangan menebak satuan dari angka.
+    function parseSaleWeightQuantity(raw,baseUnit,mode){
+      const value=String(raw??'').trim();
+      if(mode==='kg'){
+        if(!/^\d+$/.test(value))throw new Error('Untuk berat tidak bulat, pilih Gram. Contoh: 1,25 kg = 1250 gram.');
+        return parseTradeQuantity(value+' kg',baseUnit,{allowZero:true});
+      }
+      if(mode!=='gram')throw new Error('Pilih satuan kg atau gram.');
+      if(!/^\d+(?:[.,]\d+)*$/.test(value))throw new Error('Ketik berat dalam gram. Contoh: 1050 atau 1.050.');
+      return parseTradeQuantity(value+' gram',baseUnit,{allowZero:true});
     }
     // Jumlah tanpa satuan pada kasir/retur barang timbang adalah gram.
     // 1,250 gram dan 1.250 gram dianggap 1250 gram; 1,250 kg berarti 1,25 kg.
@@ -3842,18 +3866,32 @@ Lanjutkan?`
       const returnToCart=fromCart||saleCartModalOpen;
       resetSaleCartModalState();
       $('modalTitle').textContent='Timbang · '+product.name;
+      const initialMode=existing&&wholeWeightKg(existing.quantity,product.unit)?'kg':'gram';
+      const initialValue=existing?(initialMode==='kg'?String(weightGrams(existing.quantity,product.unit)/1000):weightInputValue(existing.quantity,product.unit)):'';
       $('modalContent').innerHTML=`<form id="saleWeightForm">
-        <div class="field"><label for="saleWeightInput">Total berat (gram)</label><input id="saleWeightInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Contoh: 250" value="${existing?esc(weightInputValue(existing.quantity,product.unit)):''}" required><span class="hint">Ketik angka gram, misalnya 222, 250, atau 1250. Bisa juga ketik 1,25 kg. 0 untuk menghapus barang.</span></div>
+        <div class="field"><label for="saleWeightInput">Total berat</label>
+          <div class="sale-weight-entry"><input id="saleWeightInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Contoh: 1250" value="${esc(initialValue)}" aria-describedby="saleWeightHint saleWeightStatus" required><select id="saleWeightUnit" aria-label="Satuan berat"><option value="gram" ${initialMode==='gram'?'selected':''}>Gram</option><option value="kg" ${initialMode==='kg'?'selected':''}>Kg</option></select></div>
+          <div class="sale-weight-quick" aria-label="Pilih berat kilogram bulat">${[1,2,3,5].map(kg=>`<button type="button" class="btn" id="saleWeightQuick${kg}">${kg} kg</button>`).join('')}</div>
+          <span class="hint" id="saleWeightHint">Kg untuk berat bulat. Selain itu, gunakan gram (1,25 kg = 1250 gram).</span>
+        </div>
         ${inventoryEnabled(product)?`<p class="sales-help">Stok tersedia: ${esc(formatWeight(product.inventory.current_quantity,product.unit))}</p>`:''}
         <div class="sales-payment-preview"><div><span>Berat</span><strong id="saleWeightPreview">—</strong></div><div><span>Total harga produk</span><strong id="saleWeightPrice">—</strong></div></div>
         <p class="sales-help" id="saleWeightStatus" aria-live="polite"></p>
         <div class="form-actions"><button type="button" class="btn btn-secondary" id="cancelSaleWeight">Batal</button><button type="submit" class="btn btn-primary" id="saveSaleWeight" disabled>Simpan berat</button></div>
       </form>`;
-      const input=$('saleWeightInput'),status=$('saleWeightStatus'),save=$('saveSaleWeight');
+      const input=$('saleWeightInput'),unitSelect=$('saleWeightUnit'),status=$('saleWeightStatus'),save=$('saveSaleWeight');
+      let mode=initialMode;
+      input.value=initialValue;unitSelect.value=mode;
+      function setWeightMode(nextMode,value){
+        mode=nextMode;unitSelect.value=mode;input.value=value;
+        input.inputMode=mode==='kg'?'numeric':'decimal';
+        input.placeholder=mode==='kg'?'Contoh: 1':'Contoh: 1250';
+        updateWeight();
+      }
       function readEntry(){
         const current=products.find(row=>row.id===productId);
         if(!current||!isWeightUnit(current.unit))throw new Error('Produk sudah tidak tersedia.');
-        const quantity=parseTradeQuantity(input.value,current.unit,{allowZero:true});
+        const quantity=parseSaleWeightQuantity(input.value,current.unit,mode);
         if(inventoryEnabled(current)&&(!inventoryFifoAvailable||current.inventory?.fifo_consistent===false))throw new Error('Stok belum dapat diperiksa. Muat ulang dahulu.');
         if(inventoryEnabled(current)&&quantity>Number(current.inventory?.current_quantity||0))throw new Error('Stok hanya '+formatWeight(current.inventory.current_quantity,current.unit)+'.');
         const pricing=getSaleItemPricing({product_id:productId,product:current,quantity});
@@ -3865,7 +3903,8 @@ Lanjutkan?`
         if(!input.value.trim())return;
         try{
           const {current,quantity,pricing}=readEntry();
-          $('saleWeightPreview').textContent=formatWeight(quantity,current.unit)+(unitMeasure(current.unit).factor===1?'':' ('+formatQuantity(quantity)+' '+current.unit+')');
+          const grams=weightGrams(quantity,current.unit);
+          $('saleWeightPreview').textContent=grams>=1000?formatQuantity(grams/1000)+' kg ('+formatQuantity(grams)+' gram)':formatQuantity(grams)+' gram';
           $('saleWeightPrice').textContent=money(pricing.total);
           save.textContent=quantity===0?'Hapus barang':'Simpan berat';save.disabled=false;
         }catch(error){status.textContent=error.message;}
@@ -3875,6 +3914,26 @@ Lanjutkan?`
         else{$('modalBackdrop').classList.add('hidden');$('modalContent').replaceChildren();}
       }
       input.addEventListener('input',updateWeight);
+      unitSelect.addEventListener('change',()=>{
+        const nextMode=unitSelect.value;
+        let value='';
+        if(input.value.trim()){
+          try{
+            const qty=parseSaleWeightQuantity(input.value,product.unit,mode);
+            const grams=weightGrams(qty,product.unit);
+            if(nextMode==='gram')value=weightInputValue(qty,product.unit);
+            else if(Number.isInteger(grams/1000))value=String(grams/1000);
+            else{
+              setWeightMode(nextMode,'');
+              status.textContent='Masukkan kg bulat, atau pilih Gram untuk berat pecahan.';
+              input.focus();
+              return;
+            }
+          }catch(error){/* input lama tidak valid; isi ulang dalam satuan yang dipilih */}
+        }
+        setWeightMode(nextMode,value);input.focus();input.select();
+      });
+      [1,2,3,5].forEach(kg=>$('saleWeightQuick'+kg).addEventListener('click',()=>setWeightMode('kg',String(kg))));
       $('cancelSaleWeight').addEventListener('click',closeWeight);
       $('saleWeightForm').addEventListener('submit',event=>{
         event.preventDefault();
@@ -3887,7 +3946,7 @@ Lanjutkan?`
         }catch(error){status.textContent=error.message;}
       });
       $('modalBackdrop').classList.remove('hidden');
-      updateWeight();input.focus();input.select();
+      setWeightMode(initialMode,initialValue);input.focus();input.select();
     }
     function addToSaleCart(productId){
       const product=products.find(row=>row.id===productId);if(!product){notify('Produk tidak ditemukan.','error');return;}
