@@ -1345,6 +1345,9 @@
     .sale-weight-entry select{min-height:52px;font-size:14px;font-weight:700}
     .sale-weight-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
     .sale-weight-quick .btn{padding:10px 4px;min-height:40px;border:1px solid var(--line);background:var(--green-soft);color:var(--green);font-size:12px;white-space:nowrap}
+    button.inventory-stat{color:inherit;font:inherit;text-align:left;cursor:pointer}
+    button.inventory-stat[aria-pressed="true"]{outline:2px solid var(--green);background:var(--green-soft)}
+    #stockCheckPreview{font-size:13px;line-height:1.6}
     #saleWeightStatus{color:var(--red)}
     .payment-amount-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
     .payment-amount-entry input{font-size:18px;font-weight:700;min-height:48px}
@@ -1456,9 +1459,9 @@
         </div>
         <div id="inventorySchemaNotice" class="local-safety-note hidden"></div>
         <div class="inventory-summary">
-          <div class="inventory-stat"><small>Barang dipantau</small><strong id="inventoryTrackedCount">0</strong></div>
-          <div class="inventory-stat"><small>Hampir habis</small><strong id="inventoryLowCount">0</strong></div>
-          <div class="inventory-stat"><small>Stok kosong</small><strong id="inventoryEmptyCount">0</strong></div>
+          <button type="button" data-stock-filter="all" class="inventory-stat"><small>Barang dipantau</small><strong id="inventoryTrackedCount">0</strong></button>
+          <button type="button" data-stock-filter="low" class="inventory-stat"><small>Hampir habis</small><strong id="inventoryLowCount">0</strong></button>
+          <button type="button" data-stock-filter="zero" class="inventory-stat"><small>Stok kosong</small><strong id="inventoryEmptyCount">0</strong></button>
         </div>
         <section class="panel">
           <div class="panel-body">
@@ -3183,7 +3186,11 @@
         details.scrollIntoView({behavior:'smooth',block:'start'});
       }
     }
+    document.querySelectorAll('[data-stock-filter]').forEach(button=>button.addEventListener('click',()=>{
+      inventoryStatusFilter=button.dataset.stockFilter;inventorySearchQuery='';$('inventorySearch').value='';renderInventoryView();
+    }));
     function renderInventoryView(){
+      document.querySelectorAll('[data-stock-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.stockFilter===inventoryStatusFilter)));
       const notice=$('inventorySchemaNotice');
       if(!inventorySchemaAvailable){
         notice?.classList.remove('hidden');
@@ -3204,6 +3211,8 @@
       $('inventoryTrackedCount').textContent=tracked.length;
       $('inventoryLowCount').textContent=low.length;
       $('inventoryEmptyCount').textContent=empty.length;
+      $('inventoryLowCount').style.color=low.length?'var(--amber)':'';
+      $('inventoryEmptyCount').style.color=empty.length?'var(--red)':'';
       const search=inventorySearchQuery.trim().toLocaleLowerCase('id-ID');
       let filtered=tracked.filter(product=>{
         const matchesSearch=!search||[product.name,product.category,product.unit].join(' ').toLocaleLowerCase('id-ID').includes(search);
@@ -3247,7 +3256,7 @@
           ${fifoIssue?'<div class="price-warning">Data stok perlu diperiksa sebelum menambah, mengurangi, atau menjual barang. Riwayat tetap bisa dilihat.</div>':''}
           <div class="action-buttons">
             <button class="btn btn-primary" type="button" data-stock-action="purchase" data-stock-product="${esc(product.id)}" ${fifoIssue?'disabled title="Periksa data stok terlebih dahulu"':''}>＋ Tambah Stok</button>
-            <button class="btn btn-secondary" type="button" data-stock-action="adjust" data-stock-product="${esc(product.id)}" ${fifoIssue?'disabled title="Periksa data stok terlebih dahulu"':''}>− Kurangi Stok</button>
+            <button class="btn btn-secondary" type="button" data-stock-action="adjust" data-stock-product="${esc(product.id)}" ${fifoIssue?'disabled title="Periksa data stok terlebih dahulu"':''}>Kurangi / hitung fisik</button>
             <button class="btn btn-ghost" type="button" data-stock-action="history" data-stock-product="${esc(product.id)}">◷ Riwayat Stok</button>
           </div>
           <section class="inventory-batches-section">
@@ -3464,7 +3473,7 @@ Lanjutkan?`
       const unitPriceDisplay=hasUnitCost&&Number.isFinite(unitCost)?money(unitCost):'—';
       const sellingRaw=String($('purchaseSellingPrice')?.value??'').trim(),sellingValue=sellingRaw===''?null:Number(sellingRaw);
       const sellingDisplay=sellingValue!==null&&Number.isFinite(sellingValue)?money(sellingValue):'—';
-      $('purchasePreview').innerHTML=`<div class="inventory-preview-row"><span>Stok bertambah</span><strong>${formatQuantity(quantity)} ${esc(product.unit||'pcs')}</strong></div><div class="inventory-preview-row"><span>Harga beli per ${esc(product.unit||'unit')}</span><strong>${unitPriceDisplay}</strong></div><div class="inventory-preview-row"><span>Total modal pembelian</span><strong>${totalDisplay}</strong></div><div class="inventory-preview-row"><span>Harga jual per ${esc(product.unit||'unit')}</span><strong>${sellingDisplay}</strong></div>`;
+      $('purchasePreview').innerHTML=`<div class="inventory-preview-row"><span>Stok sebelum → sesudah</span><strong>${formatQuantity(product.inventory.current_quantity)} → ${formatQuantity(Number(product.inventory.current_quantity)+quantity)} ${esc(product.unit||'pcs')}</strong></div><div class="inventory-preview-row"><span>Harga beli per ${esc(product.unit||'unit')}</span><strong>${unitPriceDisplay}</strong></div><div class="inventory-preview-row"><span>Total modal pembelian</span><strong>${totalDisplay}</strong></div><div class="inventory-preview-row"><span>Harga jual per ${esc(product.unit||'unit')}</span><strong>${sellingDisplay}</strong></div>`;
     }
     async function submitInventoryPurchase(event){
       event.preventDefault();
@@ -3478,6 +3487,8 @@ Lanjutkan?`
       try{
         const product=selectedPurchaseProduct(),quantity=product?parseQuantityInput($('purchaseQuantity').value,product.unit):NaN,unitCost=Number($('purchaseUnitCost').value),sellingPrice=Number($('purchaseSellingPrice').value);
         if(!product||!inventoryEnabled(product))throw new Error('Pilih produk yang pengelolaan stoknya aktif.');
+        if(!$('purchaseUnitCost').value.trim()||!$('purchaseSellingPrice').value.trim()||sellingPrice<=0)throw Error('Isi harga beli dan harga jual. Harga jual harus lebih dari nol.');
+        if((unitCost===0||sellingPrice<unitCost)&&!await appConfirm({title:'Periksa harga pembelian',message:product.name+' · Beli '+money(unitCost)+' · Jual '+money(sellingPrice),details:unitCost===0?'Harga beli tercatat nol.':'Harga jual di bawah modal.',confirmLabel:'Harga sudah benar'}))return;
         if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitCost)||unitCost<0)throw new Error('Jumlah dan harga beli per unit harus valid.');
         if(!Number.isFinite(sellingPrice)||sellingPrice<0)throw new Error('Harga jual per unit tidak valid.');
         if(!LOCAL_PREVIEW&&!inventoryFifoAvailable)throw new Error('Database online belum memakai FIFO. Pasang migrasi V2.0.0 terlebih dahulu.');
@@ -3568,29 +3579,53 @@ Lanjutkan?`
       if(!product||!inventoryEnabled(product)){notify('Pilih barang dengan stok aktif terlebih dahulu.','error');return;}
       if(product.inventory?.fifo_consistent===false){notify('Data stok barang ini perlu diperiksa sebelum mengurangi stok.','error');return;}
       const unit=product.unit||'pcs',currentQuantity=Number(product.inventory?.current_quantity||0);
-      $('modalTitle').textContent='Kurangi Stok';
+      $('modalTitle').textContent='Sesuaikan stok';
       $('modalContent').innerHTML=`
-        <form id="inventoryAdjustmentForm">
+        <form id="inventoryAdjustmentForm" data-before="${currentQuantity}">
           <input type="hidden" id="adjustProduct" value="${esc(product.id)}">
-          <div class="selected-inventory-product"><span class="muted">Nama barang</span><strong>${esc(product.name)}</strong><small>Stok saat ini: ${formatQuantity(currentQuantity)} ${esc(unit)}</small></div>
-          ${currentQuantity<=0?'<p class="inventory-warning">Stok barang ini sudah kosong. Tidak ada stok yang bisa dikurangi.</p>':''}
-          <div class="field"><label for="adjustQuantity">Jumlah yang dikurangi (${esc(unit)}) *</label><input id="adjustQuantity" type="text" inputmode="decimal" value="1" placeholder="Contoh: 250 gram" required ${currentQuantity<=0?'disabled':''}><span class="hint">Maksimal ${formatQuantity(currentQuantity)} ${esc(unit)}.</span></div>
-          <div class="field"><label for="adjustReason">Alasan *</label><select id="adjustReason" required ${currentQuantity<=0?'disabled':''}><option value="">Pilih alasan</option><option value="Barang rusak">Barang rusak</option><option value="Barang hilang">Barang hilang</option><option value="Dipakai sendiri">Dipakai sendiri</option><option value="Penjualan di luar aplikasi">Penjualan di luar aplikasi</option><option value="Koreksi stok">Koreksi stok</option><option value="Lainnya">Lainnya</option></select></div>
-          <div class="field"><label for="adjustNotes">Catatan (opsional)</label><textarea id="adjustNotes" rows="2" maxlength="500" placeholder="Catatan tambahan" ${currentQuantity<=0?'disabled':''}></textarea></div>
+          <div class="selected-inventory-product"><strong>${esc(product.name)}</strong><small>Stok sistem: ${formatQuantity(currentQuantity)} ${esc(unit)}</small></div>
+          <div class="field"><label for="adjustReason">Jenis perubahan</label><select id="adjustReason" required><option value="">Pilih alasan</option><option>Hitung fisik</option><option>Barang rusak</option><option>Barang hilang</option><option>Barang kedaluwarsa</option><option>Dipakai sendiri</option><option>Penjualan di luar aplikasi</option><option>Lainnya</option></select></div>
+          <div class="field"><label id="adjustLabel" for="adjustQuantity">Jumlah</label><input id="adjustQuantity" type="text" inputmode="decimal" autocomplete="off" required><span class="hint">${isWeightUnit(unit)?'Masukkan gram, misalnya 1250 untuk 1,25 kg.':'Gunakan satuan '+esc(unit)+'.'}</span></div>
+          <div class="inventory-preview" id="stockCheckPreview" aria-live="polite"></div>
+          <div class="field"><label for="adjustNotes">Catatan (opsional)</label><textarea id="adjustNotes" rows="2" maxlength="500"></textarea></div>
           <p id="adjustSaveStatus" class="operation-pending-note hidden" role="status" aria-live="polite"></p>
-          <div class="form-actions"><button class="btn btn-ghost" type="button" id="cancelAdjustment">Batal</button><button class="btn btn-primary" type="submit" ${currentQuantity<=0?'disabled':''}>Simpan</button></div>
+          <div class="form-actions"><button class="btn btn-ghost" type="button" id="cancelAdjustment">Batal</button><button class="btn btn-primary" type="submit" id="adjustSubmit" disabled>Simpan</button></div>
         </form>`;
+      $('adjustReason').addEventListener('change',()=>{$('adjustQuantity').value='';updateAdjustmentPreview();});
+      $('adjustQuantity').addEventListener('input',updateAdjustmentPreview);
       updateAdjustmentPreview();
       $('cancelAdjustment').addEventListener('click',()=>showInventoryProductActions(product.id));
       $('modalBackdrop').classList.remove('hidden');
     }
+    function stockPlan(product,reason,raw){
+      const before=Number(product.inventory.current_quantity),physical=reason==='Hitung fisik';
+      if(!reason)throw Error('Pilih alasan perubahan.');
+      const value=parseTradeQuantity(raw,product.unit,{allowZero:physical});
+      const after=physical?value:Number((before-value).toFixed(4));
+      const delta=Number((after-before).toFixed(4)),quantity=Math.abs(delta);
+      if(!Number.isFinite(after)||after<0)throw Error('Jumlah melebihi stok tersedia.');
+      if(!quantity)throw Error('Stok sudah sesuai. Tidak perlu disimpan.');
+      let left=quantity,cost=0,known=delta<0;
+      if(delta<0)for(const batch of getProductFifoBatches(product)){
+        const take=Math.min(left,Number(batch.remaining_quantity));
+        if(take<=0)continue;
+        if(batch.cost_known===false||batch.base_unit_cost==null)known=false;
+        else cost+=take*Number(batch.base_unit_cost);
+        left=Number((left-take).toFixed(4));if(!left)break;
+      }
+      if(delta<0&&left>0)throw Error('Rincian stok tidak lengkap. Muat ulang stok.');
+      const detail=formatQuantity(before)+' → '+formatQuantity(after)+' '+product.unit+' ('+(delta>0?'+':'')+formatQuantity(delta)+')';
+      const valuation=delta>0?'Modal stok tambahan belum diketahui.':known?'Estimasi modal keluar (FIFO) '+money(cost):'Modal keluar belum lengkap.';
+      return {before,after,quantity,direction:delta>0?'increase':'decrease',detail,valuation};
+    }
     function updateAdjustmentPreview(){
       const product=products.find(item=>item.id===$('adjustProduct')?.value);if(!product)return;
-      const qty=Number(product.inventory?.current_quantity||0);
-      if($('adjustCurrentStock'))$('adjustCurrentStock').innerHTML=`<div class="inventory-preview-row"><span>Stok saat ini</span><strong>${formatQuantity(qty)} ${esc(product.unit||'pcs')}</strong></div>`;
-      const input=$('adjustQuantity');
-      if(input){input.max=String(Math.max(0,qty));if(qty<=0)input.disabled=true;}
-      const unitLabel=$('adjustQuantityUnit');if(unitLabel)unitLabel.textContent=product.unit||'pcs';
+      const reason=$('adjustReason').value,input=$('adjustQuantity'),preview=$('stockCheckPreview'),save=$('adjustSubmit');
+      $('adjustLabel').textContent=(reason==='Hitung fisik'?'Jumlah fisik di rak':'Jumlah yang dikurangi')+' ('+(isWeightUnit(product.unit)?'gram':product.unit)+')';
+      save.disabled=true;preview.textContent='';
+      if(!input.value.trim())return;
+      try{const plan=stockPlan(product,reason,input.value);preview.textContent=plan.detail+' · '+plan.valuation;save.disabled=false;}
+      catch(e){preview.textContent=e.message;}
     }
     // Menyamakan tampilan dengan alokasi FIFO setelah RPC berhasil. Database tetap menjadi sumber kebenaran;
     // penyegaran server dijalankan di belakang layar untuk mengoreksi snapshot bila diperlukan.
@@ -3620,35 +3655,48 @@ Lanjutkan?`
         if(form.dataset.submitting==='1'&&saveStatus){saveStatus.textContent='Penyimpanan masih diproses server. Jangan tekan Simpan lagi atau tutup halaman.';saveStatus.classList.remove('hidden');if(button)button.textContent='Masih menyimpan…';}
       },2500);
       try{
-        const productId=$('adjustProduct')?.value,product=products.find(item=>item.id===productId),direction='decrease';
-        const quantity=product?parseQuantityInput($('adjustQuantity')?.value,product.unit):NaN,reason=$('adjustReason')?.value,notes=$('adjustNotes')?.value.trim()||'';
+        const productId=$('adjustProduct').value,product=products.find(item=>item.id===productId);
+        const reason=$('adjustReason').value,notes=$('adjustNotes').value.trim();
+        const {quantity,direction,detail,valuation}=stockPlan(product,reason,$('adjustQuantity').value);
         if(!product||!inventoryEnabled(product))throw new Error('Pilih barang yang pengelolaan stoknya aktif.');
         if(product.inventory?.fifo_consistent===false)throw new Error('Jumlah stok dan rincian batch belum cocok. Periksa riwayat stok sebelum mengubah stok.');
         if(!Number.isFinite(quantity)||quantity<=0)throw new Error('Jumlah barang yang dikurangi harus lebih dari nol.');
         const allowFraction=isFractionalUnit(product.unit),currentQuantity=Number(product.inventory?.current_quantity||0);
         if(!allowFraction&&!Number.isInteger(quantity))throw new Error(`Jumlah ${product.unit||'pcs'} harus menggunakan bilangan utuh.`);
-        if(quantity>currentQuantity+0.0001)throw new Error(`Jumlah melebihi stok. Stok tersedia ${formatQuantity(currentQuantity)} ${product.unit||'pcs'}.`);
-        if(!reason)throw new Error('Pilih alasan perubahan stok.');
+        if(currentQuantity!==Number(form.dataset.before))throw Error('Stok berubah. Buka kembali formulir.');
         const note=[reason,notes].filter(Boolean).join(' — ');
+        clearTimeout(slowSaveTimer);
+        if(!await appConfirm({title:reason,message:product.name+' · '+detail,details:valuation,confirmLabel:'Simpan stok'}))return;
+        if(!LOCAL_PREVIEW){
+          const check=await client.from('product_inventory').select('current_quantity').eq('product_id',product.id).single();
+          if(check.error||Number(check.data?.current_quantity)!==currentQuantity)throw Error('Stok berubah atau tidak terbaca. Muat ulang stok.');
+        }
         if(LOCAL_PREVIEW){
-          const state=readInventoryLocalState(),inv=state.inventory[product.id],before=Number(inv?.current_quantity||0),after=Number((before-quantity).toFixed(4));
+          const state=readInventoryLocalState(),inv=state.inventory[product.id],before=Number(inv?.current_quantity||0),after=Number((before+(direction==='increase'?quantity:-quantity)).toFixed(4));
           if(!inv?.stock_enabled)throw new Error('Pengelolaan stok produk belum aktif.');
-          if(after< -0.0001)throw new Error('Stok tidak boleh menjadi negatif.');
+          if(before!==currentQuantity||after<0)throw Error('Stok berubah. Muat ulang stok.');
           inv.allow_fraction=allowFraction;
           const now=new Date().toISOString();
+          if(direction==='increase'){
+            const id=makeLocalId('adjust-in');
+            state.batches.push({id,product_id:product.id,batch_type:'adjustment',purchase_date:now.slice(0,10),created_at:now,purchase_quantity:quantity,purchase_unit:product.unit,base_quantity:quantity,base_unit:product.unit,conversion_factor:1,remaining_quantity:quantity,unit_cost:0,total_cost:0,base_unit_cost:0,cost_known:false,selling_unit_price:product.selling_price,notes:note});
+            state.movements.unshift({id:makeLocalId('movement'),product_id:product.id,batch_id:id,movement_type:'adjustment_in',quantity_delta:quantity,quantity_before:before,quantity_after:after,note,created_at:now});
+          }else{
           const allocations=consumeLocalFifoBatches(state,product.id,quantity);let runningStock=before;
           allocations.forEach(allocation=>{const nextStock=Number((runningStock-allocation.quantity).toFixed(4));state.movements.unshift({id:makeLocalId('adjust-out'),product_id:product.id,batch_id:allocation.batch_id,movement_type:'adjustment_out',quantity_delta:-allocation.quantity,quantity_before:runningStock,quantity_after:nextStock,entered_quantity:allocation.quantity,entered_unit:product.unit||'pcs',conversion_factor:1,note,created_at:now});runningStock=nextStock;});
+          }
           inv.current_quantity=Math.max(0,after);inv.updated_at=now;writeInventoryLocalState(state);syncInventoryProductFromLocalState(product.id,state);
         }else{
           if(product.inventory?.allow_fraction!==allowFraction)await syncInventoryUnitRule(product);
           const {error}=await client.rpc('adjust_inventory_stock',{p_product_id:product.id,p_direction:direction,p_quantity:quantity,p_note:note});
           if(error)throw error;
           // RPC sudah commit. Kurangi tampilan secara optimistis agar Stok/Kasir langsung berubah tanpa menunggu SELECT berikutnya.
-          applyOptimisticStockDecrease(product,quantity);
+          if(direction==='decrease')applyOptimisticStockDecrease(product,quantity);
+          else product.inventory={...product.inventory,current_quantity:Number((currentQuantity+quantity).toFixed(4)),fifo_consistent:false};
         }
         renderInventoryDependentViews(product.id);
         if(adjustmentReturnToDetail)showInventoryProductActions(product.id);else $('modalBackdrop').classList.add('hidden');
-        notify('Pengurangan stok berhasil disimpan.');
+        notify('Stok tersimpan. '+detail);
         if(!LOCAL_PREVIEW){
           refreshInventoryProduct(product.id,{render:false}).then(()=>renderInventoryDependentViews(product.id)).catch(error=>console.warn('Penyegaran stok setelah pengurangan tertunda:',error));
         }
@@ -3688,13 +3736,13 @@ Lanjutkan?`
         }
       }
       activeInventoryHistoryBatches=batches;
-      const batchItems=batches.map((row,index)=>({
+      const batchItems=batches.filter(row=>row.batch_type!=='adjustment'||!movements.some(m=>m.batch_id===row.id&&m.movement_type==='adjustment_in')).map((row,index)=>({
         date:row.created_at||row.purchase_date,
         type:row.batch_type==='opening'?'Stok awal':row.batch_type==='return'?'Barang retur':row.batch_type==='adjustment'?'Penyesuaian stok':'Barang masuk',
         detail:`Masuk ${formatQuantity(row.purchase_quantity||row.base_quantity)} ${row.purchase_unit||row.base_unit||product.unit||'pcs'} · Sisa ${formatQuantity(row.remaining_quantity||0)} · Modal sisa ${row.cost_known===false?'belum diketahui':money(row.base_unit_cost)} / ${product.unit||'unit'} · Harga jual ${money(row.selling_unit_price||0)} / ${product.unit||'unit'}`,
         note:[row.supplier_name,row.notes].filter(Boolean).join(' · '),quantity:row.base_quantity,sign:'+',batch_id:row.id,batch_type:row.batch_type,canEdit:Number(row.remaining_quantity||0)>0&&inventoryEnabled(product)&&(LOCAL_PREVIEW||inventoryBatchPriceHistoryAvailable)
       }));
-      const movementItems=movements.filter(row=>row.movement_type!=='purchase').map(row=>({date:row.created_at,type:row.movement_type==='opening'?'Stok awal':row.movement_type==='adjustment_in'?'Penambahan stok':row.movement_type==='adjustment_out'?'Pengurangan stok':row.movement_type==='return'?'Barang retur':row.movement_type==='sale'?'Penjualan':'Perubahan stok',detail:`${row.quantity_delta>0?'+':''}${formatQuantity(row.quantity_delta)} ${product.unit||'pcs'}`,note:row.note||'',quantity:row.quantity_delta,sign:''}));
+      const movementItems=movements.filter(row=>row.movement_type!=='purchase').map(row=>({date:row.created_at,type:row.movement_type==='opening'?'Stok awal':row.movement_type==='adjustment_in'?'Penambahan stok':row.movement_type==='adjustment_out'?'Pengurangan stok':row.movement_type==='return'?'Barang retur':row.movement_type==='sale'?'Penjualan':'Perubahan stok',detail:`${row.quantity_delta>0?'+':''}${formatQuantity(row.quantity_delta)} ${product.unit||'pcs'}`,note:[row.note,row.quantity_before!=null&&row.quantity_after!=null?formatQuantity(row.quantity_before)+' → '+formatQuantity(row.quantity_after)+' '+product.unit:''].filter(Boolean).join(' · '),quantity:row.quantity_delta,sign:''}));
       const correctionItems=corrections.map(row=>({date:row.changed_at,type:'Koreksi harga beli',detail:`${money(row.old_unit_cost)} → ${money(row.new_unit_cost)} per ${esc(row.purchase_unit||product.unit||'pcs')}`,note:row.note||'Harga pembelian dikoreksi',quantity:0,sign:''}));
       const priceItems=priceHistory.map(row=>{
         const parts=[];

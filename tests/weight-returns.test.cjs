@@ -3,6 +3,8 @@ const script=fs.readFileSync(require('node:path').join(__dirname,'../index.html'
 new Function(script);
 const slice=(start,end)=>{let a=script.indexOf('    function '+start+'(');if(a<0)a=script.indexOf('    async function '+start+'(');let b=script.indexOf('    function '+end+'(',a+1);if(b<0)b=script.indexOf('    async function '+end+'(',a+1);if(a<0||b<0)throw Error(start+' / '+end);return script.slice(a,b);};
 let source=[
+ slice('stockPlan','updateAdjustmentPreview'),
+ slice('inventoryStatus','inventoryStatusLabel'),
  slice('isFractionalUnit','quantityInputHint'),
  slice('formatQuantity','inventoryEnabled'),
  slice('inventoryEnabled','inventoryStatus'),
@@ -46,6 +48,17 @@ for(const raw of ['1.250','1,25','1.05','-1','1 kg','x'])assert.throws(()=>ctx.p
 for(const raw of ['-250','1..250','1kg','x'])assert.throws(()=>ctx.parseSaleWeightQuantity(raw,'kg','gram'));
 assert.equal(ctx.formatWeight(1,'kg'),'1 kg');
 assert.equal(ctx.formatWeight(1.05,'kg'),'1.050 gram');
+const rice=ctx.products[0];
+for(const reason of ['Barang kedaluwarsa','Barang rusak','Barang hilang']){
+ const p=ctx.stockPlan(rice,reason,'250');assert.equal(p.after,1.75);assert.match(p.valuation,/2\.500/);
+}
+assert.equal(ctx.stockPlan(rice,'Hitung fisik','0').after,0);
+assert.equal(ctx.stockPlan(rice,'Hitung fisik','1250').quantity,.75);
+assert.equal(ctx.stockPlan(rice,'Hitung fisik','3000').direction,'increase');
+assert.throws(()=>ctx.stockPlan(rice,'Hitung fisik','2000'));
+assert.throws(()=>ctx.stockPlan(rice,'Barang rusak','2001'));
+assert.equal(ctx.inventoryStatus({inventory:{current_quantity:0}}),'zero');
+assert.equal(ctx.inventoryStatus({inventory:{current_quantity:2,minimum_quantity:2}}),'low');
 function setWeight(raw){$('saleWeightInput').value=raw;$('saleWeightInput').events.input();}
 function setMode(mode){$('saleWeightUnit').value=mode;$('saleWeightUnit').events.change();}
 function save(){ $('saleWeightForm').events.submit({preventDefault(){}});}
