@@ -5,7 +5,7 @@ alter table public.tmk_checkout_requests enable row level security;
 revoke all on public.tmk_checkout_requests from public, anon, authenticated;
 create function public.tmk_checkout(p_id uuid,p_order jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare u uuid:=auth.uid(); r jsonb; item jsonb; price numeric; cash numeric; total numeric; mode text;
+declare u uuid:=auth.uid(); r jsonb; item jsonb; price numeric; cash numeric; total numeric; mode text; qty numeric;
 begin
  if u is null or p_id is null then raise exception 'Sesi tidak valid'; end if;
  perform pg_advisory_xact_lock(hashtextextended(u::text||p_id::text,0));
@@ -24,7 +24,18 @@ begin
      (mode='credit' and cash<>0) then
    raise exception 'Nominal tidak sesuai status pembayaran.';
   end if;
-  for item in select value from jsonb_array_elements(p_order->'items') order by value->>'product_id' loop
+  if jsonb_typeof(p_order->'items') is distinct from 'array' or jsonb_array_length(p_order->'items')=0 then
+   raise exception 'Keranjang kosong atau tidak valid.';
+  end if;
+  if (select count(*) from jsonb_array_elements(p_order->'items')) <>
+     (select count(distinct (v->>'product_id')::uuid) from jsonb_array_elements(p_order->'items') v) then
+   raise exception 'Produk ganda dalam keranjang.';
+  end if;
+  for item in select value from jsonb_array_elements(p_order->'items') order by (value->>'product_id')::uuid loop
+   qty:=(item->>'quantity')::numeric;
+   if qty is null or qty<=0 or qty>99999999999999.9999 or qty<>round(qty,4) then
+    raise exception 'Jumlah barang tidak valid.';
+   end if;
    select selling_price into price from public.products where owner_id=u and id=(item->>'product_id')::uuid for update;
    if not found or price is distinct from (item->>'unit_price')::numeric then raise exception 'Harga produk berubah. Muat ulang dan periksa keranjang.'; end if;
   end loop;
@@ -95,7 +106,7 @@ declare
  u uuid:=auth.uid(); r jsonb; result_data jsonb; k text;
  pid uuid; sid uuid; item jsonb; returned_qty numeric; returned_value numeric;
  inv public.product_inventory%rowtype; prod public.products%rowtype; sale public.sales%rowtype;
- actual_batches jsonb; expected_batches jsonb; fraction_allowed boolean;
+ actual_batches jsonb; expected_batches jsonb; fraction_allowed boolean; qty numeric; buy_cost numeric; sell_price numeric;
 begin
  if u is null or p_id is null then raise exception 'Sesi tidak valid.'; end if;
  perform pg_advisory_xact_lock(hashtextextended('stock-operation:'||u::text||p_id::text,0));
@@ -114,6 +125,14 @@ begin
    end if;
    fraction_allowed:=lower(btrim(prod.unit)) ~ '^(kg|kilogram|gram|g|liter|litre|l|ml|mililiter|meter|m|cm|ons|kuintal)$';
    if k='purchase' then
+    qty:=(p_operation->>'purchase_quantity')::numeric;
+    buy_cost:=(p_operation->>'unit_cost')::numeric;
+    sell_price:=(p_operation->>'selling_unit_price')::numeric;
+    if qty is null or qty<=0 or qty>99999999999999.9999 or qty<>round(qty,4)
+       or buy_cost is null or buy_cost<0 or buy_cost>999999999999.99 or buy_cost<>round(buy_cost,2)
+       or sell_price is null or sell_price<=0 or sell_price>999999999999.99 or sell_price<>round(sell_price,2) then
+     raise exception 'Jumlah atau harga pembelian tidak valid.';
+    end if;
     if prod.selling_price is distinct from (p_operation->>'expected_price')::numeric or prod.unit is distinct from (p_operation->>'purchase_unit') then
      raise exception 'Harga atau satuan produk berubah. Muat ulang pembelian.';
     end if;
@@ -123,6 +142,14 @@ begin
      from jsonb_array_elements(p_operation->'expected_batches') v;
     if actual_batches is distinct from expected_batches then raise exception 'Rincian atau harga stok berubah. Muat ulang pembelian.'; end if;
    end if;
+   if k='adjust' then
+    qty:=(p_operation->>'quantity')::numeric;
+    if qty is null or qty<=0 or qty>99999999999999.9999 or qty<>round(qty,4)
+      or (p_operation->>'direction') is null or (p_operation->>'direction') not in ('increase','decrease') then
+     raise exception 'Jumlah atau arah penyesuaian tidak valid.';
+    end if;
+   end if;
+   if not fraction_allowed and qty<>trunc(qty) then raise exception 'Jumlah harus bilangan utuh.'; end if;
    if inv.allow_fraction is distinct from fraction_allowed then
     update public.product_inventory set allow_fraction=fraction_allowed,
      minimum_quantity=case when fraction_allowed then minimum_quantity else ceil(minimum_quantity) end
@@ -148,8 +175,13 @@ begin
    if returned_value is distinct from (p_operation->>'expected_return_value')::numeric then raise exception 'Riwayat retur berubah. Muat ulang transaksi.'; end if;
    if jsonb_typeof(p_operation->'items') is distinct from 'array' or jsonb_array_length(p_operation->'items')=0 then raise exception 'Pilih barang retur.'; end if;
    if (select count(*) from jsonb_array_elements(p_operation->'items')) <>
-      (select count(distinct v->>'sale_item_id') from jsonb_array_elements(p_operation->'items') v) then raise exception 'Barang retur ganda.'; end if;
+      (select count(distinct (v->>'sale_item_id')::uuid) from jsonb_array_elements(p_operation->'items') v) then raise exception 'Barang retur ganda.'; end if;
    for item in select value from jsonb_array_elements(p_operation->'items') loop
+    qty:=(item->>'quantity')::numeric;
+    if qty is null or qty<=0 or qty>99999999999999.9999 or qty<>round(qty,4)
+       or (item->>'condition') is null or (item->>'condition') not in ('resellable','damaged') then
+     raise exception 'Jumlah atau kondisi retur tidak valid.';
+    end if;
     if not exists(select 1 from public.sale_items si where si.id=(item->>'sale_item_id')::uuid and si.sale_id=sid and si.owner_id=u) then raise exception 'Barang transaksi tidak tersedia.'; end if;
     select coalesce(sum(ri.quantity),0) into returned_qty
      from public.sale_return_items ri join public.sale_returns sr on sr.id=ri.return_id
@@ -212,3 +244,41 @@ language sql stable security invoker set search_path='' as $$
 $$;
 revoke all on function public.tmk_export_backup() from public, anon;
 grant execute on function public.tmk_export_backup() to authenticated;
+
+-- Production cutover: apply only with the matching frontend, after backup and staging tests.
+-- Old RPCs must not be accessible to clients once the idempotent wrappers are active.
+revoke execute on function public.complete_sale(jsonb,text,numeric,text) from public, anon, authenticated;
+revoke execute on function public.record_sale_payment(uuid,numeric,text) from public, anon, authenticated;
+revoke execute on function public.adjust_inventory_stock(uuid,text,numeric,text) from public, anon, authenticated;
+revoke execute on function public.record_inventory_purchase(uuid,numeric,text,numeric,date,text,text,numeric,boolean) from public, anon, authenticated;
+revoke execute on function public.process_sale_return(uuid,jsonb,text,text) from public, anon, authenticated;
+
+-- Trigger-only functions are not client RPCs.
+revoke execute on function public.log_product_price_change() from public, anon, authenticated;
+revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+
+-- Keep the original RLS authorization semantics; compute auth.uid once per statement.
+-- Only policies on the known application tables are considered, not Storage/Auth schemas.
+do $$
+declare pol record; using_expr text; check_expr text;
+begin
+ for pol in select * from pg_policies where schemaname='public'
+  and tablename in ('products','product_codes','price_history','product_inventory',
+    'product_unit_conversions','inventory_batches','inventory_movements','inventory_batch_cost_history',
+    'inventory_batch_price_history','sales','sale_items','sale_payments','sale_returns',
+    'sale_return_items','operating_expenses')
+ loop
+  using_expr:=case when pol.qual is not null then replace(pol.qual,'auth.uid()','(select auth.uid())') end;
+  check_expr:=case when pol.with_check is not null then replace(pol.with_check,'auth.uid()','(select auth.uid())') end;
+  if using_expr is distinct from pol.qual or check_expr is distinct from pol.with_check then
+   execute format('alter policy %I on %I.%I%s%s',pol.policyname,pol.schemaname,pol.tablename,
+    case when using_expr is not null then ' using ('||using_expr||')' else '' end,
+    case when check_expr is not null then ' with check ('||check_expr||')' else '' end);
+  end if;
+ end loop;
+end $$;
+
+-- Targeted indexes for frequently joined stock and sales history. Keep existing indexes.
+create index if not exists tmk_inventory_movements_batch_idx on public.inventory_movements(batch_id);
+create index if not exists tmk_sale_return_items_return_idx on public.sale_return_items(return_id);
+create index if not exists tmk_sale_items_product_idx on public.sale_items(product_id);
