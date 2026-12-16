@@ -10,11 +10,11 @@ const source=[
  section('    async function fetchAllSalesReportRows(','    async function loadSalesReportData('),
 ].join('\n');
 const store=new Map(),elements=new Map();
-function $(id){if(!elements.has(id)){const state=new Set();elements.set(id,{value:'',disabled:false,textContent:'',classList:{contains:c=>state.has(c),add:c=>state.add(c),remove:c=>state.delete(c)},focus(){}});}return elements.get(id);}
+function $(id){if(!elements.has(id)){const state=new Set();elements.set(id,{value:'',disabled:false,textContent:'',classList:{contains:c=>state.has(c),add:c=>state.add(c),remove:c=>state.delete(c),toggle:(c,v)=>v?state.add(c):state.delete(c)},focus(){},blur(){}});}return elements.get(id);}
 let notices=[],catalog=[{id:'a',name:'Sabun',unit:'pcs',selling_price:5000},{id:'b',name:'Beras',unit:'kg',selling_price:20000}];
 const ctx=vm.createContext({$,console,Map,Set,Number,JSON,LOCAL_PREVIEW:true,currentUser:{id:'owner'},products:catalog,saleCart:[],saleCartDraftOwner:null,
- scannerSession:1,scannerTarget:'saleProductSearch',barcodeScanHandled:false,lastBarcodeAttemptCode:'',
- isFractionalUnit:u=>u==='kg',isWeightUnit:u=>u==='kg',formatQuantity:String,
+ scannerSession:1,lastSaleCameraCode:'',saleScanRelease:{since:null,last:null,count:0},saleScanProductId:null,scannerWeightPending:null,scanQtyEditing:false,scanAudioContext:null,navigator:{},scannerTarget:'saleProductSearch',barcodeScanHandled:false,lastBarcodeAttemptCode:'',
+ isFractionalUnit:u=>u==='kg',isWeightUnit:u=>u==='kg',formatQuantity:String,formatWeight:String,money:String,getSaleItemPricing:item=>({total:item.quantity*item.product.selling_price,complete:true}),inventoryEnabled:p=>!!p.inventory,inventoryFifoAvailable:true,parseQuantityInput:(raw)=>{const q=Number(raw);if(!Number.isInteger(q)||q<0)throw Error('invalid');return q;},renderSaleCart(){},renderSaleProductResults(){},
  saleScanIsOpen:g=>g===ctx.scannerSession&&!$('scannerBackdrop').classList.contains('hidden'),
  setSaleScanLock:code=>{ctx.lock=code},setBarcodeScannerStatus:m=>notices.push(m),
  findProductByCodeAsync:async code=>catalog.find(x=>x.id===code.toLowerCase()),
@@ -45,6 +45,15 @@ assert.equal(ctx.canProcessSaleScan('456','123',false,true),false);
  ctx.addToSaleCart=()=>false;
  await ctx.handleBarcodeValue('a','saleProductSearch',false,'barcode',1);
  assert.match(notices.at(-1),/Gagal ditambahkan/);
+ assert.equal($('saleScanResult').classList.contains('hidden'),true);
+ ctx.addToSaleCart=id=>true;ctx.showSaleScanResult('a');assert.equal($('saleScanResultName').textContent,'Sabun');
+ assert.equal(ctx.scanQuantityInputValue(1250),'1250');assert.equal(ctx.scanQuantityInputValue(1.25),'1,25');
+ assert.equal(ctx.setScannerQuantity('4'),true);assert.equal(ctx.saleCart[0].quantity,4);
+ ctx.products[0].inventory={current_quantity:4};assert.equal(ctx.setScannerQuantity('5'),false);assert.equal(ctx.saleCart[0].quantity,4);delete ctx.products[0].inventory;
+ let r={since:null,last:null,count:0};for(let i=0;i<13;i++){const a=ctx.advanceSaleScanRelease(r,100*i);r=a.state;assert.equal(a.released,i===12);}
+ assert.equal(ctx.advanceSaleScanRelease(r,2000).released,false);
+ ctx.scannerWeightPending={id:'b',generation:1};ctx.finishScannerWeight(false);assert.match(notices.at(-1),/Batal timbang/);
+ ctx.saleCart.push({product_id:'b',product:catalog[1],quantity:1.25});ctx.scannerWeightPending={id:'b',generation:1};ctx.finishScannerWeight(true);assert.equal($('saleScanResultName').textContent,'Beras');assert.match(notices.at(-1),/Berat disimpan/);
  store.set('tmk.cart.v1.test.owner',JSON.stringify([{product_id:'a',quantity:3,unit:'pcs'},{product_id:'b',quantity:1.25,unit:'kg'},{product_id:'missing',quantity:2,unit:'pcs'}]));
  ctx.restoreSaleCartDraft();assert.equal(ctx.saleCart.length,2);assert.equal(ctx.saleCart[1].quantity,1.25);
  assert.equal(ctx.hydrateSaleCartDraft([{product_id:'a',quantity:1.5,unit:'pcs'}],catalog).items.length,0);
@@ -56,5 +65,5 @@ assert.equal(ctx.canProcessSaleScan('456','123',false,true),false);
  const all=Array.from({length:1501},(_,i)=>({id:i}));
  const rows=await ctx.fetchAllSalesReportRows(()=>({range:async(a,b)=>({data:all.slice(a,b+1)})}));
  assert.equal(rows.length,1501);assert.equal(rows[1500].id,1500);
- console.log('OK: barcode sama dikunci, pemindaian tidak menutup kamera, sesi lama ditolak, stok gagal, keranjang per owner, harga terbaru, transaksi lama (1501 baris sintetis).');
+ console.log('OK: barcode sama dikunci dan siap setelah 1,2 detik tanpa deteksi, jumlah langsung, feedback timbang, pemindaian tidak menutup kamera, sesi lama ditolak, stok gagal, keranjang per owner, harga terbaru, transaksi lama (1501 baris sintetis).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

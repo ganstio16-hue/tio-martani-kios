@@ -42,6 +42,7 @@
     #barcodeReader__dashboard{padding:8px!important}
     #barcodeReader__dashboard_section_csr button{border:1px solid var(--line)!important;border-radius:9px!important;padding:7px 10px!important;background:#fff!important;color:var(--text)!important}
     .scanner-status{font-size:12px;color:var(--muted);line-height:1.5;margin:11px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2)}.scanner-status.is-searching{color:#315b43;background:#eef7f0;border-color:#d7eadc}.scanner-status.is-warning{color:#855d12;background:#fff8e7;border-color:#f0dfb6}.scanner-status.is-success{color:#12613b;background:#eaf7ef;border-color:#cdebd8}.scanner-manual{margin-top:15px;padding-top:13px;border-top:1px solid var(--line)}.scanner-manual label{display:block;font-size:12px;font-weight:700;color:#526158;margin-bottom:7px}.scanner-manual .barcode-input-row{display:flex;gap:8px}.scanner-manual input{flex:1;min-width:0;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 12px;color:var(--text);outline:none}.scanner-manual input:focus{border-color:#7db99a;box-shadow:0 0 0 3px rgba(22,120,75,.09)}
+    #scannerStatus.is-error{color:#a11e24;background:#fff1f1;border-color:#e9a6a8;font-weight:700}#scannerStatus.is-success{font-weight:700;font-size:14px}#saleScanResult{padding:10px 12px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}#saleScanResultName{display:block;font-size:15px}#saleScanResultSummary{display:block;font-size:13px;margin:4px 0}#saleScanQuantity{width:85px;min-width:0;text-align:center;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--text)}#saleScanActions{align-items:center}#saleScanHint{font-size:11px;color:var(--muted);margin:6px 0}#scannerBackdrop.sale-scanner #barcodeReader video{max-height:38dvh}#scannerBackdrop.sale-scanner #barcodeReader{min-height:0;max-height:40dvh}#saleScanSound{font-size:12px;display:flex;align-items:center;gap:5px;margin-left:auto}#saleScanQtyForm{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#saleScanQtyForm.hidden{display:none}#saleScanActions.hidden{display:none}
     .photo-search-modal{width:min(100%,560px)}#modalBackdrop{z-index:70}.photo-search-description{margin:12px 0 10px}.photo-search-description textarea{width:100%;min-height:76px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--text);line-height:1.5;outline:none;font:inherit;font-size:13px}.photo-search-note{margin:10px 0 8px}.photo-search-note textarea{min-height:54px!important;max-height:90px}.photo-search-modal.description-mode .photo-search-description{margin:0 0 10px}.photo-search-modal.description-mode .photo-search-description textarea{min-height:112px!important}.photo-search-actions.photo-source-actions{margin-top:4px}.photo-search-actions.photo-main-actions{grid-template-columns:1fr 1fr}.photo-search-modal.description-mode .photo-main-actions{grid-template-columns:1fr}.photo-search-modal.description-mode .photo-search-intro{margin-bottom:12px}.photo-search-optional{font-weight:500;color:var(--muted);font-size:11px}.photo-search-description textarea:focus{border-color:#7db99a;box-shadow:0 0 0 3px rgba(22,120,75,.09)}.description-search-modal textarea{width:100%;min-height:105px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px 13px;color:var(--text);line-height:1.5;outline:none}.description-search-modal textarea:focus{border-color:#7db99a;box-shadow:0 0 0 3px rgba(22,120,75,.09)}.description-search-modal .field{margin-bottom:10px}
     .photo-search-intro{font-size:12px;color:var(--muted);line-height:1.55;margin:0 0 13px}
     .photo-camera-wrap{padding:10px;border:1px solid var(--line);border-radius:14px;background:#101713;margin:10px 0}
@@ -1747,7 +1748,7 @@
   </div>
 
   <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modal-head"><h3 id="modalTitle">Riwayat Harga</h3><button id="closeModal" class="icon-btn" type="button" aria-label="Tutup">✕</button></div><div id="modalContent"></div></div></div>
-  <div id="scannerBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="modal scanner-modal"><div class="modal-head"><h3 id="scannerTitle">Pindai Barcode</h3><button id="closeScanner" class="icon-btn" type="button" aria-label="Tutup pemindai">✕</button></div><div id="barcodeReader"></div><p id="scannerStatus" class="scanner-status" aria-live="polite">Arahkan barcode ke kamera.</p><div id="saleScanActions" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button id="scanSameAgain" type="button" class="btn btn-secondary btn-small" disabled>Pindai kode sama lagi</button><button id="finishSaleScan" type="button" class="btn btn-primary btn-small">Selesai</button></div><div class="scanner-manual"><label for="manualBarcodeCode">Atau ketik kode</label><div class="barcode-input-row"><input id="manualBarcodeCode" type="text" maxlength="80" inputmode="text" autocomplete="off" placeholder="Masukkan kode barcode"><button class="btn btn-primary btn-small" id="manualBarcodeSearch" type="button">Cari</button></div></div></div></div>
+  <div id="scannerBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="modal scanner-modal"><div class="modal-head"><h3 id="scannerTitle">Pindai Barcode</h3><button id="closeScanner" class="icon-btn" type="button" aria-label="Tutup pemindai">✕</button></div><div id="barcodeReader"></div><p id="scannerStatus" class="scanner-status" aria-live="polite">Arahkan barcode ke kamera.</p><div id="saleScanActions" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button id="finishSaleScan" type="button" class="btn btn-primary btn-small">Selesai</button><label id="saleScanSound"><input id="scanSoundEnabled" type="checkbox" checked> Bunyi</label></div><div id="saleScanResult" class="hidden"><strong id="saleScanResultName"></strong><span id="saleScanResultSummary"></span><form id="saleScanQtyForm" class="hidden"><button id="scanQtyMinus" type="button" class="btn btn-secondary btn-small" aria-label="Kurangi jumlah">−</button><input id="saleScanQuantity" type="text" inputmode="numeric" aria-label="Total jumlah barang" autocomplete="off"><button id="scanQtyPlus" type="button" class="btn btn-secondary btn-small" aria-label="Tambah jumlah">+</button><button id="scanQtyApply" type="submit" class="btn btn-primary btn-small">Terapkan</button></form><button id="scanEditWeight" class="btn btn-secondary btn-small hidden" type="button">Ubah berat</button></div><p id="saleScanHint" class="hidden">Jauhkan barcode dari kamera sebentar untuk scan barang yang sama lagi.</p><div class="scanner-manual"><label for="manualBarcodeCode">Atau ketik kode</label><div class="barcode-input-row"><input id="manualBarcodeCode" type="text" maxlength="80" inputmode="text" autocomplete="off" placeholder="Masukkan kode barcode"><button class="btn btn-primary btn-small" id="manualBarcodeSearch" type="button">Cari</button></div></div></div></div>
   <input id="photoSearchGallery" type="file" accept="image/*" style="display:none" aria-label="Pilih foto barang dari galeri">
   <div id="photoSearchBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="photoSearchTitle"><div class="modal photo-search-modal"><div class="modal-head"><h3 id="photoSearchTitle">Cari dengan Foto</h3><button id="closePhotoSearch" class="icon-btn" type="button" aria-label="Tutup pencarian">✕</button></div><p id="photoSearchIntro" class="photo-search-intro">Pilih foto barang untuk mencocokkannya dengan produk toko.</p>
     <div id="photoSourceActions" class="photo-search-actions photo-source-actions"><button class="btn btn-primary" id="takePhotoSearch" type="button"><span class="quick-action-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Buka Kamera</span></span></button><button class="btn btn-secondary" id="choosePhotoSearch" type="button"><span class="quick-action-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 15l3-3 2.2 2.2 3.3-4.2L19 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/></svg><span>Pilih Foto</span></span></button></div>
@@ -1768,6 +1769,7 @@
     let productLoadStatus = 'loading';
     let client = null, currentUser = null, products = [], editingId = null, toastTimer = null, previewObjectUrl = null, pendingImportRows = [], barcodeScanner = null, scannerTarget = 'quickSearch', scannerTargetInputId = null, scannerTargetTypeId = null, barcodeScanHandled = false, barcodeScanStarting = false, lastBarcodeAttemptCode = '', lastBarcodeAttemptAt = 0, barcodeScanStartedAt = 0, barcodeLastFeedbackAt = 0, photoSearchBusy = false, photoSearchAnalysis = null, photoSearchObjectUrl = null, selectedPhotoFile = null, photoCameraStream = null, photoSearchMode = 'photo', descriptionSearchBusy = false, showOnlyNotedProducts = false, productCodesTableAvailable = false, productCodeRowCounter = 0;
     let scannerSession=0,lastSaleCameraCode='',saleCartDraftOwner=null;
+    let saleScanRelease={since:null,last:null,count:0},saleScanProductId=null,scannerWeightPending=null,scanQtyEditing=false,scanAudioContext=null;
     let salesHistoryVisibleCount=100;
     let photoSearchTarget='catalog';
     let activeHistoryRows = [], activeHistoryProduct = null, historyFilterType = 'all', historySortOrder = 'newest';
@@ -3936,7 +3938,7 @@ Lanjutkan?`
       return {complete:remaining<=0.00001&&product.inventory?.fifo_consistent!==false,total:Math.round(total*100)/100,allocations,remaining,priceLabel:priceLabel||'Harga batch belum tersedia'};
     }
     function getSaleCartTotal(){return roundSaleMoney(saleCart.reduce((sum,item)=>sum+getSaleItemPricing(item).total,0));}
-    function openWeightEntry(productId,fromCart=false){
+    function openWeightEntry(productId,fromCart=false,onScannerResult=null){
       const product=products.find(row=>row.id===productId);
       if(!product||!isWeightUnit(product.unit))return;
       const existing=saleCart.find(row=>row.product_id===productId);
@@ -4011,7 +4013,7 @@ Lanjutkan?`
         setWeightMode(nextMode,value);input.focus();input.select();
       });
       [1,2,3,5].forEach(kg=>$('saleWeightQuick'+kg).addEventListener('click',()=>setWeightMode('kg',String(kg))));
-      $('cancelSaleWeight').addEventListener('click',closeWeight);
+      $('cancelSaleWeight').addEventListener('click',()=>{closeWeight();if(onScannerResult)onScannerResult(false);});
       $('saleWeightForm').addEventListener('submit',event=>{
         event.preventDefault();
         try{
@@ -4019,17 +4021,17 @@ Lanjutkan?`
           if(quantity===0)saleCart=saleCart.filter(row=>row.product_id!==productId);
           else if(item){item.quantity=quantity;item.product=current;item.unit_price=Number(current.selling_price||0);}
           else saleCart.push({product_id:productId,product:current,quantity,unit_price:Number(current.selling_price||0)});
-          renderSaleCart();renderSaleProductResults();closeWeight();
+          renderSaleCart();renderSaleProductResults();closeWeight();if(onScannerResult)onScannerResult(true);
         }catch(error){status.textContent=error.message;}
       });
       $('modalBackdrop').classList.remove('hidden');
       setWeightMode(initialMode,initialValue);input.focus();input.select();
     }
-    function addToSaleCart(productId){
+    function addToSaleCart(productId,onScannerResult=null){
       const product=products.find(row=>row.id===productId);if(!product){notify('Produk tidak ditemukan.','error');return false;}
       if(inventoryEnabled(product)&&!inventoryFifoAvailable){notify('Database belum memakai FIFO. Pasang migrasi V2.0.0 terlebih dahulu.','error');return false;}
       if(inventoryEnabled(product)&&product.inventory?.fifo_consistent===false){notify('Jumlah stok dan rincian batch belum cocok. Periksa riwayat stok sebelum menjual.','error');return false;}
-      if(isWeightUnit(product.unit)){openWeightEntry(productId);return true;}
+      if(isWeightUnit(product.unit)){openWeightEntry(productId,false,onScannerResult);return true;}
       const existing=saleCart.find(row=>row.product_id===productId);
       const step=quantityStepForUnit(product.unit);
       const nextQuantity=Number((Number(existing?.quantity||0)+step).toFixed(4));
@@ -5691,7 +5693,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       const status=$('scannerStatus');
       if(!status)return;
       status.textContent=message;
-      status.classList.remove('is-searching','is-warning','is-success');
+      status.classList.remove('is-searching','is-warning','is-success','is-error');
       if(type!=='normal')status.classList.add(`is-${type}`);
     }
 
@@ -5749,15 +5751,98 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     function saleScanIsOpen(session){
       return session===scannerSession&&!$('scannerBackdrop').classList.contains('hidden');
     }
+    // A single failed decode is common even when the same barcode is still visible.
+    // Require sustained, consecutive misses before allowing that same code again.
+    function advanceSaleScanRelease(state,now){
+      const reset=state.last===null||now-state.last>500;
+      const next=reset?{since:now,last:now,count:1}:{since:state.since,last:now,count:state.count+1};
+      return {state:next,released:next.count>=8&&now-next.since>=1200};
+    }
     function setSaleScanLock(code){
       lastSaleCameraCode=code;
-      $('scanSameAgain').disabled=!code;
+      saleScanRelease={since:null,last:null,count:0};
+      $('saleScanHint').textContent=code?'Untuk scan barang sama, jauhkan barcode hingga siap lagi.':'Siap memindai. Arahkan barcode ke kamera.';
+    }
+    function initScanAudio(){
+      try{
+        const Audio=window.AudioContext||window.webkitAudioContext;
+        if(!Audio)return;
+        if(!scanAudioContext||scanAudioContext.state==='closed')scanAudioContext=new Audio();
+        if(scanAudioContext.state==='suspended')scanAudioContext.resume().catch(()=>{});
+      }catch(_){}
+    }
+    function playScanFeedback(ok){
+      if(!$('scanSoundEnabled').checked)return;
+      try{if(typeof navigator.vibrate==='function')navigator.vibrate(ok?65:[90,70,90]);}catch(_){}
+      try{
+        const audio=scanAudioContext;if(!audio||audio.state!=='running')return;
+        const now=audio.currentTime;
+        (ok?[900]:[350,250]).forEach((hz,i)=>{
+          const osc=audio.createOscillator(),gain=audio.createGain(),start=now+i*.16;
+          osc.type='sine';osc.frequency.value=hz;gain.gain.setValueAtTime(.12,start);gain.gain.exponentialRampToValueAtTime(.001,start+.13);
+          osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+.14);
+        });
+      }catch(_){}
+    }
+    function clearSaleScanResult(){
+      saleScanProductId=null;scanQtyEditing=false;$('saleScanResult').classList.add('hidden');
+    }
+    function scanQuantityInputValue(quantity){return String(Number(quantity)).replace('.',',');}
+    function showSaleScanResult(productId,message,feedback=true){
+      const item=saleCart.find(row=>row.product_id===productId);
+      if(!item){clearSaleScanResult();setBarcodeScannerStatus(message||'Barang dihapus dari keranjang.','normal');return;}
+      const product=item.product,weighted=isWeightUnit(product.unit),pricing=getSaleItemPricing(item);
+      saleScanProductId=productId;
+      $('saleScanResult').classList.remove('hidden');
+      $('saleScanResultName').textContent=product.name;
+      $('saleScanResultSummary').textContent='Di keranjang: '+(weighted?formatWeight(item.quantity,product.unit):formatQuantity(item.quantity)+' '+(product.unit||'pcs'))+' · '+money(pricing.total);
+      $('saleScanQtyForm').classList.toggle('hidden',weighted);
+      $('scanEditWeight').classList.toggle('hidden',!weighted);
+      $('saleScanQuantity').value=scanQuantityInputValue(item.quantity);
+      $('saleScanQuantity').inputMode=isFractionalUnit(product.unit)?'decimal':'numeric';
+      setBarcodeScannerStatus(message||'Berhasil masuk keranjang.','success');
+      if(feedback)playScanFeedback(true);
+    }
+    function failSaleScan(message,clear=true){
+      if(clear)clearSaleScanResult();
+      setBarcodeScannerStatus(message,'error');playScanFeedback(false);
+    }
+    function finishScannerWeight(saved){
+      const pending=scannerWeightPending;scannerWeightPending=null;
+      if(!pending||!saleScanIsOpen(pending.generation))return;
+      setSaleScanLock(lastSaleCameraCode);
+      if(saved){const item=saleCart.find(row=>row.product_id===pending.id);showSaleScanResult(pending.id,item?'Berat disimpan.':'Barang dihapus dari keranjang.');}
+      else {
+        const item=saleCart.find(row=>row.product_id===pending.id);
+        if(item)showSaleScanResult(pending.id,'',false);
+        setBarcodeScannerStatus('Batal timbang. Keranjang tidak berubah.','normal');
+      }
+    }
+    function setScannerQuantity(raw){
+      const id=saleScanProductId,product=products.find(row=>row.id===id);
+      const item=saleCart.find(row=>row.product_id===id);
+      if(!product||!item||isWeightUnit(product.unit))return false;
+      try{
+        if(String(raw).trim()==='')throw Error('Isi jumlah barang.');
+        const q=parseQuantityInput(raw,product.unit,{allowZero:true});
+        if(q>0&&inventoryEnabled(product)&&(!inventoryFifoAvailable||product.inventory?.fifo_consistent===false))throw Error('Stok belum dapat diperiksa.');
+        if(q>0&&inventoryEnabled(product)&&q>Number(product.inventory?.current_quantity||0))throw Error('Stok hanya '+formatQuantity(product.inventory.current_quantity)+' '+product.unit+'.');
+        const next={...item,product,quantity:q,unit_price:Number(product.selling_price||0)};
+        if(q>0&&!getSaleItemPricing(next).complete)throw Error('Stok tidak mencukupi.');
+        if(q===0)saleCart=saleCart.filter(row=>row.product_id!==id);
+        else Object.assign(item,next);
+        renderSaleCart();renderSaleProductResults();
+        showSaleScanResult(id,q===0?'Barang dihapus dari keranjang.':'Jumlah diperbarui.',false);
+        return true;
+      }catch(error){
+        failSaleScan(error.message,false);$('saleScanQuantity').value=scanQuantityInputValue(item.quantity);return false;
+      }finally{scanQtyEditing=false;}
     }
     async function stopBarcodeScanner(closeModal=true){
       const generation=++scannerSession;
       const scanner=barcodeScanner;
       barcodeScanner=null;
-      barcodeScanHandled=false;
+      barcodeScanHandled=false;scannerWeightPending=null;scanQtyEditing=false;
       if(closeModal)$('scannerBackdrop').classList.add('hidden');
       if(scanner){
         try{if(scanner.isScanning)await scanner.stop();}catch(error){console.warn('Pemindai kamera berhenti:',error);}
@@ -5778,13 +5863,15 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       }
       const match=await findProductByCodeAsync(normalized,codeType);
       if(!saleScanIsOpen(generation))return;
-      if(!match){setBarcodeScannerStatus(`Kode terdeteksi: ${normalized}. Produk belum terdaftar. Coba kode lain atau ketik kodenya.`,'warning');if(keepModalOnMiss)$('manualBarcodeCode').focus();return;}
+      if(!match){const message=`Kode ${normalized} belum terdaftar. Barang tidak masuk keranjang.`;if(target==='saleProductSearch')failSaleScan(message);else setBarcodeScannerStatus(message,'warning');if(keepModalOnMiss)$('manualBarcodeCode').focus();return;}
       if(target==='saleProductSearch'){
-        const result=addToSaleCart(match.id);
-        if(!result){setBarcodeScannerStatus(match.name+' · Gagal ditambahkan. Periksa stok.','warning');return;}
-        const item=saleCart.find(row=>row.product_id===match.id);
-        setBarcodeScannerStatus(isWeightUnit(match.unit)?match.name+' · Masukkan berat total. Setelah menyimpan, lanjutkan scan.':match.name+' · Masuk keranjang ('+formatQuantity(item?.quantity||0)+' '+(match.unit||'pcs')+'). Scan barang berikutnya.','success');
-        $('manualBarcodeCode').value='';
+        const weighted=isWeightUnit(match.unit);
+        if(weighted)scannerWeightPending={id:match.id,generation};
+        const result=addToSaleCart(match.id,weighted?finishScannerWeight:null);
+        if(!result){scannerWeightPending=null;failSaleScan(match.name+' · Gagal ditambahkan. Periksa stok.');return;}
+        if(weighted){clearSaleScanResult();setBarcodeScannerStatus(match.name+' · Masukkan berat total. Berat baru belum disimpan.','searching');}
+        else showSaleScanResult(match.id,'Berhasil masuk keranjang.');
+        $('manualBarcodeCode').value='';$('manualBarcodeCode').blur();
         const input=$('saleProductSearch');if(input)input.value='';
         return;
       }
@@ -5796,7 +5883,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       showProductDetail(match.id);
     }
     async function searchManualBarcode(){
-      if(barcodeScanHandled||$('scannerBackdrop').classList.contains('hidden')||scannerTarget==='saleProductSearch'&&!$('modalBackdrop').classList.contains('hidden'))return;
+      if(barcodeScanHandled||scanQtyEditing||$('scannerBackdrop').classList.contains('hidden')||scannerTarget==='saleProductSearch'&&!$('modalBackdrop').classList.contains('hidden'))return;
       const code=$('manualBarcodeCode').value;
       if(!String(code||'').trim()){setBarcodeScannerStatus('Masukkan kode terlebih dahulu.','warning');$('manualBarcodeCode').focus();return;}
       const generation=scannerSession;
@@ -5804,7 +5891,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       if(scannerTarget==='saleProductSearch')setSaleScanLock(code);
       const button=$('manualBarcodeSearch');const previous=button.textContent;button.disabled=true;button.textContent='Mencari…';
       try{await handleBarcodeValue(code,scannerTarget,true,'any',generation);}
-      catch(error){if(saleScanIsOpen(generation)){console.error('Pencarian kode manual gagal:',error);setBarcodeScannerStatus('Pencarian gagal. Coba lagi.','warning');}}
+      catch(error){if(saleScanIsOpen(generation)){console.error('Pencarian kode manual gagal:',error);if(scannerTarget==='saleProductSearch')failSaleScan('Pencarian gagal. Barang tidak ditambahkan.');else setBarcodeScannerStatus('Pencarian gagal. Coba lagi.','warning');}}
       finally{if(generation===scannerSession)barcodeScanHandled=false;button.disabled=false;button.textContent=previous;}
     }
     function responsiveBarcodeBox(viewfinderWidth,viewfinderHeight){
@@ -5854,8 +5941,18 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       }
     }
     function handleBarcodeScanFailure(){
-      if(barcodeScanHandled||$('scannerBackdrop').classList.contains('hidden')||scannerTarget==='saleProductSearch'&&lastSaleCameraCode)return;
+      if($('scannerBackdrop').classList.contains('hidden'))return;
       const now=Date.now();
+      if(scannerTarget==='saleProductSearch'){
+        if(barcodeScanHandled||scanQtyEditing||!$('modalBackdrop').classList.contains('hidden')){saleScanRelease={since:null,last:null,count:0};return;}
+        if(lastSaleCameraCode){
+          const release=advanceSaleScanRelease(saleScanRelease,now);saleScanRelease=release.state;
+          if(release.released)setSaleScanLock('');
+        }
+        // Preserve the last actual transaction outcome until another scan.
+        return;
+      }
+      if(barcodeScanHandled)return;
       if(now-barcodeScanStartedAt<2200||now-barcodeLastFeedbackAt<1800)return;
       barcodeLastFeedbackAt=now;
       setBarcodeScannerStatus('Belum terbaca. Pastikan seluruh garis barcode masuk ke bingkai, dekatkan perlahan, dan tunggu kamera fokus.','warning');
@@ -5883,6 +5980,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     async function startBarcodeScanner(target='quickSearch',inputId=null,typeId=null){
       if(barcodeScanStarting)return;
       barcodeScanStarting=true;
+      if(target==='saleProductSearch')initScanAudio();
       scannerTarget=target;scannerTargetInputId=inputId;scannerTargetTypeId=typeId;
       barcodeScanHandled=false;
       lastBarcodeAttemptCode='';
@@ -5902,8 +6000,12 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       try{
         if(barcodeScanner)await stopBarcodeScanner();
         const generation=++scannerSession;
-        setSaleScanLock('');barcodeScanHandled=false;
-        $('saleScanActions').classList.toggle('hidden',target!=='saleProductSearch');
+        setSaleScanLock('');barcodeScanHandled=false;clearSaleScanResult();scannerWeightPending=null;
+        const saleMode=target==='saleProductSearch';
+        $('scannerBackdrop').classList.toggle('sale-scanner',saleMode);
+        $('saleScanActions').classList.toggle('hidden',!saleMode);
+        $('saleScanHint').classList.toggle('hidden',!saleMode);
+        try{$('scanSoundEnabled').checked=localStorage.getItem('tmk.scan.sound')!=='off';}catch(_){}
         $('scannerTitle').textContent=target==='saleProductSearch'?'Pindai barang kasir':'Pindai Barcode';
         $('scannerBackdrop').classList.remove('hidden');
         $('manualBarcodeCode').value='';
@@ -5925,7 +6027,9 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
           disableFlip:false
         };
         const onBarcodeDetected=async(decodedText,decodedResult)=>{
-          if(!saleScanIsOpen(generation)||barcodeScanHandled)return;
+          if(!saleScanIsOpen(generation))return;
+          if(target==='saleProductSearch')saleScanRelease={since:null,last:null,count:0};
+          if(barcodeScanHandled||target==='saleProductSearch'&&(scanQtyEditing||document.activeElement===$('manualBarcodeCode')))return;
           const formatName=String(decodedResult?.result?.format?.formatName||'');
           const codeType=/QR/i.test(formatName)?'qr':'barcode';
           const code=normalizeProductCode(decodedText,codeType);
@@ -5935,9 +6039,9 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
             setSaleScanLock(code);
           }else if(!code||(attemptKey===lastBarcodeAttemptCode&&now-lastBarcodeAttemptAt<2500))return;
           lastBarcodeAttemptCode=attemptKey;lastBarcodeAttemptAt=now;barcodeScanHandled=true;
-          setBarcodeScannerStatus('Kode terdeteksi. Mencari produk…','success');
+          setBarcodeScannerStatus('Kode terdeteksi. Mencari produk…','searching');
           try{await handleBarcodeValue(code,target,false,codeType,generation);}
-          catch(error){if(saleScanIsOpen(generation)){console.error('Pemrosesan kode gagal:',error);setBarcodeScannerStatus('Kode belum berhasil diproses. Coba lagi atau ketik kode.','warning');}}
+          catch(error){if(saleScanIsOpen(generation)){console.error('Pemrosesan kode gagal:',error);if(target==='saleProductSearch')failSaleScan('Kode belum berhasil diproses. Barang tidak ditambahkan.');else setBarcodeScannerStatus('Kode belum berhasil diproses. Coba lagi atau ketik kode.','warning');}}
           finally{if(generation===scannerSession)barcodeScanHandled=false;}
         };
 
@@ -5960,7 +6064,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
           selectedCamera.id,
           scannerConfig,
           onBarcodeDetected,
-          handleBarcodeScanFailure
+          ()=>{if(saleScanIsOpen(generation))handleBarcodeScanFailure();}
         );
         if(!saleScanIsOpen(generation)){try{if(scanner.isScanning)await scanner.stop();await scanner.clear();}catch(error){console.warn(error);}return;}
         const actualResolution=await optimizeBarcodeCameraQuality(scanner);
@@ -6018,11 +6122,29 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     $('costPrice').addEventListener('input',renderProductPriceGuidance);
     $('sellingPrice').addEventListener('input',renderProductPriceGuidance);
     $('closeScanner').addEventListener('click',()=>stopBarcodeScanner());
-    $('finishSaleScan').addEventListener('click',()=>stopBarcodeScanner());
-    $('scanSameAgain').addEventListener('click',()=>{
-      if(barcodeScanHandled||scannerTarget!=='saleProductSearch'||!$('modalBackdrop').classList.contains('hidden'))return;
-      setSaleScanLock('');
-      setBarcodeScannerStatus('Arahkan kamera ke barang yang ingin dipindai ulang.','searching');
+    $('finishSaleScan').addEventListener('click',()=>{if(scanQtyEditing){const item=saleCart.find(row=>row.product_id===saleScanProductId);if(item&&$('saleScanQuantity').value!==scanQuantityInputValue(item.quantity)){if(!setScannerQuantity($('saleScanQuantity').value))return;}}stopBarcodeScanner();});
+    $('scanSoundEnabled').addEventListener('change',()=>{try{localStorage.setItem('tmk.scan.sound',$('scanSoundEnabled').checked?'on':'off');}catch(_){}if($('scanSoundEnabled').checked)initScanAudio();});
+    $('saleScanQuantity').addEventListener('focus',()=>{scanQtyEditing=true;});
+    $('saleScanQuantity').addEventListener('input',()=>{scanQtyEditing=true;$('saleScanHint').textContent='Terapkan jumlah atau tekan Enter sebelum memindai lagi.';});
+    $('saleScanQuantity').addEventListener('blur',()=>{const item=saleCart.find(row=>row.product_id===saleScanProductId);if(item&&$('saleScanQuantity').value===scanQuantityInputValue(item.quantity))scanQtyEditing=false;});
+    $('saleScanQtyForm').addEventListener('submit',event=>{
+      event.preventDefault();if(barcodeScanHandled)return;
+      setScannerQuantity($('saleScanQuantity').value);$('saleScanQuantity').blur();setSaleScanLock(lastSaleCameraCode);
+    });
+    function stepScannerQty(delta){
+      if(barcodeScanHandled)return;
+      const item=saleCart.find(row=>row.product_id===saleScanProductId);
+      if(!item)return;
+      if(scanQtyEditing&&$('saleScanQuantity').value!==scanQuantityInputValue(item.quantity)){if(!setScannerQuantity($('saleScanQuantity').value))return;}
+      const current=saleCart.find(row=>row.product_id===saleScanProductId);if(!current)return;
+      setScannerQuantity(String(Math.max(0,Number((current.quantity+delta*quantityStepForUnit(current.product.unit)).toFixed(4)))));setSaleScanLock(lastSaleCameraCode);
+    }
+    $('scanQtyMinus').addEventListener('click',()=>stepScannerQty(-1));
+    $('scanQtyPlus').addEventListener('click',()=>stepScannerQty(1));
+    $('scanEditWeight').addEventListener('click',()=>{
+      if(barcodeScanHandled||!saleScanProductId)return;
+      scannerWeightPending={id:saleScanProductId,generation:scannerSession};openWeightEntry(saleScanProductId,false,finishScannerWeight);
+      setBarcodeScannerStatus('Ubah berat total. Simpan untuk memperbarui keranjang.','searching');
     });
     $('manualBarcodeSearch').addEventListener('click',searchManualBarcode);
     $('manualBarcodeCode').addEventListener('keydown',event=>{
@@ -6314,8 +6436,8 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       else if(history){showHistory(history.dataset.history);}
       else if(detail){showProductDetail(detail.dataset.detail);}
     });
-    $('closeModal').addEventListener('click',()=>{if(paymentModalBusy())return;clearActiveFilterDialog();resetSaleCartModalState();$('modalBackdrop').classList.add('hidden');});
-    $('modalBackdrop').addEventListener('click',event=>{if(event.target===$('modalBackdrop')){if(paymentModalBusy())return;clearActiveFilterDialog();resetSaleCartModalState();$('modalBackdrop').classList.add('hidden');}});
+    $('closeModal').addEventListener('click',()=>{if(paymentModalBusy())return;clearActiveFilterDialog();resetSaleCartModalState();$('modalBackdrop').classList.add('hidden');if(scannerWeightPending)finishScannerWeight(false);});
+    $('modalBackdrop').addEventListener('click',event=>{if(event.target===$('modalBackdrop')){if(paymentModalBusy())return;clearActiveFilterDialog();resetSaleCartModalState();$('modalBackdrop').classList.add('hidden');if(scannerWeightPending)finishScannerWeight(false);}});
     $('modalContent').addEventListener('change',event=>{
       const modalQuantity=event.target?.dataset?.saleModalQuantity;
       if(modalQuantity){
