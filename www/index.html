@@ -1747,7 +1747,7 @@
   </div>
 
   <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modal-head"><h3 id="modalTitle">Riwayat Harga</h3><button id="closeModal" class="icon-btn" type="button" aria-label="Tutup">✕</button></div><div id="modalContent"></div></div></div>
-  <div id="scannerBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="modal scanner-modal"><div class="modal-head"><h3 id="scannerTitle">Pindai Barcode</h3><button id="closeScanner" class="icon-btn" type="button" aria-label="Tutup pemindai">✕</button></div><div id="barcodeReader"></div><p id="scannerStatus" class="scanner-status" aria-live="polite">Arahkan barcode ke kamera.</p><div class="scanner-manual"><label for="manualBarcodeCode">Atau ketik kode</label><div class="barcode-input-row"><input id="manualBarcodeCode" type="text" maxlength="80" inputmode="text" autocomplete="off" placeholder="Masukkan kode barcode"><button class="btn btn-primary btn-small" id="manualBarcodeSearch" type="button">Cari</button></div></div></div></div>
+  <div id="scannerBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="modal scanner-modal"><div class="modal-head"><h3 id="scannerTitle">Pindai Barcode</h3><button id="closeScanner" class="icon-btn" type="button" aria-label="Tutup pemindai">✕</button></div><div id="barcodeReader"></div><p id="scannerStatus" class="scanner-status" aria-live="polite">Arahkan barcode ke kamera.</p><div id="saleScanActions" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button id="scanSameAgain" type="button" class="btn btn-secondary btn-small" disabled>Pindai kode sama lagi</button><button id="finishSaleScan" type="button" class="btn btn-primary btn-small">Selesai</button></div><div class="scanner-manual"><label for="manualBarcodeCode">Atau ketik kode</label><div class="barcode-input-row"><input id="manualBarcodeCode" type="text" maxlength="80" inputmode="text" autocomplete="off" placeholder="Masukkan kode barcode"><button class="btn btn-primary btn-small" id="manualBarcodeSearch" type="button">Cari</button></div></div></div></div>
   <input id="photoSearchGallery" type="file" accept="image/*" style="display:none" aria-label="Pilih foto barang dari galeri">
   <div id="photoSearchBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="photoSearchTitle"><div class="modal photo-search-modal"><div class="modal-head"><h3 id="photoSearchTitle">Cari dengan Foto</h3><button id="closePhotoSearch" class="icon-btn" type="button" aria-label="Tutup pencarian">✕</button></div><p id="photoSearchIntro" class="photo-search-intro">Pilih foto barang untuk mencocokkannya dengan produk toko.</p>
     <div id="photoSourceActions" class="photo-search-actions photo-source-actions"><button class="btn btn-primary" id="takePhotoSearch" type="button"><span class="quick-action-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Buka Kamera</span></span></button><button class="btn btn-secondary" id="choosePhotoSearch" type="button"><span class="quick-action-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 15l3-3 2.2 2.2 3.3-4.2L19 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/></svg><span>Pilih Foto</span></span></button></div>
@@ -1767,6 +1767,8 @@
 
     let productLoadStatus = 'loading';
     let client = null, currentUser = null, products = [], editingId = null, toastTimer = null, previewObjectUrl = null, pendingImportRows = [], barcodeScanner = null, scannerTarget = 'quickSearch', scannerTargetInputId = null, scannerTargetTypeId = null, barcodeScanHandled = false, barcodeScanStarting = false, lastBarcodeAttemptCode = '', lastBarcodeAttemptAt = 0, barcodeScanStartedAt = 0, barcodeLastFeedbackAt = 0, photoSearchBusy = false, photoSearchAnalysis = null, photoSearchObjectUrl = null, selectedPhotoFile = null, photoCameraStream = null, photoSearchMode = 'photo', descriptionSearchBusy = false, showOnlyNotedProducts = false, productCodesTableAvailable = false, productCodeRowCounter = 0;
+    let scannerSession=0,lastSaleCameraCode='',saleCartDraftOwner=null;
+    let salesHistoryVisibleCount=100;
     let photoSearchTarget='catalog';
     let activeHistoryRows = [], activeHistoryProduct = null, historyFilterType = 'all', historySortOrder = 'newest';
     const IS_CAPACITOR = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform==='function' && window.Capacitor.isNativePlatform()) || location.protocol==='capacitor:' || location.protocol==='ionic:';
@@ -2110,7 +2112,8 @@
       else if(button.dataset.oldLabel){button.textContent=button.dataset.oldLabel;delete button.dataset.oldLabel;}
     }
     function showLogin(message=''){
-      saleCart=[];salesRecords=[];financeLastData=null;editingId=null;pendingImportRows=[];
+      saleCart=[];saleCartDraftOwner=null;salesRecords=[];financeLastData=null;editingId=null;pendingImportRows=[];
+      if(barcodeScanner||barcodeScanStarting||!$('scannerBackdrop').classList.contains('hidden'))stopBarcodeScanner();
       $('modalBackdrop').classList.add('hidden');$('modalContent').replaceChildren();
       $('printReceipt').replaceChildren();
       ['salesHistoryList','salesDebtList','salesDebtSummary','financeSummary','financeExpenseList','financeProfitProducts','financeTrendChart','financeExpenseChart'].forEach(id=>$(id)?.replaceChildren());
@@ -2180,20 +2183,19 @@
       </article>`;
     }
     async function loadProducts(){
+      const owner=currentUser?.id;
       let loadStage='mengambil daftar produk';
       try{
-        const {data,error} = await client.from('products').select('*').order('updated_at',{ascending:false});
-        if(error)throw new Error(`Daftar produk: ${error.message}`);
-        let loaded = data || [];
+        let loaded=await fetchAllSalesReportRows(()=>client.from('products').select('*').order('updated_at',{ascending:false}).order('id'));
+        if(!owner||currentUser?.id!==owner)return;
         productCodesTableAvailable=false;
         let codeRows=[];
         const productIds=loaded.map(product=>product.id);
         loadStage='membaca kode QR/barcode';
         if(productIds.length){
           try{
-            const {data:codes,error:codesError}=await client.from('product_codes').select('id,owner_id,product_id,code_type,code_value,created_at').in('product_id',productIds);
-            if(codesError)throw codesError;
-            codeRows=codes||[];productCodesTableAvailable=true;
+            codeRows=await fetchSalesReportRowsByIds('product_codes','product_id',productIds);
+            productCodesTableAvailable=true;
           }catch(codeError){
             console.info('Tabel kode produk V1.5.0 belum tersedia atau tidak dapat dijangkau; katalog tetap dimuat.',codeError?.message||codeError);
           }
@@ -2212,11 +2214,14 @@
         // Simpan katalog dasar setelah query produk berhasil, sebelum permintaan foto.
         // Cache hanya untuk localhost dan tidak pernah menulis ke database.
         if(LOCAL_PREVIEW)writeProductCache(loaded);
+        if(currentUser?.id!==owner)return;
         loaded=applyLocalPreviewProductChanges(loaded);
         products=loaded;
 
         loadStage='memuat data persediaan';
         await loadInventoryForProducts();
+        if(currentUser?.id!==owner)return;
+        restoreSaleCartDraft();
 
         // Foto bersifat tambahan. Kegagalan membuat signed URL tidak boleh menggagalkan katalog.
         loadStage='menyiapkan foto produk';
@@ -2234,6 +2239,7 @@
           }
         }));
 
+        if(currentUser?.id!==owner)return;
         productLoadStatus='ready';
         setConnectionNotice('');
         updateCodeStorageHint();
@@ -2963,23 +2969,14 @@
         return;
       }
       if(!products.length){inventorySchemaAvailable=true;inventoryFifoAvailable=true;return;}
-      const ids=products.map(product=>product.id);
+      const owner=currentUser?.id;
       try{
-        const inventoryPromise=client.from('product_inventory').select('*').in('product_id',ids);
-        const batchesPromise=(async()=>{
-          const rows=[];
-          for(let offset=0;;offset+=1000){
-            const {data:page,error}=await client.from('inventory_batches').select('*').in('product_id',ids).gt('remaining_quantity',0).order('created_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+999);
-            if(error)throw error;
-            rows.push(...(page||[]));
-            if((page||[]).length<1000)break;
-          }
-          return rows;
-        })();
+        const inventoryPromise=fetchAllSalesReportRows(()=>client.from('product_inventory').select('*').eq('owner_id',owner).order('product_id'));
+        const batchesPromise=fetchAllSalesReportRows(()=>client.from('inventory_batches').select('*').eq('owner_id',owner).gt('remaining_quantity',0).order('created_at',{ascending:true}).order('id'));
         const [inventoryResult,batchResult]=await Promise.allSettled([inventoryPromise,batchesPromise]);
+        if(currentUser?.id!==owner)return;
         if(inventoryResult.status==='rejected')throw inventoryResult.reason;
-        if(inventoryResult.value.error)throw inventoryResult.value.error;
-        const inventoryMap=new Map((inventoryResult.value.data||[]).map(row=>[row.product_id,row]));
+        const inventoryMap=new Map(inventoryResult.value.map(row=>[row.product_id,row]));
         const batchRows=batchResult.status==='fulfilled'?batchResult.value:[];
         inventoryFifoAvailable=batchResult.status==='fulfilled';
         if(batchResult.status==='rejected')console.info('Migrasi FIFO V2.0.0 belum tersedia atau batch belum dapat dimuat.',batchResult.reason?.message||batchResult.reason);
@@ -4029,19 +4026,19 @@ Lanjutkan?`
       setWeightMode(initialMode,initialValue);input.focus();input.select();
     }
     function addToSaleCart(productId){
-      const product=products.find(row=>row.id===productId);if(!product){notify('Produk tidak ditemukan.','error');return;}
-      if(inventoryEnabled(product)&&!inventoryFifoAvailable){notify('Database belum memakai FIFO. Pasang migrasi V2.0.0 terlebih dahulu.','error');return;}
-      if(inventoryEnabled(product)&&product.inventory?.fifo_consistent===false){notify('Jumlah stok dan rincian batch belum cocok. Periksa riwayat stok sebelum menjual.','error');return;}
-      if(isWeightUnit(product.unit)){openWeightEntry(productId);return;}
+      const product=products.find(row=>row.id===productId);if(!product){notify('Produk tidak ditemukan.','error');return false;}
+      if(inventoryEnabled(product)&&!inventoryFifoAvailable){notify('Database belum memakai FIFO. Pasang migrasi V2.0.0 terlebih dahulu.','error');return false;}
+      if(inventoryEnabled(product)&&product.inventory?.fifo_consistent===false){notify('Jumlah stok dan rincian batch belum cocok. Periksa riwayat stok sebelum menjual.','error');return false;}
+      if(isWeightUnit(product.unit)){openWeightEntry(productId);return true;}
       const existing=saleCart.find(row=>row.product_id===productId);
       const step=quantityStepForUnit(product.unit);
       const nextQuantity=Number((Number(existing?.quantity||0)+step).toFixed(4));
       if(inventoryEnabled(product)&&nextQuantity>Number(product.inventory?.current_quantity||0)){
-        notify(`Stok ${product.name} tidak cukup. Tersedia ${formatQuantity(product.inventory.current_quantity)} ${product.unit}.`,'error');return;
+        notify(`Stok ${product.name} tidak cukup. Tersedia ${formatQuantity(product.inventory.current_quantity)} ${product.unit}.`,'error');return false;
       }
       if(existing)existing.quantity=nextQuantity;
       else saleCart.push({product_id:product.id,product,quantity:nextQuantity,unit_price:Number(product.selling_price||0)});
-      renderSaleCart();renderSaleProductResults();
+      renderSaleCart();renderSaleProductResults();return true;
     }
     function renderSaleCategoryChips(){
       const host=$('saleCategoryChips');if(!host)return;
@@ -4163,7 +4160,43 @@ Lanjutkan?`
       $('appScreen')?.classList.toggle('has-sale-cart',visible);
     }
     
+    function saleCartDraftKey(owner){return 'tmk.cart.v1.'+(LOCAL_PREVIEW?'test.':'live.')+owner;}
+    function hydrateSaleCartDraft(rows,catalog){
+      const byId=new Map(catalog.map(p=>[p.id,p])),seen=new Set(),items=[];let skipped=0;
+      for(const row of Array.isArray(rows)?rows:[]){
+        const p=byId.get(row?.product_id),q=Number(row?.quantity);
+        if(!p||seen.has(p.id)||!Number.isFinite(q)||q<=0||Math.abs(q-Number(q.toFixed(4)))>1e-8||(!isFractionalUnit(p.unit)&&!Number.isInteger(q))||row.unit!==p.unit){skipped++;continue;}
+        seen.add(p.id);items.push({product_id:p.id,product:p,quantity:q,unit_price:Number(p.selling_price||0)});
+      }
+      return {items,skipped};
+    }
+    function restoreSaleCartDraft(){
+      const owner=currentUser?.id;if(!owner)return;
+      if(saleCartDraftOwner===owner){
+        const result=hydrateSaleCartDraft(saleCart.map(row=>({product_id:row.product_id,quantity:row.quantity,unit:row.product.unit})),products);
+        saleCart=result.items;if(result.skipped)notify('Sebagian barang keranjang berubah atau dihapus. Periksa keranjang.','error');
+        persistSaleCartDraft();return;
+      }
+      saleCartDraftOwner=owner;
+      try{
+        const rows=JSON.parse(localStorage.getItem(saleCartDraftKey(owner))||'[]');
+        const result=hydrateSaleCartDraft(rows,products);saleCart=result.items;
+        if(result.items.length||result.skipped)notify('Keranjang dipulihkan. Periksa jumlah, stok, dan harga terbaru.');
+      }catch(error){notify('Keranjang sebelumnya tidak dapat dibaca.','error');}
+    }
+    function persistSaleCartDraft(){
+      const owner=currentUser?.id;if(!owner||saleCartDraftOwner!==owner)return;
+      try{
+        if(!saleCart.length)localStorage.removeItem(saleCartDraftKey(owner));
+        else localStorage.setItem(saleCartDraftKey(owner),JSON.stringify(saleCart.map(row=>({product_id:row.product_id,quantity:row.quantity,unit:row.product.unit}))));
+      }catch(error){console.warn('Keranjang tidak dapat disimpan:',error);}
+    }
+    function clearCommittedCart(){
+      saleCart=[];
+      const owner=currentUser?.id;if(owner)localStorage.removeItem(saleCartDraftKey(owner));
+    }
     function renderSaleCart(){
+      persistSaleCartDraft();
       const host=$('saleCartList');if(!host)return;
       $('saleCartCount').textContent=saleCart.length?`${saleCart.length} jenis produk dipilih`:'Belum ada barang dipilih.';
       $('saleCartKinds').textContent=String(saleCart.length);
@@ -4232,31 +4265,26 @@ Lanjutkan?`
     async function loadSales(){
       salesLoadError='';
       if(LOCAL_PREVIEW){salesRecords=readLocalSalesState().sales;salesSchemaAvailable=true;return salesRecords;}
-      const [recentResult,debtResult]=await Promise.all([
-        client.from('sales').select('*').order('created_at',{ascending:false}).limit(300),
-        client.from('sales').select('*').in('payment_status',['partial','unpaid']).order('created_at',{ascending:false}).limit(1000)
-      ]);
-      if(recentResult.error){salesSchemaAvailable=false;throw recentResult.error;}
-      if(debtResult.error){salesSchemaAvailable=false;throw debtResult.error;}
-      const salesById=new Map();
-      for(const row of [...(recentResult.data||[]),...(debtResult.data||[])])salesById.set(row.id,row);
-      const sales=[...salesById.values()].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+      const owner=currentUser?.id;
+      const sales=await fetchAllSalesReportRows(()=>client.from('sales').select('*').order('created_at',{ascending:false}).order('id'));
+      if(!owner||currentUser?.id!==owner)return [];
       const ids=sales.map(row=>row.id);
       if(!ids.length){salesRecords=[];salesSchemaAvailable=true;const notice=$('salesSchemaNotice');if(notice)notice.classList.add('hidden');return salesRecords;}
       const [itemsResult,paymentsResult,returnsResult]=await Promise.all([
-        client.from('sale_items').select('*').in('sale_id',ids).order('created_at',{ascending:true}),
-        client.from('sale_payments').select('*').in('sale_id',ids).order('received_at',{ascending:true}),
-        client.from('sale_returns').select('*').in('sale_id',ids).order('created_at',{ascending:true})
+        fetchSalesReportRowsByIds('sale_items','sale_id',ids),
+        fetchSalesReportRowsByIds('sale_payments','sale_id',ids,'received_at'),
+        fetchSalesReportRowsByIds('sale_returns','sale_id',ids)
       ]);
-      if(itemsResult.error)throw itemsResult.error;if(paymentsResult.error)throw paymentsResult.error;if(returnsResult.error)throw returnsResult.error;
-      const returnIds=(returnsResult.data||[]).map(row=>row.id);
-      let returnItems=[];
-      if(returnIds.length){const result=await client.from('sale_return_items').select('*').in('return_id',returnIds);if(result.error)throw result.error;returnItems=result.data||[];}
+      const returnIds=returnsResult.map(row=>row.id);
+      const returnItems=returnIds.length?await fetchSalesReportRowsByIds('sale_return_items','return_id',returnIds):[];
+      if(currentUser?.id!==owner)return [];
       const itemsBySale=new Map(),paymentsBySale=new Map(),returnsBySale=new Map();
-      for(const row of itemsResult.data||[]){if(!itemsBySale.has(row.sale_id))itemsBySale.set(row.sale_id,[]);itemsBySale.get(row.sale_id).push(row);}
-      for(const row of paymentsResult.data||[]){if(!paymentsBySale.has(row.sale_id))paymentsBySale.set(row.sale_id,[]);paymentsBySale.get(row.sale_id).push(row);}
-      const returnsById=new Map((returnsResult.data||[]).map(row=>[row.id,{...row,items:returnItems.filter(item=>item.return_id===row.id)}]));
-      for(const row of returnsResult.data||[]){if(!returnsBySale.has(row.sale_id))returnsBySale.set(row.sale_id,[]);returnsBySale.get(row.sale_id).push(returnsById.get(row.id));}
+      for(const row of itemsResult){if(!itemsBySale.has(row.sale_id))itemsBySale.set(row.sale_id,[]);itemsBySale.get(row.sale_id).push(row);}
+      for(const row of paymentsResult){if(!paymentsBySale.has(row.sale_id))paymentsBySale.set(row.sale_id,[]);paymentsBySale.get(row.sale_id).push(row);}
+      const returnItemsById=new Map();
+      for(const item of returnItems){if(!returnItemsById.has(item.return_id))returnItemsById.set(item.return_id,[]);returnItemsById.get(item.return_id).push(item);}
+      const returnsById=new Map(returnsResult.map(row=>[row.id,{...row,items:returnItemsById.get(row.id)||[]}]));
+      for(const row of returnsResult){if(!returnsBySale.has(row.sale_id))returnsBySale.set(row.sale_id,[]);returnsBySale.get(row.sale_id).push(returnsById.get(row.id));}
       salesRecords=sales.map(row=>{
         const record={...row,items:itemsBySale.get(row.id)||[],payments:paymentsBySale.get(row.id)||[],returns:returnsBySale.get(row.id)||[]};
         const ledgerPaid=record.payments.reduce((sum,payment)=>sum+Number(payment.amount_applied||0),0);
@@ -4293,11 +4321,11 @@ Lanjutkan?`
       }
       throw new Error('Data laporan terlalu banyak untuk dimuat sekaligus. Persempit periode laporan.');
     }
-    async function fetchSalesReportRowsByIds(table,column,ids){
+    async function fetchSalesReportRowsByIds(table,column,ids,sortColumn='created_at'){
       const rows=[];
       for(let offset=0;offset<ids.length;offset+=100){
         const batch=ids.slice(offset,offset+100);
-        const result=await fetchAllSalesReportRows(()=>client.from(table).select('*').in(column,batch).order('created_at',{ascending:true}));
+        const result=await fetchAllSalesReportRows(()=>client.from(table).select('*').in(column,batch).order(sortColumn,{ascending:true}).order('id'));
         rows.push(...result);
       }
       return rows;
@@ -4516,7 +4544,7 @@ Lanjutkan?`
     function showFinanceError(error){console.error('Keuangan:',error);const note=$('financeNotice');if(note){note.textContent=/operating_expenses|schema cache|does not exist|relation/i.test(String(error?.message||''))?'Database belum memiliki modul pengeluaran V2.4.0. Jalankan migrasi database V2.4.0 yang disertakan dalam paket sebelum menggunakan halaman Keuangan.':(error?.message||'Data keuangan belum dapat dimuat.');note.classList.remove('hidden');}$('financeSummary').innerHTML='<div class="empty"><b>Data keuangan belum dapat dimuat.</b>Periksa koneksi atau migrasi V2.4.0.</div>';}
     async function loadFinanceDashboard(){
       if(!currentUser||!client||!$('dashboardFinanceStats'))return;const request=++financeDashboardRequest;const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),1),end=new Date(now.getFullYear(),now.getMonth()+1,1);const range={from:financeDateKey(start),to:financeDateKey(new Date(end.getTime()-86400000)),start:start.toISOString(),end:end.toISOString(),label:'Bulan ini'};
-      try{const data=await loadFinanceData(range);if(request!==financeDashboardRequest)return;$('dashboardFinanceStats').innerHTML=[financeKpi('Omzet bersih',data.revenue),financeKpi('HPP FIFO',data.unknownCostCount?null:data.hpp),financeKpi('Laba kotor',data.grossProfit,'',data.grossProfit===null?'':data.grossProfit>=0?'positive':'negative'),financeKpi('Biaya operasional',data.expenseTotal),financeKpi('Kerugian stok',data.stockLoss,data.lossDetail),financeKpi('Hasil setelah biaya dan kerugian',data.operatingProfit,'Setelah biaya operasional dan kerugian stok',data.operatingProfit===null?'':data.operatingProfit>=0?'positive':'negative')].join('');renderFinanceLineChart($('dashboardFinanceTrend'),data.daily.slice(-10));$('dashboardFinanceNotice').classList.toggle('hidden',!data.unknownCostCount);if(data.unknownCostCount)$('dashboardFinanceNotice').textContent=`${data.unknownCostCount} baris penjualan belum memiliki modal; laba kotor belum dapat dipastikan.`;}
+      try{const data=await loadFinanceData(range);if(request!==financeDashboardRequest)return;$('dashboardFinanceStats').innerHTML=[financeKpi('Omzet bersih',data.revenue),financeKpi('HPP FIFO',data.unknownCostCount?null:data.hpp),financeKpi('Laba kotor',data.grossProfit,'',data.grossProfit===null?'':data.grossProfit>=0?'positive':'negative'),financeKpi('Biaya operasional',data.expenseTotal),financeKpi('Kerugian stok',data.stockLoss,data.lossDetail),financeKpi('Hasil setelah biaya dan kerugian',data.operatingProfit,'Setelah biaya operasional dan kerugian stok',data.operatingProfit===null?'':data.operatingProfit>=0?'positive':'negative')].join('');renderFinanceLineChart($('dashboardFinanceTrend'),data.daily.slice(-10));$('dashboardFinanceNotice').classList.toggle('hidden',!data.unknownCostCount&&!data.missingLoss);if(data.unknownCostCount||data.missingLoss)$('dashboardFinanceNotice').textContent='Modal belum lengkap pada '+data.unknownCostCount+' baris penjualan dan '+data.missingLoss+' baris kerugian stok. Hasil akhir belum dapat dipastikan.';}
       catch(error){showFinanceDashboardError(error);}
     }
     function showFinanceDashboardError(error){const host=$('dashboardFinanceStats');if(!host)return;host.innerHTML='<div class="empty"><b>Ringkasan keuangan belum tersedia.</b>Jalankan migrasi V2.4.0 untuk mengaktifkan pencatatan pengeluaran.</div>';const note=$('dashboardFinanceNotice');if(note){note.textContent=error?.message||'Modul keuangan belum tersedia.';note.classList.remove('hidden');}}
@@ -4562,15 +4590,17 @@ Lanjutkan?`
       const q=String($('salesHistorySearch')?.value||'').trim().toLocaleLowerCase('id-ID');
       const rows=salesRecords.filter(sale=>!q||[sale.invoice_number,sale.customer_name].join(' ').toLocaleLowerCase('id-ID').includes(q)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
       if(!rows.length){host.innerHTML='<div class="empty"><b>Belum ada transaksi</b>Transaksi yang selesai akan muncul di sini.</div>';return;}
-      const groups=new Map();for(const sale of rows){const key=salesLocalDateKey(sale.created_at);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(sale);}
+      const groups=new Map(),dailyTotals=new Map();
+      for(const sale of rows){const key=salesLocalDateKey(sale.created_at),day=dailyTotals.get(key)||{count:0,total:0};day.count++;day.total+=saleNetTotal(sale);dailyTotals.set(key,day);}
+      for(const sale of rows.slice(0,salesHistoryVisibleCount)){const key=salesLocalDateKey(sale.created_at);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(sale);}
       host.innerHTML=[...groups.entries()].map(([key,items])=>{
-        const dayTotal=items.reduce((sum,sale)=>sum+saleNetTotal(sale),0);
+        const day=dailyTotals.get(key),dayTotal=day.total;
         const dayCards=items.map(sale=>{
           const balance=saleBalance(sale),status=saleStatusClass(sale),cancelled=['cancelled','returned'].includes(sale.sale_status),amount=saleNetTotal(sale);
           return `<article class="sales-record"><div class="sales-record-main"><strong>${esc(sale.invoice_number)}</strong><small>${new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit'}).format(new Date(sale.created_at))} · ${esc(sale.customer_name||'Pelanggan umum')}</small><span class="sales-status ${status}">${saleStatusLabel(sale.sale_status)} · ${salePaymentLabel(sale.payment_status)}</span></div><div class="sales-record-amount ${cancelled?'negative':'positive'}">${cancelled?'− ': '+'}${money(amount)}<small>${balance>0?'Sisa '+money(balance):'Tidak ada tagihan'}</small></div><button class="btn btn-secondary btn-small" type="button" data-sale-detail="${esc(sale.id)}">Detail</button></article>`;
         }).join('');
-        return `<section class="sales-day-group"><header class="sales-day-heading"><div><strong>${esc(salesDayLabel(key))}</strong><small>${items.length} transaksi</small></div><div class="sales-day-total">${money(dayTotal)}<small style="display:block;color:var(--muted);font-size:9px;font-weight:600">Total bersih hari itu</small></div></header>${dayCards}</section>`;
-      }).join('');
+        return `<section class="sales-day-group"><header class="sales-day-heading"><div><strong>${esc(salesDayLabel(key))}</strong><small>${items.length===day.count?day.count:items.length+' dari '+day.count} transaksi</small></div><div class="sales-day-total">${money(dayTotal)}<small style="display:block;color:var(--muted);font-size:9px;font-weight:600">Total bersih hari itu</small></div></header>${dayCards}</section>`;
+      }).join('')+`<p class="sales-help">Menampilkan ${Math.min(salesHistoryVisibleCount,rows.length)} dari ${rows.length} transaksi.</p>${rows.length>salesHistoryVisibleCount?'<button type="button" class="btn btn-secondary" id="moreSalesHistory">Tampilkan 100 transaksi berikutnya</button>':''}`;
     }
     function renderSalesDebts(){
       renderPending();
@@ -4691,10 +4721,9 @@ Lanjutkan?`
     }
     async function loadSaleItemsForReturn(saleId){
       if(LOCAL_PREVIEW||!client||!saleId)return;
-      const {data,error}=await client.from('sale_items').select('*').eq('sale_id',saleId).order('created_at',{ascending:true});
-      if(error)throw error;
+      const data=await fetchSalesReportRowsByIds('sale_items','sale_id',[saleId]);
       const sale=salesRecords.find(row=>row.id===saleId);if(!sale)return;
-      sale.items=data||[];
+      sale.items=data;
       const modalOpen=!$('modalBackdrop').classList.contains('hidden')&&$('modalTitle').textContent===`Transaksi · ${sale.invoice_number}`;
       if(modalOpen)showSaleDetail(saleId);
     }
@@ -4716,10 +4745,11 @@ Lanjutkan?`
         const {data,error}=await client.rpc('tmk_checkout',{p_id:id,p_order:null});
         if(error||(!data?.sale_id&&!data?.cancelled))throw Error('Status belum diketahui. Periksa lagi saat internet stabil.');
         if(!currentUser||key!==pendingKey())return;
+        if(data.sale_id)clearCommittedCart();
         if(localStorage.getItem(key)===id)localStorage.removeItem(key);
         renderPending();
         if(data.sale_id){
-          saleCart=[];renderSaleCart();renderSaleProductResults();
+          renderSaleCart();renderSaleProductResults();
           navigate('sales-history');
           await appConfirm({title:'Transaksi sudah tercatat',message:'Nota '+data.invoice_number+' · '+money(data.total_amount)+'. Jangan input ulang.',confirmLabel:'Mengerti'});
         }else notify('Transaksi belum tercatat. Permintaan lama dibatalkan. Periksa keranjang sebelum menyimpan lagi.');
@@ -4777,10 +4807,10 @@ Lanjutkan?`
           if(error||!data?.sale_id)throw Error('Status belum pasti. Periksa transaksi tertunda di Kasir.');
           result=data;
           // Clear the submitted cart before any potentially failing UI refresh.
-          committed=true;saleCart=[];
+          committed=true;clearCommittedCart();
           localStorage.removeItem(key);renderPending();
         }
-        committed=true;saleCart=[];
+        committed=true;clearCommittedCart();
         const saleId=LOCAL_PREVIEW?result.sale.id:result.sale_id;
         if(!saleId)throw new Error('Transaksi tersimpan, tetapi nomor transaksi belum diterima. Muat Riwayat Transaksi untuk memeriksa statusnya.');
         const immediateSale=LOCAL_PREVIEW?result.sale:makeOptimisticSaleRecord(cartSnapshot,result,customerName,cashReceived,notes);
@@ -4814,11 +4844,7 @@ Lanjutkan?`
         }
         if(!LOCAL_PREVIEW){
           loadSaleItemsForReturn(saleId).catch(error=>console.warn('Rincian barang untuk retur belum dapat dimuat:',error));
-          loadSales().then(()=>{
-            renderSalesDebts();renderSalesHistory();
-            const detailStillOpen=!$('modalBackdrop').classList.contains('hidden')&&$('modalTitle').textContent===`Transaksi · ${immediateSale.invoice_number}`;
-            if(detailStillOpen)showSaleDetail(saleId);
-          }).catch(showSalesLoadError);
+          // History/debt lists are refreshed when opened; checkout only needs the new receipt.
         }
       }catch(error){
         if(!committed)throw error;
@@ -5712,34 +5738,54 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       }
       return null;
     }
+    function sameSaleScanBlocked(code,lastCode){
+      if(!lastCode)return false;
+      const candidates=barcodeCandidates(code);
+      return candidates.some(candidate=>barcodeCandidates(lastCode).includes(candidate));
+    }
+    function canProcessSaleScan(code,lastCode,busy,weightOpen){
+      return !busy&&!weightOpen&&!!code&&!sameSaleScanBlocked(code,lastCode);
+    }
+    function saleScanIsOpen(session){
+      return session===scannerSession&&!$('scannerBackdrop').classList.contains('hidden');
+    }
+    function setSaleScanLock(code){
+      lastSaleCameraCode=code;
+      $('scanSameAgain').disabled=!code;
+    }
     async function stopBarcodeScanner(closeModal=true){
+      const generation=++scannerSession;
       const scanner=barcodeScanner;
       barcodeScanner=null;
+      barcodeScanHandled=false;
+      if(closeModal)$('scannerBackdrop').classList.add('hidden');
       if(scanner){
         try{if(scanner.isScanning)await scanner.stop();}catch(error){console.warn('Pemindai kamera berhenti:',error);}
         try{await scanner.clear();}catch(error){console.warn('Pemindai kamera dibersihkan:',error);}
       }
-      if(closeModal)$('scannerBackdrop').classList.add('hidden');
-      $('barcodeReader').innerHTML='';
+      if(generation===scannerSession)$('barcodeReader').innerHTML='';
     }
-    async function handleBarcodeValue(code,target,keepModalOnMiss=false,codeType='any'){
+    async function handleBarcodeValue(code,target,keepModalOnMiss=false,codeType='any',generation=scannerSession){
+      if(!saleScanIsOpen(generation))return;
       const normalized=codeType==='qr'?String(code??'').trim():normalizeBarcode(code);
-      if(!normalized){setBarcodeScannerStatus('Masukkan kode terlebih dahulu.','warning');barcodeScanHandled=false;return;}
+      if(!normalized){setBarcodeScannerStatus('Masukkan kode terlebih dahulu.','warning');return;}
       if(target==='productCodeInput'){
-        await stopBarcodeScanner();
         const input=$(scannerTargetInputId),typeSelect=$(scannerTargetTypeId);
+        await stopBarcodeScanner();
         if(input)input.value=normalized;
         if(typeSelect)typeSelect.value=codeType==='qr'?'qr':'barcode';
         input?.focus();notify('Kode berhasil dimasukkan.');return;
       }
       const match=await findProductByCodeAsync(normalized,codeType);
-      if(!match){setBarcodeScannerStatus(`Kode terdeteksi: ${normalized}. Produk belum terdaftar. Coba kode lain atau ketik kodenya.`,'warning');barcodeScanHandled=false;if(keepModalOnMiss)$('manualBarcodeCode').focus();return;}
+      if(!saleScanIsOpen(generation))return;
+      if(!match){setBarcodeScannerStatus(`Kode terdeteksi: ${normalized}. Produk belum terdaftar. Coba kode lain atau ketik kodenya.`,'warning');if(keepModalOnMiss)$('manualBarcodeCode').focus();return;}
       if(target==='saleProductSearch'){
-        setBarcodeScannerStatus(isWeightUnit(match.unit)?'Produk ditemukan. Masukkan berat…':'Produk ditemukan. Menambahkan ke keranjang…','success');
-        await stopBarcodeScanner();
-        addToSaleCart(match.id);
-        const input=$('saleProductSearch');if(input){input.value='';if(!isWeightUnit(match.unit))input.focus();}
-        renderSaleProductResults();
+        const result=addToSaleCart(match.id);
+        if(!result){setBarcodeScannerStatus(match.name+' · Gagal ditambahkan. Periksa stok.','warning');return;}
+        const item=saleCart.find(row=>row.product_id===match.id);
+        setBarcodeScannerStatus(isWeightUnit(match.unit)?match.name+' · Masukkan berat total. Setelah menyimpan, lanjutkan scan.':match.name+' · Masuk keranjang ('+formatQuantity(item?.quantity||0)+' '+(match.unit||'pcs')+'). Scan barang berikutnya.','success');
+        $('manualBarcodeCode').value='';
+        const input=$('saleProductSearch');if(input)input.value='';
         return;
       }
       setBarcodeScannerStatus('Produk ditemukan. Membuka detail…','success');
@@ -5750,13 +5796,16 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       showProductDetail(match.id);
     }
     async function searchManualBarcode(){
+      if(barcodeScanHandled||$('scannerBackdrop').classList.contains('hidden')||scannerTarget==='saleProductSearch'&&!$('modalBackdrop').classList.contains('hidden'))return;
       const code=$('manualBarcodeCode').value;
       if(!String(code||'').trim()){setBarcodeScannerStatus('Masukkan kode terlebih dahulu.','warning');$('manualBarcodeCode').focus();return;}
+      const generation=scannerSession;
       barcodeScanHandled=true;lastBarcodeAttemptCode=String(code).trim();
+      if(scannerTarget==='saleProductSearch')setSaleScanLock(code);
       const button=$('manualBarcodeSearch');const previous=button.textContent;button.disabled=true;button.textContent='Mencari…';
-      try{await handleBarcodeValue(code,scannerTarget,true,'any');}
-      catch(error){console.error('Pencarian kode manual gagal:',error);setBarcodeScannerStatus('Pencarian gagal. Coba lagi.','warning');barcodeScanHandled=false;}
-      finally{button.disabled=false;button.textContent=previous;}
+      try{await handleBarcodeValue(code,scannerTarget,true,'any',generation);}
+      catch(error){if(saleScanIsOpen(generation)){console.error('Pencarian kode manual gagal:',error);setBarcodeScannerStatus('Pencarian gagal. Coba lagi.','warning');}}
+      finally{if(generation===scannerSession)barcodeScanHandled=false;button.disabled=false;button.textContent=previous;}
     }
     function responsiveBarcodeBox(viewfinderWidth,viewfinderHeight){
       // Barcode 1D membutuhkan area horizontal lebar dan lebih pendek.
@@ -5805,7 +5854,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       }
     }
     function handleBarcodeScanFailure(){
-      if(barcodeScanHandled||$('scannerBackdrop').classList.contains('hidden'))return;
+      if(barcodeScanHandled||$('scannerBackdrop').classList.contains('hidden')||scannerTarget==='saleProductSearch'&&lastSaleCameraCode)return;
       const now=Date.now();
       if(now-barcodeScanStartedAt<2200||now-barcodeLastFeedbackAt<1800)return;
       barcodeLastFeedbackAt=now;
@@ -5852,6 +5901,10 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       }
       try{
         if(barcodeScanner)await stopBarcodeScanner();
+        const generation=++scannerSession;
+        setSaleScanLock('');barcodeScanHandled=false;
+        $('saleScanActions').classList.toggle('hidden',target!=='saleProductSearch');
+        $('scannerTitle').textContent=target==='saleProductSearch'?'Pindai barang kasir':'Pindai Barcode';
         $('scannerBackdrop').classList.remove('hidden');
         $('manualBarcodeCode').value='';
         setBarcodeScannerStatus('Meminta izin dan mencari kamera…','searching');
@@ -5872,22 +5925,26 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
           disableFlip:false
         };
         const onBarcodeDetected=async(decodedText,decodedResult)=>{
-          if(barcodeScanHandled)return;
+          if(!saleScanIsOpen(generation)||barcodeScanHandled)return;
           const formatName=String(decodedResult?.result?.format?.formatName||'');
           const codeType=/QR/i.test(formatName)?'qr':'barcode';
           const code=normalizeProductCode(decodedText,codeType);
           const now=Date.now();const attemptKey=`${codeType}|${code}`;
-          if(!code||(attemptKey===lastBarcodeAttemptCode&&now-lastBarcodeAttemptAt<2500))return;
+          if(target==='saleProductSearch'){
+            if(!canProcessSaleScan(code,lastSaleCameraCode,barcodeScanHandled,!$('modalBackdrop').classList.contains('hidden')))return;
+            setSaleScanLock(code);
+          }else if(!code||(attemptKey===lastBarcodeAttemptCode&&now-lastBarcodeAttemptAt<2500))return;
           lastBarcodeAttemptCode=attemptKey;lastBarcodeAttemptAt=now;barcodeScanHandled=true;
-          setBarcodeScannerStatus(`Kode ${codeType==='qr'?'QR':'barcode'} terdeteksi. ${scannerTarget==='productCodeInput'?'Mengisi formulir…':'Mencari produk…'}`,'success');
-          const targetNow=scannerTarget;
-          try{await handleBarcodeValue(code,targetNow,false,codeType);}
-          catch(error){console.error('Pemrosesan kode gagal:',error);setBarcodeScannerStatus('Kode terdeteksi, tetapi belum berhasil diproses. Coba lagi atau ketik kode.','warning');barcodeScanHandled=false;}
+          setBarcodeScannerStatus('Kode terdeteksi. Mencari produk…','success');
+          try{await handleBarcodeValue(code,target,false,codeType,generation);}
+          catch(error){if(saleScanIsOpen(generation)){console.error('Pemrosesan kode gagal:',error);setBarcodeScannerStatus('Kode belum berhasil diproses. Coba lagi atau ketik kode.','warning');}}
+          finally{if(generation===scannerSession)barcodeScanHandled=false;}
         };
 
         // html5-qrcode expects a camera ID or a single facingMode constraint.
         // Enumerate devices first so laptops with only one webcam also work.
         const cameras=await Html5Qrcode.getCameras();
+        if(!saleScanIsOpen(generation))return;
         if(!Array.isArray(cameras)||cameras.length===0){
           const noCameraError=new Error('No camera device found');
           noCameraError.name='NotFoundError';
@@ -5897,15 +5954,19 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         const selectedCamera=rearCamera||cameras[0];
         setBarcodeScannerStatus(`Menyalakan kamera${selectedCamera.label?' '+selectedCamera.label:''}…`,'searching');
 
-        barcodeScanner=new Html5Qrcode('barcodeReader',{verbose:false,formatsToSupport:formats});
-        await barcodeScanner.start(
+        const scanner=new Html5Qrcode('barcodeReader',{verbose:false,formatsToSupport:formats});
+        barcodeScanner=scanner;
+        await scanner.start(
           selectedCamera.id,
           scannerConfig,
           onBarcodeDetected,
           handleBarcodeScanFailure
         );
-        const actualResolution=await optimizeBarcodeCameraQuality(barcodeScanner);
-        await enableContinuousBarcodeFocus(barcodeScanner);
+        if(!saleScanIsOpen(generation)){try{if(scanner.isScanning)await scanner.stop();await scanner.clear();}catch(error){console.warn(error);}return;}
+        const actualResolution=await optimizeBarcodeCameraQuality(scanner);
+        if(!saleScanIsOpen(generation))return;
+        await enableContinuousBarcodeFocus(scanner);
+        if(!saleScanIsOpen(generation)||lastSaleCameraCode)return;
         barcodeScanStartedAt=Date.now();
         setBarcodeScannerStatus(
           `Kamera aktif${actualResolution?' · '+actualResolution:''}. Mencari QR/barcode…`,
@@ -5956,7 +6017,13 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     });
     $('costPrice').addEventListener('input',renderProductPriceGuidance);
     $('sellingPrice').addEventListener('input',renderProductPriceGuidance);
-    $('closeScanner').addEventListener('click',stopBarcodeScanner);
+    $('closeScanner').addEventListener('click',()=>stopBarcodeScanner());
+    $('finishSaleScan').addEventListener('click',()=>stopBarcodeScanner());
+    $('scanSameAgain').addEventListener('click',()=>{
+      if(barcodeScanHandled||scannerTarget!=='saleProductSearch'||!$('modalBackdrop').classList.contains('hidden'))return;
+      setSaleScanLock('');
+      setBarcodeScannerStatus('Arahkan kamera ke barang yang ingin dipindai ulang.','searching');
+    });
     $('manualBarcodeSearch').addEventListener('click',searchManualBarcode);
     $('manualBarcodeCode').addEventListener('keydown',event=>{
       if(event.key==='Enter'){event.preventDefault();searchManualBarcode();}
@@ -6031,7 +6098,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     $('saleCartList').addEventListener('click',event=>{const weight=event.target.closest('[data-sale-weight]');if(weight){openWeightEntry(weight.dataset.saleWeight);return;}const button=event.target.closest('[data-sale-remove]');if(button){saleCart=saleCart.filter(item=>item.product_id!==button.dataset.saleRemove);renderSaleCart();renderSaleProductResults();}});
     $('clearSaleCart').addEventListener('click',async()=>{if(!saleCart.length)return;if(await appConfirm({title:'Kosongkan keranjang?',message:'Semua barang yang ada di keranjang akan dihapus.',confirmLabel:'Kosongkan'})){saleCart=[];renderSaleCart();}});
     $('saleCheckoutButton').addEventListener('click',openSaleCheckout);
-    $('salesHistorySearch').addEventListener('input',renderSalesHistory);
+    $('salesHistorySearch').addEventListener('input',()=>{salesHistoryVisibleCount=100;renderSalesHistory();});
     $('refreshFinance').addEventListener('click',()=>loadFinancePage().catch(showFinanceError));
     $('openFinanceFromDashboard').addEventListener('click',()=>navigate('finance'));
     document.querySelectorAll('[data-finance-period]').forEach(button=>button.addEventListener('click',()=>setFinancePeriod(button.dataset.financePeriod)));
@@ -6044,7 +6111,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     $('refreshSalesReport').addEventListener('click',()=>loadSalesReport().catch(showSalesReportError));
     document.querySelectorAll('[data-report-period]').forEach(button=>button.addEventListener('click',()=>setSalesReportPeriod(button.dataset.reportPeriod)));
     $('applySalesReportRange').addEventListener('click',applySalesReportCustomRange);
-    $('salesHistoryList').addEventListener('click',event=>{const button=event.target.closest('[data-sale-detail]');if(button)showSaleDetail(button.dataset.saleDetail);});
+    $('salesHistoryList').addEventListener('click',event=>{if(event.target.closest('#moreSalesHistory')){salesHistoryVisibleCount+=100;renderSalesHistory();return;}const button=event.target.closest('[data-sale-detail]');if(button)showSaleDetail(button.dataset.saleDetail);});
     $('salesDebtList').addEventListener('click',event=>{const button=event.target.closest('[data-sale-pay]');if(button)openSalePaymentForm(button.dataset.salePay);});
     $('modalContent').addEventListener('click',async event=>{
       const weight=event.target.closest('[data-sale-weight]');

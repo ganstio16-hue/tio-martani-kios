@@ -4,6 +4,7 @@ new Function(script);
 const section=(a,b)=>{const i=script.indexOf(a),j=script.indexOf(b,i+1);assert.ok(i>=0&&j>i,a);return script.slice(i,j);};
 const source=[
  section('    function saleReturnValue(','    function salePaymentLabel('),
+ section('    function saleCartDraftKey(','    function renderSaleCart('),
  section('    function openSaleCheckout(','    function localCreateSale('),
  section('    let savingOrder=false','    function showSaleDetail('),
  section('    function openSalePaymentForm(','    function openSaleReturnForm('),
@@ -13,7 +14,7 @@ function $(id){if(!els.has(id)){els.set(id,{id,value:'',textContent:'',innerHTML
 const messages=[];
 let currentTotal=35000,salesState={sales:[{id:'sale1',customer_name:'Pelanggan uji',total_amount:35000,paid_amount:0,refunded_amount:0,sale_status:'completed',payment_status:'unpaid',returns:[],payments:[]}]};
 const ctx=vm.createContext({console:{...console,error(){},warn(){}},$,Intl,Date,Math,Number,Map,JSON,LOCAL_PREVIEW:true,currentUser:{id:'owner-test'},
-  saleCart:[{product_id:'test',product:{id:'test',name:'Sabun',selling_price:35000},quantity:1}],getSaleItemPricing:()=>({complete:true,allocations:[]}),getSaleCartTotal:()=>currentTotal,
+  saleCart:[{product_id:'test',product:{id:'test',name:'Sabun',selling_price:35000,unit:'pcs'},quantity:1}],saleCartDraftOwner:'owner-test',isFractionalUnit:u=>u==='kg',products:[{id:'test',name:'Sabun',selling_price:35000,unit:'pcs'}],getSaleItemPricing:()=>({complete:true,allocations:[]}),getSaleCartTotal:()=>currentTotal,
   salesRecords:structuredClone(salesState.sales),
   document:{querySelectorAll:()=>[]},esc:String,money:v=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:2,minimumFractionDigits:0}).format(v),
   makeLocalId:()=>String(Math.random()),notify:m=>messages.push(String(m)),resetSaleCartModalState(){},renderSalesDebts(){},
