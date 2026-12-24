@@ -1527,6 +1527,110 @@
 #financeCostDetailRows .finance-profit-row{display:block}
 #view-finance .finance-profit-value small{font-size:11px!important}
 @media(max-width:520px){#view-finance .finance-periods{flex-basis:100%;display:grid;grid-template-columns:repeat(5,1fr)}#view-finance .finance-period{white-space:normal;padding:6px 2px;font-size:11px!important}#view-finance .finance-date-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#view-finance .finance-profit-row{display:block}#view-finance .finance-profit-value{text-align:left;margin-top:5px}.ledger-row{font-size:12px}.ledger-list{padding:3px 12px}}
+
+/* Owner workspace and dedicated cashier — responsive layout, shared type scale */
+:root{--ui-text:14px;--ui-label:13px;--ui-small:12px;--ui-heading:18px;--ui-amount:20px;--radius:10px;--muted:#64736a;--line:#e1e8e2}
+body{font-size:14px;line-height:1.4}
+.topbar{box-shadow:none;background:#fff}
+.top-current-view{font-size:17px;font-weight:700}
+.top-actions .owner-pill{display:none}
+.top-actions .local-mode-pill{font-size:10px;letter-spacing:0;font-weight:600}
+.page-head{margin-bottom:12px}
+.page-head h2{font-size:20px}
+.page-head p,.panel-head p,.sales-workspace-heading p{font-size:12px}
+main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:650}
+.panel-head,.panel-body{padding:12px}
+.stat .value,.inventory-stat strong,.finance-kpi strong{font-size:20px}
+.btn{min-height:40px}
+.btn-small{min-height:36px}
+.cashier-launch-group{padding:0;margin:0 0 7px}
+.cashier-launch-group .cashier-launch{background:var(--green);color:white!important;border-radius:8px;font-weight:700;width:100%;min-height:44px;justify-content:center}
+.cashier-launch-group .cashier-launch svg{stroke:currentColor}
+.cashier-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff;color:var(--green);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;font-weight:650;min-height:36px;white-space:nowrap}
+.cashier-back span:first-child{font-size:20px;line-height:1}
+.cashier-mode #mobileMenuToggle,.cashier-mode .bottom-nav,.cashier-mode #mobileMenuPanel,.cashier-mode #mobileMenuBackdrop{display:none!important}
+.cashier-mode .topbar-left{gap:12px}
+.cashier-mode #view-sales .sales-workspace-heading h3{font-size:16px}
+.cashier-mode #view-sales .sales-search-row input{font-size:14px;min-height:44px}
+.cashier-mode #view-sales .sales-search-action{min-height:44px}
+.cashier-mode .sales-workspace .sales-summary-row.total{font-size:19px}
+.cashier-mode #saleCheckoutButton{min-height:46px;font-size:15px}
+.cashier-mode #saleCartTotal,.cashier-mode #saleCartBarTotal{font-variant-numeric:tabular-nums}
+#view-finance{max-width:none;margin:0}
+.ledger-head{align-items:center;margin-bottom:8px}
+.ledger-head h2{margin:0 0 2px;font-size:20px;line-height:1.2}
+#financeRangeLabel{font-size:12px;font-weight:500;color:var(--muted)}
+.ledger-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#view-finance .finance-toolbar{margin:8px 0 12px}
+#financeSummary .ledger-hero strong,.finance-dashboard-panel .ledger-hero strong{font-size:28px;font-weight:700}
+#financeSummary .ledger-hero{padding:14px 16px}
+#financeSummary .ledger-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;gap:0}
+#financeSummary .ledger-row{display:block;padding:10px 14px;border:0;border-top:1px solid var(--line)}
+#financeSummary .ledger-row:nth-child(even){border-left:1px solid var(--line)}
+#financeSummary .ledger-row span{display:block;font-size:12px;color:var(--muted)}
+#financeSummary .ledger-row b{display:block;text-align:left;font-size:17px;margin-top:4px;font-weight:650}
+#financeCostDetails>summary{min-height:40px;padding:8px 12px}
+#ledgerReports{display:grid;gap:10px;border:0;overflow:visible;margin-top:12px;align-items:start}
+#ledgerReports .ledger-fold,#ledgerReports .ledger-fold+.ledger-fold{border:1px solid var(--line);border-radius:10px;min-width:0;overflow:hidden}
+#ledgerReports>.ledger-fold>summary{font-size:14px}
+#ledgerReports .ledger-body{padding:4px 12px 12px}
+#ledgerReports .ledger-row{padding:7px 0}
+@media(min-width:900px){
+ .app{grid-template-columns:220px minmax(0,1fr);grid-template-rows:60px minmax(0,1fr)}
+ .app .topbar{height:60px}
+ .app .bottom-nav{width:220px;top:60px;height:calc(100dvh - 60px);max-height:calc(100dvh - 60px);padding:12px;gap:12px}
+ .bottom-nav .nav-btn{min-height:38px;padding:8px 10px;font-size:14px}
+ .app main{width:100%;max-width:1440px;padding:0 24px;margin:16px auto 28px!important}
+ .cashier-mode{grid-template-columns:minmax(0,1fr)}
+ .cashier-mode main{grid-column:1/-1;width:100%;max-width:1600px;padding:0 24px}
+ .cashier-mode .sales-workspace{grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr)}
+ .cashier-mode .sales-workspace-cart{top:74px}
+ .cashier-mode .sales-workspace .sales-results{max-height:calc(100dvh - 220px)}
+ .cashier-mode .sales-workspace-cart .sales-cart-list{max-height:calc(100dvh - 280px)}
+}
+@media(min-width:1180px){
+ #financeSummary .ledger-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #financeSummary .ledger-row+.ledger-row{border-left:1px solid var(--line)}
+ #ledgerReports{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:899px){
+ .app main{width:calc(100% - 20px);margin:10px auto 18px!important}
+ .cashier-mode main{width:calc(100% - 16px);margin:8px auto!important}
+ .cashier-mode .topbar{height:54px}
+ .cashier-mode .sales-category-chips{top:54px}
+ .cashier-mode:not(.has-sale-cart){padding-bottom:12px}
+ .cashier-mode .sales-workspace-products{border-radius:10px}
+ .page-head h2,.ledger-head h2{font-size:18px}
+ .ledger-head{align-items:flex-start}
+ .ledger-actions{gap:4px}
+ .ledger-actions .btn{font-size:11px!important;padding:7px 8px}
+ .top-actions .local-mode-pill{font-size:9px}
+ .cashier-back{padding:6px 8px}
+ .cashier-mode .topbar-left{gap:8px}
+}
+@media(max-width:400px){
+ .ledger-head{flex-wrap:wrap}
+ .ledger-actions{justify-content:flex-start}
+ #financeSummary .ledger-row{padding:9px 10px}
+ #financeSummary .ledger-row b{font-size:15px;overflow-wrap:anywhere}
+ .cashier-mode .top-actions .production-mode{font-size:8px;padding:4px 5px}
+}
+
+/* Keep the expense form out of the main flow until requested. */
+#expenseEntry:not([open]){display:none}
+.app .bottom-nav .nav-btn:not(.active):not(.cashier-launch){color:#4e6155}
+.app .bottom-nav .nav-icon{color:inherit}
+.cashier-mode .sales-product-price small{display:inline}
+.cashier-mode .sales-product-price small+small{display:block}
+@media(max-width:520px){
+ .cashier-mode .sales-search-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .cashier-mode .sales-search-row input{grid-column:1/-1;width:100%;min-width:0}
+ .cashier-mode .sales-search-row .sales-search-action{width:100%;min-width:0;justify-content:center}
+ .cashier-mode .top-actions{min-width:0}
+ .cashier-mode .local-mode-pill.production-mode{max-width:100%;white-space:normal;text-align:right}
+ .ledger-head{flex-wrap:wrap}
+ .ledger-actions{justify-content:flex-start}
+}
 </style>
 </head>
 <body>
@@ -1547,7 +1651,7 @@
     <header class="topbar">
       <div class="topbar-left">
         <button id="mobileMenuToggle" class="top-menu-toggle" type="button" aria-expanded="false" aria-controls="mobileMenuPanel" aria-label="Buka menu navigasi"><span></span><span></span><span></span></button>
-        <div id="currentViewTitle" class="top-current-view">Beranda</div>
+        <button id="exitCashier" class="cashier-back hidden" type="button" aria-label="Kembali ke pengelolaan toko"><span aria-hidden="true">←</span><span>Beranda</span></button><div id="currentViewTitle" class="top-current-view">Beranda</div>
       </div>
       <div class="top-actions"><span id="localModePill" class="local-mode-pill hidden">UJI LOKAL · DATA SUPABASE</span><span class="owner-pill">OWNER</span></div>
     </header>
@@ -1558,7 +1662,7 @@
       </div>
       <p id="salesSchemaNotice" class="sales-help hidden"></p>
       <section id="view-dashboard" class="view">
-        <div class="page-head"><div><div class="eyebrow">Dashboard</div><h2>Ringkasan Toko</h2></div></div>
+        <div class="page-head"><div><h2>Ringkasan toko</h2></div><button id="dashboardOpenCashier" class="btn btn-primary" type="button">Buka kasir <span aria-hidden="true">→</span></button></div>
         <div class="stats">
           <div class="stat"><div class="label">Total produk</div><div class="value" id="statProducts">0</div><div class="hint">Produk tersimpan</div></div>
           <div class="stat"><div class="label">Kategori</div><div class="value" id="statCategories">0</div><div class="hint">Jenis produk</div></div>
@@ -1757,24 +1861,24 @@
         </section>
       </section>
       <section id="view-sales" class="view hidden">
-        <div class="page-head"><div><div class="eyebrow">Penjualan toko</div><h2>Kasir</h2><p>Cari produk atau pindai barcode. Tekan Timbang untuk mengisi berat dalam gram.</p></div></div>
+        
         <button type="button" class="btn btn-secondary hidden" id="verifyPending">Periksa transaksi tertunda sebelum menjual lagi</button>
         <div id="salesCheckoutPanel" class="sales-layout">
           <section class="panel sales-workspace">
             <div class="sales-workspace-section sales-workspace-products">
-              <div class="sales-workspace-heading"><div><h3>Pilih barang</h3><p>Harga mengikuti stok terlama (FIFO). Barang timbang dapat diisi sesuai berat sebenarnya.</p></div></div>
+              <div class="sales-workspace-heading"><div><h3>Pilih barang</h3></div></div>
               <div class="sales-workspace-body">
-                <div class="sales-search-row"><input id="saleProductSearch" type="search" placeholder="Cari produk yang dibutuhkan…" autocomplete="off"><button id="saleScanButton" class="btn btn-secondary btn-small sales-search-action" type="button" aria-label="Scan barcode"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Scan Barcode</span></button><button id="salePhotoSearchButton" class="btn btn-primary btn-small sales-search-action" type="button" aria-label="Cari produk dengan foto"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Cari Foto</span></button></div>
+                <div class="sales-search-row"><input id="saleProductSearch" type="search" placeholder="Cari nama atau barcode…" autocomplete="off"><button id="saleScanButton" class="btn btn-secondary btn-small sales-search-action" type="button" aria-label="Scan barcode"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Scan barcode</span></button><button id="salePhotoSearchButton" class="btn btn-primary btn-small sales-search-action" type="button" aria-label="Cari produk dengan foto"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Cari foto</span></button></div>
                 <div id="saleCategoryChips" class="sales-category-chips" aria-label="Kategori produk"></div>
                 <div id="saleProductResults" class="sales-results"><div class="empty"><b>Cari barang untuk mulai</b>Hasil produk akan muncul di sini.</div></div>
               </div>
             </div>
             <div class="sales-workspace-divider"></div>
             <div class="sales-workspace-section sales-workspace-cart">
-              <div class="sales-workspace-heading"><div><h3>Ringkasan belanja <span id="saleCartKinds" class="sales-selected-count">0</span></h3><p id="saleCartCount">Belum ada barang dipilih.</p></div><button id="clearSaleCart" class="btn btn-ghost btn-small" type="button">Kosongkan</button></div>
+              <div class="sales-workspace-heading"><div><h3>Keranjang <span id="saleCartKinds" class="sales-selected-count">0</span></h3><p id="saleCartCount">Belum ada barang dipilih.</p></div><button id="clearSaleCart" class="btn btn-ghost btn-small" type="button">Kosongkan</button></div>
               <div class="sales-workspace-body">
-                <div id="saleCartList" class="sales-cart-list"><div class="empty"><b>Belum ada barang dipilih</b>Pilih produk dari daftar di atas.</div></div>
-                <div class="sales-summary"><div class="sales-summary-row total"><span>Total belanja</span><strong id="saleCartTotal">Rp0</strong></div><button id="saleCheckoutButton" class="btn btn-primary" type="button" disabled>Lanjut ke pembayaran</button></div>
+                <div id="saleCartList" class="sales-cart-list"><div class="empty"><b>Belum ada barang dipilih</b>Pilih produk untuk memulai transaksi.</div></div>
+                <div class="sales-summary"><div class="sales-summary-row total"><span>Total belanja</span><strong id="saleCartTotal">Rp0</strong></div><button id="saleCheckoutButton" class="btn btn-primary" type="button" disabled>Bayar</button></div>
               </div>
             </div>
           </section>
@@ -1783,7 +1887,7 @@
 </section>
       
       <section id="view-sales-history" class="view hidden">
-        <div class="page-head"><div><div class="eyebrow">Penjualan</div><h2>Riwayat Transaksi</h2><p>Transaksi dikelompokkan per tanggal seperti mobile banking. Buka detail, cetak nota, atau proses retur.</p></div></div>
+        <div class="page-head"><div><div class="eyebrow">Penjualan</div><h2>Riwayat Transaksi</h2><p>Cari transaksi, cetak nota, atau proses retur.</p></div></div>
         <section id="salesHistoryPanel" class="panel"><div class="panel-head"><div><h3>Riwayat transaksi</h3><p>Penjualan yang sudah tersimpan.</p></div><button id="refreshSalesHistory" class="btn btn-secondary btn-small" type="button">Muat ulang</button></div><div class="panel-body"><div class="field"><label for="salesHistorySearch">Cari transaksi atau pelanggan</label><input id="salesHistorySearch" type="search" placeholder="Nomor nota atau nama pelanggan…"></div><div id="salesHistoryList" class="sales-table-list"><div class="empty"><b>Memuat transaksi…</b></div></div></div></section>
       </section>
       <section id="view-sales-debts" class="view hidden">
@@ -1791,7 +1895,7 @@
         <section id="salesDebtsPanel" class="panel"><div class="panel-head"><div><h3>Daftar piutang</h3><p>Tagihan yang belum lunas.</p></div><button id="refreshSalesDebts" class="btn btn-secondary btn-small" type="button">Muat ulang</button></div><div class="panel-body"><button id="verifyDebtPayment" type="button" class="btn btn-secondary hidden" style="margin-bottom:10px">Periksa pembayaran tertunda</button><div id="salesDebtSummary" class="inventory-preview"></div><div id="salesDebtList" class="sales-table-list"><div class="empty"><b>Memuat piutang…</b></div></div></div></section>
       </section>
       <section id="view-sales-report" class="view hidden">
-        <div class="page-head"><div><div class="eyebrow">Analisis</div><h2>Laporan Penjualan</h2><p>Ringkasan penjualan dan produk yang paling banyak terjual.</p></div></div>
+        <div class="page-head"><div><div class="eyebrow">Analisis</div><h2>Laporan Penjualan</h2><p></p></div></div>
         <section id="salesReportPanel" class="panel">
           <div class="panel-head"><div><h3>Laporan penjualan</h3><p>Ringkasan penjualan dan produk yang paling banyak terjual.</p></div><button id="refreshSalesReport" class="btn btn-secondary btn-small" type="button">Muat ulang</button></div>
           <div class="panel-body">
@@ -1819,7 +1923,7 @@
         </section>
       </section>
       <section id="view-finance" class="view hidden">
-<div class="ledger-head"><h2 id="financeRangeLabel">Memuat periode…</h2><button id="refreshFinance" class="btn btn-ghost btn-small" type="button">Muat ulang</button></div>
+<div class="ledger-head"><div><h2>Ringkasan keuangan</h2><p id="financeRangeLabel">Memuat periode…</p></div><div class="ledger-actions"><button id="refreshFinance" class="btn btn-secondary btn-small" type="button" aria-label="Muat ulang keuangan">Muat ulang</button><button id="financeAddExpense" class="btn btn-primary btn-small" type="button">+ Pengeluaran</button></div></div>
 <div class="finance-toolbar">
           <div class="finance-periods" role="group" aria-label="Periode keuangan">
             <button class="finance-period" type="button" data-finance-period="today">Hari ini</button>
@@ -1833,8 +1937,8 @@
         
 <div id="financeNotice" role="alert" class="finance-note hidden"></div>
 <div id="financeSummary" class="panel" aria-live="polite"></div>
-<details id="financeCostDetails" class="ledger-fold hidden"><summary id="ledgerMissing"></summary><div class="ledger-body"><p>Buka Stok dan cari nama barang. Periksa riwayat stok masuk sebelum tanggal penjualan, lalu cocokkan dengan nota pemasok. Hitung harga beli per satuan × jumlah terjual. Jangan catat ulang sebagai pengeluaran.</p><div id="financeCostDetailRows" class="finance-profit-list"></div></div></details>
-<details class="ledger-fold entry"><summary>＋ Catat pengeluaran</summary><div class="ledger-body"><form id="expenseForm"><div class="expense-form-grid">
+<details id="financeCostDetails" class="ledger-fold hidden"><summary id="ledgerMissing"></summary><div class="ledger-body"><p>Cocokkan harga beli dengan nota stok sebelum penjualan. Jangan gunakan harga terbaru atau catat ulang modal sebagai pengeluaran.</p><div id="financeCostDetailRows" class="finance-profit-list"></div></div></details>
+<details id="expenseEntry" class="ledger-fold entry"><summary>Catat pengeluaran</summary><div class="ledger-body"><form id="expenseForm"><div class="expense-form-grid">
             <div class="field"><label for="expenseDate">Tanggal *</label><input id="expenseDate" type="date" required></div>
             <div class="field"><label for="expenseCategory">Kategori *</label><input id="expenseCategory" type="text" maxlength="80" list="expenseCategorySuggestions" placeholder="Contoh: Listrik" required><datalist id="expenseCategorySuggestions"><option value="Listrik"><option value="Air"><option value="Transportasi"><option value="Kebersihan"><option value="Sewa"><option value="Perlengkapan"><option value="Internet / Telepon"><option value="Lainnya"></datalist></div>
             <div class="field"><label for="expenseAmount">Nominal (Rp) *</label><input id="expenseAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Contoh: 15000" required></div>
@@ -1842,8 +1946,8 @@
             <div class="field span-2"><label for="expenseDescription">Keterangan</label><input id="expenseDescription" type="text" maxlength="300" placeholder="Contoh: tagihan listrik bulan November"></div>
           </div><div class="form-actions"><button class="btn btn-primary" id="saveExpense" type="submit">Simpan pengeluaran</button></div></form></div></details>
 <div id="ledgerReports">
-<details class="ledger-fold"><summary>Rincian laba rugi</summary><div class="ledger-body" id="ledgerBreakdown"></div></details>
-<details class="ledger-fold"><summary>Tren keuangan</summary><div class="ledger-body"><select id="ledgerMetric" aria-label="Angka yang ditampilkan"><option value="revenue">Penjualan bersih</option><option value="profit">Hasil usaha</option><option value="expenses">Biaya operasional</option></select><div id="financeTrendChart"></div></div></details>
+<details class="ledger-fold" open><summary>Rincian laba rugi</summary><div class="ledger-body" id="ledgerBreakdown"></div></details>
+<details class="ledger-fold" open><summary>Tren keuangan</summary><div class="ledger-body"><select id="ledgerMetric" aria-label="Angka yang ditampilkan"><option value="revenue">Penjualan bersih</option><option value="profit">Hasil usaha</option><option value="expenses">Biaya operasional</option></select><div id="financeTrendChart"></div></div></details>
 <details class="ledger-fold"><summary>Laba kotor per produk</summary><div class="ledger-body"><div id="financeProfitProducts" class="finance-profit-list"></div></div></details>
 <details class="ledger-fold"><summary>Riwayat pengeluaran</summary><div class="ledger-body"><div id="financeExpenseChart"></div><div id="financeExpenseList"></div></div></details>
 </div></section>
@@ -1857,10 +1961,11 @@
           </button>
         </div>
     <nav class="bottom-nav" aria-label="Navigasi utama">
+      <div class="nav-group cashier-launch-group"><button class="nav-btn cashier-launch" data-view="sales" type="button"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></span><span>Buka kasir</span></button></div>
       <div class="nav-group">
         <span class="nav-group-title">Utama</span>
         <button class="nav-btn active" data-view="dashboard" type="button"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 3.7l8.5 6.8v9a1 1 0 0 1-1 1h-5.2v-6.1H9.7v6.1H4.5a1 1 0 0 1-1-1z"/></svg></span><span>Beranda</span></button>
-        <button class="nav-btn" data-view="sales" type="button"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></span><span>Kasir</span></button>
+        
       </div>
       <div class="nav-group">
         <span class="nav-group-title">Penjualan</span>
@@ -1873,11 +1978,9 @@
         <button class="nav-btn" data-view="inventory" type="button"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="5" height="5" rx=".7"/><rect x="10.5" y="4" width="5" height="5" rx=".7"/><rect x="17" y="4" width="3" height="5" rx=".7"/><rect x="4" y="10.5" width="5" height="5" rx=".7"/><rect x="10.5" y="10.5" width="5" height="5" rx=".7"/><rect x="17" y="10.5" width="3" height="5" rx=".7"/><rect x="4" y="17" width="5" height="3" rx=".7"/><rect x="10.5" y="17" width="5" height="3" rx=".7"/><rect x="17" y="17" width="3" height="3" rx=".7"/></svg></span><span>Stok</span></button>
       </div>
       <div class="nav-group">
-        <span class="nav-group-title">Analisis</span>
+        <span class="nav-group-title">Keuangan &amp; laporan</span>
         <button class="nav-btn" data-view="sales-report" type="button"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V4M4 20h17"/><rect x="7" y="12" width="3" height="6" rx=".5"/><rect x="12" y="8" width="3" height="10" rx=".5"/><rect x="17" y="5" width="3" height="13" rx=".5"/></svg></span><span>Laporan</span></button>
-      </div>
-      <div class="nav-group">
-        <span class="nav-group-title">Keuangan</span>
+      
         <button class="nav-btn" data-view="finance" type="button"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 19.5V5.5M4 19.5h16M8 16v-4M12 16V7M16 16v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>Keuangan</span></button>
       </div>
       <div class="nav-group">
@@ -1892,10 +1995,10 @@
         <div class="mobile-menu-brand"><div><strong>Tio Martani Kios</strong><small>Pilih menu</small></div></div>
         <button id="closeMobileMenu" class="mobile-menu-close" type="button" aria-label="Tutup menu">×</button>
       </div>
-      <div class="mobile-menu-content">
+      <div class="mobile-menu-content"><div class="cashier-launch-group"><button class="mobile-menu-item cashier-launch" data-view="sales" type="button"><span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></span>Buka kasir</button></div>
         <div class="mobile-menu-section"><span>UTAMA</span><div class="mobile-menu-grid">
           <button class="mobile-menu-item" data-view="dashboard" type="button"><span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 3.7l8.5 6.8v9a1 1 0 0 1-1 1h-5.2v-6.1H9.7v6.1H4.5a1 1 0 0 1-1-1z"/></svg></span>Beranda</button>
-          <button class="mobile-menu-item" data-view="sales" type="button"><span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></span>Kasir</button>
+          
         </div></div>
         <div class="mobile-menu-section"><span>PENJUALAN</span><div class="mobile-menu-grid">
           <button class="mobile-menu-item" data-view="sales-history" type="button"><span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12a1 1 0 0 1 1 1v16l-2.3-1.6-2.3 1.6-2.4-1.6-2.4 1.6-2.3-1.6L5 20.5v-16a1 1 0 0 1 1-1Z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span>Riwayat Transaksi</button>
@@ -1905,10 +2008,9 @@
           <button class="mobile-menu-item" data-view="products" type="button"><span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 8.5 4.3v9.4L12 21l-8.5-4.3V7.3L12 3Z"/><path d="m3.8 7.5 8.2 4.2 8.2-4.2M12 11.7V21"/></svg></span>Produk</button>
           <button class="mobile-menu-item" data-view="inventory" type="button"><span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="5" height="5" rx=".7"/><rect x="10.5" y="4" width="5" height="5" rx=".7"/><rect x="17" y="4" width="3" height="5" rx=".7"/><rect x="4" y="10.5" width="5" height="5" rx=".7"/><rect x="10.5" y="10.5" width="5" height="5" rx=".7"/><rect x="17" y="10.5" width="3" height="5" rx=".7"/><rect x="4" y="17" width="5" height="3" rx=".7"/><rect x="10.5" y="17" width="5" height="3" rx=".7"/><rect x="17" y="17" width="3" height="3" rx=".7"/></svg></span>Stok</button>
         </div></div>
-        <div class="mobile-menu-section"><span>ANALISIS</span><div class="mobile-menu-grid">
+        <div class="mobile-menu-section"><span>KEUANGAN &amp; LAPORAN</span><div class="mobile-menu-grid">
           <button class="mobile-menu-item" data-view="sales-report" type="button"><span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V4M4 20h17"/><rect x="7" y="12" width="3" height="6" rx=".5"/><rect x="12" y="8" width="3" height="10" rx=".5"/><rect x="17" y="5" width="3" height="13" rx=".5"/></svg></span>Laporan</button>
-        </div></div>
-        <div class="mobile-menu-section"><span>KEUANGAN</span><div class="mobile-menu-grid">
+        
           <button class="mobile-menu-item" data-view="finance" type="button"><span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 19.5V5.5M4 19.5h16M8 16v-4M12 16V7M16 16v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>Keuangan</button>
         </div></div>
         <div class="mobile-menu-section"><span>PENGELOLAAN</span><div class="mobile-menu-grid">
@@ -2301,6 +2403,8 @@
       const target=$('view-'+view);
       if(!target)return;
       currentView=view;
+      $('appScreen').classList.toggle('cashier-mode',view==='sales');
+      $('exitCashier').classList.toggle('hidden',view!=='sales');
       updateCurrentViewTitle(view);
       updateSaleCartBar();
       document.querySelectorAll('.view').forEach(el=>el.classList.add('hidden'));
@@ -4733,7 +4837,7 @@
  const n=d.unknownCostCount+d.missingLoss, provisional=n>0;
  const amount=provisional?roundSaleMoney(d.revenue-d.hpp-d.expenseTotal-d.knownStockLoss):d.operatingProfit;
  const row=(name,value,partial=false)=>`<div class="ledger-row"><span>${name}${partial?' · sebagian':''}</span><b>${value===null?'Belum diketahui':money(value)}</b></div>`;
- return `<div class="ledger-hero"><span>${provisional?'Selisih sementara':'Hasil usaha'}</span><strong>${money(amount)}</strong>${provisional?'<small>Biaya yang belum diketahui belum dihitung.</small>':'<small>Setelah biaya operasional dan kerugian stok</small>'}</div><div class="ledger-list">${row('Penjualan bersih',d.revenue)}${row('Modal barang terjual',d.unknownCostCount&&!d.knownHppCount?null:d.hpp,d.unknownCostCount&&d.knownHppCount)}${row('Biaya operasional',d.expenseTotal)}${row('Kerugian stok',d.missingLoss&&!d.knownLossCount?null:d.knownStockLoss,d.missingLoss&&d.knownLossCount)}</div>`;
+ return `<div class="ledger-hero"><span>${provisional?'Selisih sementara':'Hasil usaha bersih'}</span><strong>${money(amount)}</strong>${provisional?'<small>Belum final · modal yang belum diketahui belum dihitung.</small>':'<small>Setelah modal, biaya operasional dan kerugian stok; bukan saldo kas.</small>'}</div><div class="ledger-list">${row('Penjualan bersih',d.revenue)}${row('Modal barang terjual',d.unknownCostCount&&!d.knownHppCount?null:d.hpp,d.unknownCostCount&&d.knownHppCount)}${row('Biaya operasional',d.expenseTotal)}${row('Kerugian stok',d.missingLoss&&!d.knownLossCount?null:d.knownStockLoss,d.missingLoss&&d.knownLossCount)}</div>`;
 }
 function renderLedgerTrend(data,range){
  const host=$('financeTrendChart'),metric=$('ledgerMetric').value;
@@ -4759,7 +4863,7 @@ function renderFinancePage(data,range){
  $('financeSummary').innerHTML=financeOverview(data);
  $('financeNotice').classList.add('hidden');
  $('ledgerReports').classList.remove('hidden');
- $('ledgerMissing').textContent='Periksa '+data.missingCostDetails.length+' catatan tanpa modal';
+ $('ledgerMissing').textContent=data.missingCostDetails.length+' catatan modal belum lengkap · Lihat rincian';
  renderFinanceCostDetails(data);
  const breakdown=[['Penjualan sebelum retur',data.revenue+data.returnValue],['Retur penjualan',data.returnValue],['Penjualan bersih',data.revenue],['Modal barang terjual (FIFO)',data.unknownCostCount?null:data.hpp],['Laba kotor',data.grossProfit],['Biaya operasional',data.expenseTotal],['Kerugian stok',data.stockLoss],['Hasil usaha',data.operatingProfit]];
  $('ledgerBreakdown').innerHTML=breakdown.map(([name,v])=>`<div class="ledger-row"><span>${name}</span><b>${v==null?'Menunggu modal':money(roundSaleMoney(v))}</b></div>`).join('')+`<p>${esc(data.lossDetail)}</p><p>Laba kotor dihitung dari penjualan bersih dikurangi modal barang yang terjual. Hasil usaha juga memperhitungkan biaya operasional dan kerugian stok. Penjualan mencakup piutang.</p>`;
@@ -6652,6 +6756,9 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       $('mobileMenuPanel').setAttribute('aria-hidden',String(!open));
       document.body.classList.toggle('menu-open',open);
     }
+    $('exitCashier').addEventListener('click',()=>navigate('dashboard'));
+    $('dashboardOpenCashier').addEventListener('click',()=>navigate('sales'));
+    $('financeAddExpense').addEventListener('click',()=>{const d=$('expenseEntry');d.open=true;d.scrollIntoView({block:'nearest',behavior:'auto'});$('expenseCategory').focus({preventScroll:true});});
     $('mobileMenuToggle').addEventListener('click',()=>{
       setMobileMenuOpen($('mobileMenuPanel').classList.contains('hidden'));
     });
