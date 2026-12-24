@@ -1530,7 +1530,7 @@
 #ledgerReports{border-radius:12px;overflow:hidden;margin-top:12px;border:1px solid var(--line)}
 #ledgerReports .ledger-fold{margin:0;border:0;border-radius:0}
 #ledgerReports .ledger-fold+.ledger-fold{border-top:1px solid var(--line)}
-#ledgerMetric{padding:8px;border:1px solid var(--line);border-radius:8px;background:white;color:inherit;font-size:13px}
+
 .ledger-bar{flex-wrap:wrap;padding:8px 0;gap:4px}
 .ledger-bar div{width:100%;height:5px;background:#edf2ef;border-radius:5px}
 .ledger-bar i{display:block;height:100%;border-radius:5px}
@@ -1707,6 +1707,32 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
 .shop-dot{position:absolute;width:10px;height:10px;border:2px solid white;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
 .shop-chart-label{padding-left:52px;margin-bottom:6px;font-size:11px}
 @media(prefers-reduced-motion:no-preference){.shop-chart-path{stroke-dasharray:1;animation:shop-chart-reveal .35s ease-out}@keyframes shop-chart-reveal{from{stroke-dashoffset:1}}}
+
+#financeSummary .ledger-hero.pending-profit{background:#105c40}
+.finance-compare{display:grid;gap:12px;min-width:0;font-size:13px}
+.finance-compare-key{display:flex;flex-wrap:wrap;gap:6px}
+.finance-compare-key button{font:inherit;font-weight:600;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 10px;border:1px solid #cfded5;border-radius:8px;background:#fff;color:#24382f;cursor:pointer}
+.finance-compare-key button[aria-pressed=false]{opacity:.52;background:#f4f7f5;border-style:dashed}
+.finance-compare-swatch{width:9px;height:9px;flex:none;border-radius:50%;background:var(--series)}
+.finance-compare .shop-chart-grid{grid-template-columns:62px minmax(0,1fr);gap:3px;margin:0}
+.finance-compare .shop-chart-axis{position:relative;display:block;padding:0;font-size:11px}
+.finance-compare .shop-chart-axis span{position:absolute;right:3px;transform:translateY(-50%);white-space:nowrap}
+.finance-compare .shop-chart-touch svg{height:184px;overflow:visible}
+.finance-compare .shop-chart-touch:focus-visible{outline:2px solid #16784b;outline-offset:3px}
+.finance-compare-x{position:relative;height:18px;margin-left:65px;font-size:10px;color:#62736a}
+.finance-compare-x span{position:absolute;white-space:nowrap;transform:translateX(-50%)}
+.finance-compare-x span:first-child{transform:none}
+.finance-compare-x span:last-child{transform:translateX(-100%)}
+.finance-compare-x span:only-child{transform:translateX(-50%)}
+.finance-compare-detail{border:1px solid #e0e8e2;background:#f6f9f7;border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.finance-compare-date{font-weight:700;color:#1f392e}
+.finance-compare-values{display:grid;gap:5px}
+.finance-compare-value{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.finance-compare-value span{display:flex;align-items:center;gap:6px;min-width:0;color:#41584c}
+.finance-compare-value b{font-size:13px;text-align:right;overflow-wrap:anywhere}
+.finance-compare-note{color:#775322;font-size:12px;line-height:1.4;margin:0}
+@media(max-width:380px){.finance-compare-key button{padding:6px 8px;font-size:12px}.finance-compare .shop-chart-grid{grid-template-columns:55px minmax(0,1fr)}.finance-compare-x{margin-left:58px}.finance-compare .shop-chart-touch svg{height:160px}}
+@media(prefers-reduced-motion:no-preference){.finance-compare .compare-path{animation:compare-appear .25s ease-out}@keyframes compare-appear{from{opacity:.15}to{opacity:1}}}
 </style>
 </head>
 <body>
@@ -2023,7 +2049,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
           </div><div class="form-actions"><button class="btn btn-primary" id="saveExpense" type="submit">Simpan pengeluaran</button></div></form></div></details>
 <div id="ledgerReports">
 <details id="financeBreakdownPanel" class="ledger-fold" open><summary>Rincian laba rugi</summary><div class="ledger-body" id="ledgerBreakdown"></div></details>
-<details id="financeTrendPanel" class="ledger-fold" open><summary>Tren keuangan</summary><div class="ledger-body"><select id="ledgerMetric" aria-label="Angka yang ditampilkan"><option value="revenue">Penjualan bersih</option><option value="profit">Laba/rugi</option><option value="hpp">Modal terjual</option><option value="expenses">Biaya operasional</option></select><div id="financeTrendChart"></div></div></details>
+<details id="financeTrendPanel" class="ledger-fold" open><summary>Tren keuangan</summary><div class="ledger-body"><div id="financeTrendChart"></div></div></details>
 <details class="ledger-fold"><summary>Laba kotor per produk</summary><div class="ledger-body"><div id="financeProfitProducts" class="finance-profit-list"></div></div></details>
 <details id="expenseHistory" class="ledger-fold"><summary>Riwayat pengeluaran</summary><div class="ledger-body"><div id="financeExpenseChart"></div><div id="financeExpenseList"></div></div></details>
 </div></section>
@@ -4961,7 +4987,80 @@ function drawShopTrend(host,daily,range,metric='revenue'){
  touch.onpointermove=touch.onpointerdown=e=>{const box=touch.getBoundingClientRect();select(Math.round(((e.clientX-box.left)/box.width*400-10)/380*(points.length-1)));};
  touch.onkeydown=e=>{if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();select(e.key==='Home'?0:e.key==='End'?points.length-1:index+(e.key==='ArrowRight'?1:-1));}};select(index);
 }
-function renderLedgerTrend(data,range){drawShopTrend($('financeTrendChart'),data.daily,range,$('ledgerMetric').value);}
+function buildFinanceComparePoints(daily,range){
+ const first=Date.parse(range.from),last=Date.parse(range.to),day=86400000,days=Math.round((last-first)/day)+1;
+ if(!Number.isFinite(days)||days<1||days>36600)return [];
+ const width=days<=31?1:days<=126?7:0,rows=new Map();
+ const key=t=>width?Math.floor((t-first)/day/width):new Date(t).toISOString().slice(0,7);
+ const fmt=(t,month=false)=>new Intl.DateTimeFormat('id-ID',month?{month:'short',year:'2-digit',timeZone:'UTC'}:{day:'numeric',month:'short',timeZone:'UTC'}).format(t);
+ for(let t=first;t<=last;){
+  const d=new Date(t),end=Math.min(last,width?t+(width-1)*day:Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0));
+  rows.set(key(t),{key:String(t),label:width===7&&end>t?fmt(t)+' – '+fmt(end):fmt(t,!width),short:fmt(t,!width),revenue:0,hpp:0,profit:0,expenses:0,active:false});
+  t=end+day;
+ }
+ for(const d of daily){
+  const t=Date.parse(d.date);if(!Number.isFinite(t)||t<first||t>last)continue;
+  const row=rows.get(key(t));if(!row)continue;row.active=true;
+  for(const k of ['revenue','hpp','profit','expenses']){
+   if(row[k]===null)continue;
+   if(d[k]==null||!Number.isFinite(Number(d[k]))||k==='hpp'&&d.hppIncomplete)row[k]=null;
+   else row[k]+=Number(d[k]);
+  }
+ }
+ return [...rows.values()];
+}
+function drawFinanceComparison(host,data,range){
+ const points=buildFinanceComparePoints(data.daily||[],range);
+ if(!points.length||!points.some(p=>p.active)){host.innerHTML='<div class="empty">Belum ada aktivitas pada periode ini.</div>';return;}
+ const series=[{id:'revenue',label:'Penjualan',detail:'Penjualan bersih',color:'#087e54'},{id:'hpp',label:'HPP',detail:'Modal terjual (HPP)',color:'#397ab8'},{id:'profit',label:'Laba bersih',detail:'Laba/rugi bersih',color:'#d08024'},{id:'expenses',label:'Biaya',detail:'Biaya operasional',color:'#9265b0'}];
+ const old=host._comparisonState,rangeKey=range.from+'|'+range.to;
+ const state={visible:new Set(old?.visible||['revenue','hpp','profit']),rangeKey,key:old?.rangeKey===rangeKey?old.key:null};
+ host._comparisonState=state;
+ let selected=points.findIndex(p=>p.key===state.key);
+ if(selected<0){selected=points.length-1;while(selected>0&&!points[selected].active)selected--;}
+ const incomplete=points.some(p=>p.hpp===null||p.profit===null);
+ function paint(){
+  const active=series.filter(s=>state.visible.has(s.id)),values=points.flatMap(p=>active.map(s=>p[s.id])).filter(v=>v!==null);
+  let low=Math.min(0,...values),high=Math.max(0,...values);if(low===high)high=1;
+  const raw=(high-low)/4,pow=10**Math.floor(Math.log10(raw)),step=Math.max(1,([1,2,2.5,5,10].find(n=>n>=raw/pow)||10)*pow);
+  low=Math.floor(low/step)*step;high=Math.ceil(high/step)*step;
+  const x=i=>points.length===1?200:8+384*i/(points.length-1),y=v=>9+132*(high-v)/(high-low);
+  const ticks=[];for(let v=low;v<=high+step/100&&ticks.length<12;v+=step)ticks.push(Math.abs(v)<step/100?0:v);
+  const paths=active.map(s=>{
+   let path='',prev=null,dots='';
+   for(let i=0;i<points.length;i++){
+    const value=points[i][s.id];if(value===null){prev=null;continue;}
+    const p={x:x(i),y:y(value)},mid=prev?(prev.x+p.x)/2:0;
+    path+=prev?' C'+mid+','+prev.y+' '+mid+','+p.y+' '+p.x+','+p.y:' M'+p.x+','+p.y;
+    if(!prev||i===points.length-1||points[i+1][s.id]===null||points.length<=14)dots+='<circle cx="'+p.x+'" cy="'+p.y+'" r="2.1" fill="'+s.color+'"/>';
+    prev=p;
+   }
+   return '<path class="compare-path" d="'+path+'" stroke="'+s.color+'" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/>'+dots;
+  }).join('');
+  const axis=ticks.map(v=>'<span style="top:'+y(v)*100/150+'%">'+esc(compactMoney(v))+'</span>').join('');
+  const grids=ticks.map(v=>'<path d="M0,'+y(v)+' H400" stroke="'+(v===0?'#a8bcb1':'#dce6df')+'" '+(v===0?'':'stroke-dasharray="3 5"')+' vector-effect="non-scaling-stroke"/>').join('');
+  const labelIndices=[...new Set([0,Math.round((points.length-1)/3),Math.round((points.length-1)*2/3),points.length-1])];
+  const labels=labelIndices.map((i,j)=>'<span style="left:'+(labelIndices.length===1?50:j===0?0:j===labelIndices.length-1?100:x(i)/4)+'%">'+esc(points[i].short)+'</span>').join('');
+  host.innerHTML='<div class="finance-compare"><div class="finance-compare-key" aria-label="Pilih garis grafik">'+series.map(s=>'<button type="button" data-series="'+s.id+'" aria-pressed="'+state.visible.has(s.id)+'"><i class="finance-compare-swatch" style="--series:'+s.color+'"></i>'+s.label+'</button>').join('')+'</div><div class="shop-chart-grid"><div class="shop-chart-axis">'+axis+'</div><div class="shop-chart-touch" tabindex="0" role="slider" aria-label="Pilih tanggal grafik" aria-valuemin="1" aria-valuemax="'+points.length+'"><svg viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">'+grids+paths+'</svg><i class="shop-marker"></i>'+active.map(s=>'<i class="shop-dot" data-dot="'+s.id+'" style="background:'+s.color+'"></i>').join('')+'</div></div><div class="finance-compare-x">'+labels+'</div><div class="finance-compare-detail"><div class="finance-compare-date"></div><div class="finance-compare-values"></div></div>'+(incomplete?'<p class="finance-compare-note">Garis HPP atau laba terputus saat modal/kerugian stok belum lengkap. Bukan Rp0.</p>':'')+'</div>';
+  const touch=host.querySelector('.shop-chart-touch'),marker=host.querySelector('.shop-marker'),date=host.querySelector('.finance-compare-date'),detail=host.querySelector('.finance-compare-values');
+  function select(i){
+   selected=Math.max(0,Math.min(points.length-1,i));const p=points[selected];state.key=p.key;
+   date.textContent=p.label+(p.active?'':' · Tidak ada transaksi');
+   detail.innerHTML=active.map(s=>'<div class="finance-compare-value"><span><i class="finance-compare-swatch" style="--series:'+s.color+'"></i>'+s.detail+'</span><b>'+esc(p[s.id]===null?'Belum lengkap':money(roundSaleMoney(p[s.id])))+'</b></div>').join('')+(state.visible.has('profit')&&p.profit!==null&&p.revenue>0?'<div class="finance-compare-value"><span>Margin laba bersih</span><b>'+esc((p.profit/p.revenue*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%')+'</b></div>':'');
+   marker.style.left=x(selected)/4+'%';
+   for(const s of active){const dot=host.querySelector('[data-dot="'+s.id+'"]');dot.hidden=p[s.id]===null;dot.style.left=x(selected)/4+'%';if(p[s.id]!==null)dot.style.top=y(p[s.id])*100/150+'%';}
+   touch.setAttribute('aria-valuenow',selected+1);touch.setAttribute('aria-valuetext',p.label+' '+active.map(s=>s.label+' '+(p[s.id]===null?'belum lengkap':money(roundSaleMoney(p[s.id])))).join(', '));
+  }
+  const pointer=e=>{const box=touch.getBoundingClientRect();if(box.width>0)select(Math.round(((e.clientX-box.left)/box.width*400-8)/384*(points.length-1)));};
+  touch.onpointerdown=pointer;touch.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)pointer(e);};
+  touch.onkeydown=e=>{if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();select(e.key==='Home'?0:e.key==='End'?points.length-1:selected+(e.key==='ArrowRight'?1:-1));}};
+  for(const button of host.querySelectorAll('[data-series]'))button.onclick=()=>{const id=button.dataset.series;if(state.visible.has(id)){if(state.visible.size===1)return;state.visible.delete(id);}else state.visible.add(id);paint();host.querySelector('[data-series="'+id+'"]').focus({preventScroll:true});};
+  select(selected);
+ }
+ paint();
+}
+function renderLedgerTrend(data,range){drawFinanceComparison($('financeTrendChart'),data,range);}
+
 function renderFinancePage(data,range){
  financeLastData=data;$('financeRangeLabel').textContent=range.label;
  $('financeSummary').innerHTML=financeOverview(data);
@@ -4971,7 +5070,7 @@ function renderFinancePage(data,range){
  renderFinanceCostDetails(data);
  const breakdown=[['Penjualan sebelum retur',data.revenue+data.returnValue],['Retur penjualan',data.returnValue],['Penjualan bersih',data.revenue],['Modal barang terjual (FIFO)',data.unknownCostCount?null:data.hpp],['Laba kotor',data.grossProfit],['Biaya operasional',data.expenseTotal],['Kerugian stok',data.stockLoss],['Hasil usaha',data.operatingProfit]];
  $('ledgerBreakdown').innerHTML=breakdown.map(([name,v])=>`<div class="ledger-row"><span>${name}</span><b>${v==null?'Menunggu modal':money(roundSaleMoney(v))}</b></div>`).join('')+`<p>${esc(data.lossDetail)}</p><p>Laba kotor dihitung dari penjualan bersih dikurangi modal barang yang terjual. Hasil usaha juga memperhitungkan biaya operasional dan kerugian stok. Penjualan mencakup piutang.</p>`;
- $('ledgerMetric').onchange=()=>renderLedgerTrend(data,range);
+
  renderLedgerTrend(data,range);renderFinanceExpenseChart($('financeExpenseChart'),data.expenseCategories);renderFinanceProfitProducts($('financeProfitProducts'),data.productProfit);renderFinanceExpenses($('financeExpenseList'),data.expenses);
  document.querySelectorAll('[data-finance-period]').forEach(button=>button.classList.toggle('active',button.dataset.financePeriod===financePeriod));
 }
