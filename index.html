@@ -1613,7 +1613,7 @@
               <div class="field"><label for="productUnit">Satuan</label><select id="productUnit"><option value="pcs">pcs</option><option value="buah">buah</option><option value="bungkus">bungkus</option><option value="sachet">sachet</option><option value="botol">botol</option><option value="kaleng">kaleng</option><option value="renteng">renteng</option><option value="pak">pak</option><option value="pack">pack</option><option value="kotak">kotak</option><option value="lusin">lusin</option><option value="pasang">pasang</option><option value="batang">batang</option><option value="lembar">lembar</option><option value="kg">kg</option><option value="gram">gram</option><option value="liter">liter</option><option value="meter">meter</option><option value="roll">roll</option><option value="ikat">ikat</option><option value="karung">karung</option><option value="strip">strip</option><option value="__custom__">Lainnya…</option></select><input id="productUnitCustom" class="hidden" type="text" maxlength="30" placeholder="Tulis satuan"><span class="hint" id="productUnitHint">Pilih satuan produk.</span></div>
               <div class="field span-2"><label>Kode produk (opsional)</label><div id="productCodesList" class="product-code-editor"></div><button class="btn btn-secondary btn-small" id="addProductCode" type="button" style="justify-self:start">＋ Tambah kode</button><span class="hint">Boleh tanpa kode, satu kode, atau beberapa QR/barcode sekaligus. Kode yang dipindai atau diketik akan mengarah ke produk yang sama.</span><div id="codeStorageHint" class="code-storage-hint">Memeriksa dukungan penyimpanan kode…</div></div>
               <div class="field" id="sellingPriceField"><label for="sellingPrice">Harga jual (Rp) *</label><input id="sellingPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Contoh: 2000" required><span class="hint" id="sellingPriceHint">Harga jual ditentukan sendiri oleh pemilik toko.</span></div>
-              <div class="field" id="costPriceField"><label for="costPrice" id="costPriceLabel">Harga modal (Rp)</label><input id="costPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Opsional"><span class="hint" id="costPriceHint">Untuk produk yang tidak dipantau stoknya. Jika stok aktif, harga beli dicatat saat Barang Masuk.</span></div>
+              <div class="field" id="costPriceField"><label for="costPrice" id="costPriceLabel">Harga beli (Rp) *</label><input id="costPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Harga beli" required><span class="hint" id="costPriceHint">Harga beli per satuan produk.</span></div><div class="field" id="initialStockField"><label for="initialStock">Stok awal *</label><input id="initialStock" inputmode="decimal" placeholder="Contoh: 0 atau 250 gram" required><span class="hint">Isi jumlah fisik yang tersedia. Isi 0 jika belum ada barang.</span></div>
               <div id="priceWarning" class="price-warning span-2 hidden" role="status"></div>
               <div id="priceChangeNoteField" class="field span-2 price-change-note-field hidden"><label for="priceChangeNote">Catatan perubahan harga (opsional)</label><textarea id="priceChangeNote" maxlength="500" rows="2" placeholder="Contoh: harga pemasok naik, perubahan harga grosir, atau penyesuaian harga toko."></textarea><span class="hint">Dicatat pada riwayat harga jual/modal yang berubah.</span></div>
               <div class="field span-2"><label for="productPhoto">Foto produk (opsional)</label><input id="productPhoto" type="file" accept="image/jpeg,image/png,image/webp"><span class="file-hint">JPG, PNG, WEBP · Maks. 5 MB. Boleh kosong jika Catatan Produk diisi.</span></div>
@@ -1650,7 +1650,7 @@
           </div>
         </section>
 
-        <details id="inventorySettingsDetails" class="inventory-settings-accordion">
+        <div id="stockSetupNotice" class="connection-notice hidden"><span></span><button class="btn btn-secondary btn-small" type="button" data-stock-action="open-settings">Lengkapi produk</button></div><details id="inventorySettingsDetails" class="inventory-settings-accordion">
           <summary>
             <span><strong>Pengaturan stok</strong><small>Aktifkan produk yang ingin dipantau dan atur batas stok minimum.</small></span>
             <span class="settings-chevron" aria-hidden="true">⌄</span>
@@ -2699,8 +2699,10 @@
       input.disabled=tracked;
       input.readOnly=false;
       input.classList.remove('cost-price-readonly');
-      if(label)label.textContent='Harga modal (Rp)';
-      if(hint)hint.textContent='Untuk produk tanpa pemantauan stok. Jika stok aktif, harga beli dicatat saat menambah stok.';
+      input.required=!tracked;input.placeholder='Harga beli per satuan';
+      if(label)label.textContent='Harga beli (Rp) *';
+      if(hint)hint.textContent='Harga beli per satuan. Untuk stok aktif, modal disimpan per batch FIFO.';
+      $('initialStockField').classList.toggle('hidden',!!product);$('initialStock').disabled=!!product;$('initialStock').required=!product;
     }
     function updateSellingPriceField(product=null){
       const input=$('sellingPrice'),field=$('sellingPriceField'),hint=$('sellingPriceHint');
@@ -2796,11 +2798,14 @@
         const hasPhoto=!!file||!!oldProduct?.photo_path;
         const legacyWithoutSearchHelp=!!oldProduct&&!oldProduct.photo_path&&!String(oldProduct.notes||'').trim();
         if(!name||!category||!Number.isFinite(selling)||selling<0)throw new Error('Periksa nama, kategori, dan harga jual.');
-        if(oldProduct&&inventoryEnabled(oldProduct)&&unit!==oldProduct.unit)throw new Error('Satuan produk tidak dapat diubah saat stok aktif. Nonaktifkan pemantauan stok terlebih dahulu jika satuan memang harus diganti.');
+        if(oldProduct&&inventoryEnabled(oldProduct)&&unit!==oldProduct.unit)throw new Error('Satuan produk dengan stok aktif tidak dapat diubah agar riwayat stok tetap akurat.');
         if(!unit||unit.length>30)throw new Error('Isi satuan produk maksimal 30 karakter.');
-        if(!hasPhoto&&!notes&&!legacyWithoutSearchHelp)throw new Error('Tambahkan foto atau isi Catatan Produk.');
+        
         if(notes.length>1000)throw new Error('Catatan Produk maksimal 1.000 karakter.');
+        if((!oldProduct||!inventoryEnabled(oldProduct))&&cost===null)throw new Error('Harga beli wajib diisi.');
         if(cost!==null&&(!Number.isFinite(cost)||cost<0))throw new Error('Harga modal tidak valid.');
+        const initial=oldProduct?null:parseQuantityInput($('initialStock').value,unit,{allowZero:true});
+        if(!oldProduct&&(!Number.isFinite(initial)||initial<0||(!isFractionalUnit(unit)&&!Number.isInteger(initial))))throw new Error('Stok awal tidak valid.');
         validateProductCodes(codes,editingId);
         if(LOCAL_PREVIEW){
           // Local preview is deliberately isolated: no product writes or photo uploads reach the live Supabase project.
@@ -2820,7 +2825,9 @@
             appendLocalPriceHistory(state,editingId,'cost',oldProduct.cost_price,cost,priceChangeNote);
           }else{
             const localId=`local-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
-            state.newProducts.push({id:localId,owner_id:currentUser.id,name,category,unit,barcode,selling_price:selling,cost_price:cost,notes,photo_path:null,photo_url:'',created_at:now,updated_at:now,codes});
+            state.newProducts.push({id:localId,owner_id:currentUser.id,name,category,unit,barcode,selling_price:selling,cost_price:initial===0?cost:null,notes,photo_path:null,photo_url:'',created_at:now,updated_at:now,codes});
+            const inv=readInventoryLocalState(),batchId=makeLocalId('fifo-opening');inv.inventory[localId]={product_id:localId,stock_enabled:true,current_quantity:initial,minimum_quantity:0,allow_fraction:isFractionalUnit(unit),cost_basis_complete:true,created_at:now,updated_at:now};
+            if(initial>0){inv.batches.push({id:batchId,product_id:localId,purchase_date:now.slice(0,10),purchase_quantity:initial,purchase_unit:unit,conversion_factor:1,base_quantity:initial,base_unit:unit,unit_cost:cost,total_cost:initial*cost,base_unit_cost:cost,remaining_quantity:initial,selling_unit_price:selling,cost_known:true,batch_type:'opening',created_at:now});inv.movements.unshift({id:makeLocalId('opening'),product_id:localId,batch_id:batchId,movement_type:'opening',quantity_delta:initial,quantity_before:0,quantity_after:initial,entered_quantity:initial,entered_unit:unit,conversion_factor:1,note:'Stok awal',created_at:now});}inv.fifo_migrated=true;writeInventoryLocalState(inv);
           }
           writeLocalPreviewState(state);
           resetProductForm();await loadProducts();navigate('products');
@@ -2856,15 +2863,14 @@
           if(file&&old.photo_path){const {error:removeError}=await client.storage.from('product-photos').remove([old.photo_path]);if(removeError)console.warn('Foto lama belum terhapus:',removeError.message);}
           notify('Produk berhasil diperbarui.');
         }else{
-          const {data,error}=await client.from('products').insert({owner_id:currentUser.id,name,category,unit,barcode,selling_price:selling,cost_price:cost,notes}).select().single();
-          if(error)throw error;
+          const created=await client.rpc('tmk_create_stocked_product',{p_product:{name,category,unit,barcode,selling_price:selling,notes},p_initial:initial,p_cost:cost,p_fraction:isFractionalUnit(unit)});
+          if(created.error)throw created.error;const data={id:created.data};
           try{
             if(productCodesTableAvailable)await replaceProductCodes(data.id,codes);
             if(file){uploadedPath=await uploadPhoto(file,data.id);const {error:updateError}=await client.from('products').update({photo_path:uploadedPath}).eq('id',data.id);if(updateError)throw updateError;}
           }catch(saveError){
-            await client.from('products').delete().eq('id',data.id);
             if(uploadedPath)await client.storage.from('product-photos').remove([uploadedPath]);
-            throw saveError;
+            console.warn('Produk dan stok tersimpan, metadata tambahan gagal:',saveError);notify('Produk dan stok tersimpan. Periksa foto atau kode melalui Edit Produk.','error');resetProductForm();await loadProducts();navigate('products');return;
           }
           notify('Produk berhasil ditambahkan.');
         }
@@ -3361,9 +3367,9 @@
     }
     function renderInventorySettingsCard(product){
       const active=inventoryEnabled(product),wasTracked=!!product.inventory;
-      const stateLabel=active?'Stok aktif':wasTracked?'Stok nonaktif':'Belum diaktifkan';
+      const stateLabel=active?(product.inventory?.cost_basis_complete===false?'Modal perlu dilengkapi':'Stok aktif'):'Perlu dilengkapi';
       const canReactivate=LOCAL_PREVIEW||inventoryUsabilityAvailable||!wasTracked;
-      const buttonLabel=active?'Atur':wasTracked?(canReactivate?'Aktifkan lagi':'Perlu V2.1.0'):'Aktifkan';
+      const buttonLabel=active?'Atur':canReactivate?'Lengkapi stok':'Perlu V2.1.0';
       return `<article class="inventory-setting-row">
         <div class="inventory-setting-main">
           ${photoMarkup(product,true)}
@@ -3410,7 +3416,7 @@
         notice?.classList.remove('hidden');
         if(notice)notice.textContent='Migrasi V2.3.0 belum dipasang. Stok tetap dapat dilihat, tetapi edit harga per kelompok stok belum tersedia.';
       }else notice?.classList.add('hidden');
-      const tracked=products.filter(inventoryEnabled);
+      const tracked=products.filter(inventoryEnabled);const incomplete=products.filter(p=>!inventoryEnabled(p)||p.inventory?.cost_basis_complete===false||p.inventory?.fifo_consistent===false);const setup=$('stockSetupNotice');if(setup){setup.classList.toggle('hidden',!incomplete.length);setup.querySelector('span').textContent=incomplete.length+' produk perlu dilengkapi. Lengkapi stok fisik dan modal sebelum dijual.';}
       const low=tracked.filter(product=>inventoryStatus(product)==='low');
       const empty=tracked.filter(product=>inventoryStatus(product)==='zero');
       $('inventoryTrackedCount').textContent=tracked.length;
@@ -3505,9 +3511,9 @@
         <form id="enableStockForm" data-product-id="${esc(product.id)}">
           <p class="muted" style="font-size:12px;margin:0 0 12px">Produk: <b>${esc(product.name)}</b>. ${reactivating?'Masukkan jumlah fisik yang benar-benar ada sekarang. Penjualan saat stok nonaktif tidak dipantau. Riwayat stok lama tetap disimpan.':'Masukkan jumlah fisik yang benar-benar tersedia sekarang.'}</p>
           <div class="inventory-enable-fields">
-            <div class="field"><label for="openingStockQuantity">${reactivating?'Jumlah stok fisik saat ini':'Stok awal'} (${esc(product.unit||'pcs')}) *</label><input id="openingStockQuantity" type="text" inputmode="decimal" value="${reactivating?'':'0'}" placeholder="Contoh: 250 gram atau 0,25 ${esc(product.unit||'kg')}" required></div>
+            <div class="field"><label for="openingStockQuantity">${reactivating?'Jumlah stok fisik saat ini':'Stok awal'} (${esc(product.unit||'pcs')}) *</label><input id="openingStockQuantity" type="text" inputmode="decimal" value="" placeholder="Contoh: 250 gram atau 0,25 ${esc(product.unit||'kg')}" required></div>
             <div class="field"><label for="minimumStockQuantity">Peringatan stok menipis (${esc(product.unit||'pcs')})</label><input id="minimumStockQuantity" type="text" inputmode="decimal" value="0" placeholder="Contoh: 500 gram atau 0,5 ${esc(product.unit||'kg')}"><span class="hint">Isi 0 jika tidak ingin peringatan.</span></div>
-            <div class="field"><label for="openingStockCost">Harga modal per ${esc(product.unit||'pcs')} (opsional)</label><input id="openingStockCost" type="number" min="0" step="1" value="${product.cost_price??''}" placeholder="Contoh: 5000"><span class="hint">Isi jika harga modal barang yang tersedia sudah diketahui.</span></div>
+            <div class="field"><label for="openingStockCost">Harga modal per ${esc(product.unit||'pcs')} *</label><input required id="openingStockCost" type="number" min="0" step="1" value="" placeholder="Contoh: 5000"><span class="hint">Masukkan harga beli berdasarkan bukti pembelian. Jangan menebak.</span></div>
           </div>
           <p class="inventory-form-note">${fractional?'Ketik jumlah bebas, misalnya 250 gram, 0,25 kg, atau 1,35 liter.':'Ketik jumlah dalam satuan produk.'} ${reactivating?'Stok lama tidak dihitung ulang. Aplikasi memulai pemantauan dari jumlah fisik yang Anda masukkan.':''}</p>
           <div class="form-actions"><button class="btn btn-ghost" type="button" data-stock-action="back-settings">Batal</button><button class="btn btn-primary" type="submit">${reactivating?'Aktifkan lagi':'Aktifkan stok'}</button></div>
@@ -3535,7 +3541,7 @@
           </div>
           <p class="inventory-form-note">${fractional?'Jumlah pecahan diperbolehkan otomatis untuk satuan ini.':'Jumlah barang memakai bilangan utuh secara otomatis.'} Pengaturan ini hanya mengubah batas peringatan stok.</p>
           <div class="form-actions"><button class="btn btn-ghost" type="button" id="cancelInventorySettings">Batal</button><button class="btn btn-primary" type="submit">Simpan</button></div>
-          ${LOCAL_PREVIEW||inventoryUsabilityAvailable?`<button class="btn btn-danger btn-block" style="margin-top:12px" type="button" data-stock-action="disable" data-stock-product="${esc(product.id)}">Nonaktifkan pemantauan stok</button>`:'<p class="inventory-form-note">Pasang migrasi V2.1.0 untuk menonaktifkan pemantauan stok.</p>'}
+          
         </form>`;
       $('cancelInventorySettings').addEventListener('click',()=>{$('modalBackdrop').classList.add('hidden');});
       $('modalBackdrop').classList.remove('hidden');
@@ -3574,7 +3580,7 @@
       const costValue=$('openingStockCost').value.trim()===''?null:Number($('openingStockCost').value);
       if(!Number.isFinite(initial)||initial<0||!Number.isFinite(minimum)||minimum<0)throw new Error('Periksa jumlah stok dan batas minimum.');
       if(!allowFraction&&(!Number.isInteger(initial)||!Number.isInteger(minimum)))throw new Error('Satuan produk ini menggunakan jumlah utuh. Masukkan angka tanpa pecahan.');
-      if(costValue!==null&&(!Number.isFinite(costValue)||costValue<0))throw new Error('Harga modal stok awal tidak valid.');
+      if(costValue===null||!Number.isFinite(costValue)||costValue<0)throw new Error('Harga modal stok awal tidak valid.');
       if(LOCAL_PREVIEW){
         const state=readInventoryLocalState();
         const existing=state.inventory[productId]||null;
@@ -3597,7 +3603,7 @@
         }
         state.fifo_migrated=true;
         writeInventoryLocalState(state);
-        if(product.cost_price!==null&&product.cost_price!==undefined&&product.cost_price!==''){localUpdateProduct(productId,{cost_price:null},'Modal dipindahkan ke batch stok awal FIFO');product.cost_price=null;}
+        localUpdateProduct(productId,{cost_price:initial===0?costValue:null},'Modal stok awal FIFO');product.cost_price=initial===0?costValue:null;
       }else{
         if(!inventorySchemaAvailable)throw new Error('Migrasi persediaan V1.6.0 belum dipasang di Supabase.');
         const {error}=await client.rpc('set_product_inventory',{p_product_id:productId,p_initial_quantity:initial,p_minimum_quantity:minimum,p_allow_fraction:allowFraction,p_initial_unit_cost:costValue});
@@ -3611,31 +3617,7 @@
       notify('Pengelolaan stok berhasil diaktifkan.');
       }finally{form.dataset.submitting='0';setBusy(button,false);}
     }
-    async function disableInventoryTracking(productId){
-      const product=products.find(item=>item.id===productId);
-      if(!product||!inventoryEnabled(product))return;
-      if(!LOCAL_PREVIEW&&!inventoryUsabilityAvailable)throw new Error('Pasang migrasi V2.1.0 sebelum menonaktifkan stok.');
-      const quantity=Number(product.inventory?.current_quantity||0);
-      const message=quantity>0
-        ?`Stok ${product.name} masih tercatat ${formatQuantity(quantity)} ${product.unit||'pcs'}. Jika dinonaktifkan, produk tetap bisa dijual, tetapi jumlah stok tidak akan berkurang otomatis. Riwayat stok disimpan. Jika nanti diaktifkan lagi, Anda perlu memasukkan jumlah fisik terbaru.
-
-Lanjutkan?`
-        :`Nonaktifkan pemantauan stok untuk ${product.name}? Produk tetap bisa dijual, tetapi jumlah stok tidak akan dipantau. Riwayat lama tetap disimpan.`;
-      if(!await appConfirm({title:'Nonaktifkan pemantauan stok?',message,confirmLabel:'Nonaktifkan',danger:true}))return;
-      if(LOCAL_PREVIEW){
-        const state=readInventoryLocalState(),inv=state.inventory[productId];
-        if(!inv?.stock_enabled)throw new Error('Pengelolaan stok produk sudah nonaktif.');
-        inv.stock_enabled=false;inv.updated_at=new Date().toISOString();
-        writeInventoryLocalState(state);
-      }else{
-        const {error}=await client.rpc('disable_product_inventory',{p_product_id:productId});
-        if(error)throw error;
-      }
-      product.inventory={...(product.inventory||{}),stock_enabled:false,updated_at:new Date().toISOString()};
-      $('modalBackdrop').classList.add('hidden');
-      renderInventorySettings();renderInventoryView();renderSaleProductResults();
-      notify('Pemantauan stok dinonaktifkan. Produk tetap bisa dijual.');
-    }
+    async function disableInventoryTracking(){notify('Stok wajib aktif untuk semua barang toko.','error');}
     function openPurchaseForm(productId){
       if(!LOCAL_PREVIEW&&!inventoryFifoAvailable){notify('Database belum siap memakai FIFO. Periksa pemasangan migrasi terlebih dahulu.','error');return;}
       const product=products.find(item=>item.id===productId);
@@ -4138,6 +4120,7 @@ Lanjutkan?`
     function openWeightEntry(productId,fromCart=false,onScannerResult=null){
       const product=products.find(row=>row.id===productId);
       if(!product||!isWeightUnit(product.unit))return;
+      if(!inventoryEnabled(product)){notify('Lengkapi stok dan harga beli produk terlebih dahulu.','error');return;}
       const existing=saleCart.find(row=>row.product_id===productId);
       const returnToCart=fromCart||saleCartModalOpen;
       resetSaleCartModalState();
@@ -4226,6 +4209,7 @@ Lanjutkan?`
     }
     function addToSaleCart(productId,onScannerResult=null){
       const product=products.find(row=>row.id===productId);if(!product){notify('Produk tidak ditemukan.','error');return false;}
+      if(!inventoryEnabled(product)){notify('Lengkapi stok dan harga beli di menu Stok sebelum menjual.','error');return false;}
       if(inventoryEnabled(product)&&!inventoryFifoAvailable){notify('Database belum memakai FIFO. Pasang migrasi V2.0.0 terlebih dahulu.','error');return false;}
       if(inventoryEnabled(product)&&product.inventory?.fifo_consistent===false){notify('Jumlah stok dan rincian batch belum cocok. Periksa riwayat stok sebelum menjual.','error');return false;}
       if(isWeightUnit(product.unit)){openWeightEntry(productId,false,onScannerResult);return true;}
@@ -4271,11 +4255,11 @@ Lanjutkan?`
         return;
       }
       host.innerHTML=matches.map(product=>{
-        const stock=inventoryEnabled(product)?`Stok ${formatQuantity(product.inventory.current_quantity)} ${esc(product.unit)}`:'Stok tidak dipantau · tanpa FIFO';
+        const stock=inventoryEnabled(product)?`Stok ${formatQuantity(product.inventory.current_quantity)} ${esc(product.unit)}`:'Lengkapi stok di menu Stok';
         const stockLimit=inventoryEnabled(product)?Number(product.inventory.current_quantity||0):Infinity;
         const selected=saleCart.find(row=>row.product_id===product.id);
         const quantity=Number(selected?.quantity||0);
-        const disabled=inventoryEnabled(product)&&(stockLimit<=quantity||!inventoryFifoAvailable||product.inventory?.fifo_consistent===false);
+        const disabled=!inventoryEnabled(product)||stockLimit<=quantity||!inventoryFifoAvailable||product.inventory?.fifo_consistent===false;
         const step=isFractionalUnit(product.unit)?'any':'1';
         const oldestBatch=inventoryEnabled(product)?getProductFifoBatches(product)[0]:null;
         const displayPrice=oldestBatch?Number(oldestBatch.selling_unit_price||0):Number(product.selling_price||0);
@@ -4284,14 +4268,14 @@ Lanjutkan?`
           ?`<button class="sales-photo-preview" type="button" data-sale-photo-preview="${esc(product.id)}" aria-label="Lihat foto ${esc(product.name)}">${photoMarkup(product,true)}</button>`
           :photoMarkup(product,true);
         const quantityControl=isWeightUnit(product.unit)
-          ?`<button type="button" class="sales-add-product sale-weight-button" data-sale-weight="${esc(product.id)}" ${!quantity&&disabled?'disabled':''} aria-label="Atur berat ${esc(product.name)}">${quantity>0?esc(formatWeight(quantity,product.unit)):disabled?'Stok tidak tersedia':'Timbang'}</button>`
+          ?`<button type="button" class="sales-add-product sale-weight-button" data-sale-weight="${esc(product.id)}" ${!quantity&&disabled?'disabled':''} aria-label="Atur berat ${esc(product.name)}">${quantity>0?esc(formatWeight(quantity,product.unit)):disabled?!inventoryEnabled(product)?'Lengkapi stok':'Stok tidak tersedia':'Timbang'}</button>`
           :quantity>0
           ?`<div class="sales-inline-quantity" aria-label="Jumlah beli ${esc(product.name)}">
               <button type="button" aria-label="Kurangi jumlah ${esc(product.name)}" data-sale-step="-1" data-sale-product="${esc(product.id)}">−</button>
               <input class="quantity-free-input" type="text" inputmode="decimal" value="${esc(formatQuantity(quantity))}" placeholder="Jumlah ${esc(product.unit||'pcs')}" title="Ketik jumlah bebas, contoh 250 gram atau 0,25 kg" aria-label="Jumlah beli ${esc(product.name)}" data-sale-product-quantity="${esc(product.id)}">
               <button type="button" aria-label="Tambah jumlah ${esc(product.name)}" data-sale-step="1" data-sale-product="${esc(product.id)}" ${disabled?'disabled':''}>+</button>
             </div>`
-          :`<button type="button" class="sales-add-product ${disabled?'disabled':''}" data-sale-step="1" data-sale-product="${esc(product.id)}" ${disabled?'disabled':''}>${inventoryEnabled(product)&&stockLimit<=0?'Stok habis':product.inventory?.fifo_consistent===false?'Periksa stok':'+ Tambah'}</button>`;
+          :`<button type="button" class="sales-add-product ${disabled?'disabled':''}" data-sale-step="1" data-sale-product="${esc(product.id)}" ${disabled?'disabled':''}>${!inventoryEnabled(product)?'Lengkapi stok':stockLimit<=0?'Stok habis':product.inventory?.fifo_consistent===false?'Periksa stok':'+ Tambah'}</button>`;
         return `<article class="sales-product-result" data-sale-product-row="${esc(product.id)}">
           ${salePhoto}
           <div class="product-info">
@@ -4426,6 +4410,7 @@ Lanjutkan?`
       const raw=String(target.value??'').trim();
       let value=0;try{value=raw===''?0:parseQuantityInput(raw,product.unit,{allowZero:true});}catch(error){notify(error.message,'error');renderSaleProductResults();return;}
       if(!Number.isFinite(value)||value<0){notify('Masukkan jumlah yang benar.','error');renderSaleProductResults();return;}
+      if(value>0&&!inventoryEnabled(product)){notify('Lengkapi stok dan harga beli produk terlebih dahulu.','error');renderSaleProductResults();return;}
       if(value>0&&inventoryEnabled(product)&&value>Number(product.inventory?.current_quantity||0)){notify(`Stok hanya ${formatQuantity(product.inventory.current_quantity)} ${product.unit}.`,'error');renderSaleProductResults();return;}
       const existing=saleCart.find(row=>row.product_id===productId);
       if(value===0){saleCart=saleCart.filter(row=>row.product_id!==productId);}
@@ -4441,6 +4426,7 @@ Lanjutkan?`
       const increment=quantityStepForUnit(product.unit);
       const next=Number((Number(item?.quantity||0)+Number(delta||0)*increment).toFixed(4));
       if(next<=0){saleCart=saleCart.filter(row=>row.product_id!==productId);renderSaleCart();renderSaleProductResults();return;}
+      if(!inventoryEnabled(product)){notify('Lengkapi stok dan harga beli produk terlebih dahulu.','error');return;}
       if(!isFractionalUnit(product.unit)&&!Number.isInteger(next)){notify(`Jumlah ${product.unit} harus bilangan utuh.`,'error');return;}
       if(inventoryEnabled(product)&&next>Number(product.inventory?.current_quantity||0)){notify(`Stok hanya ${formatQuantity(product.inventory.current_quantity)} ${product.unit}.`,'error');return;}
       if(item)item.quantity=Number(next.toFixed(4));
@@ -4883,11 +4869,12 @@ function renderFinancePage(data,range){
       $('salesDebtSummary').innerHTML=`<div class="inventory-preview-row"><span>Transaksi belum lunas</span><strong>${rows.length}</strong></div><div class="inventory-preview-row"><span>Total piutang</span><strong>${money(total)}</strong></div>`;
       host.innerHTML=rows.length?rows.map(sale=>`<article class="sales-record"><div class="sales-record-main"><strong>${esc(sale.customer_name||'Pelanggan tanpa nama')}</strong><small>${esc(sale.invoice_number)} · ${dateTime(sale.created_at)}</small><span class="sales-status warning">${salePaymentLabel(sale.payment_status)}</span></div><div class="sales-record-amount">${money(saleBalance(sale))}<small>Sisa tagihan</small></div><button class="btn btn-primary btn-small" type="button" data-sale-pay="${esc(sale.id)}">Bayar</button></article>`).join(''):'<div class="empty"><b>Tidak ada piutang</b>Semua transaksi sudah lunas.</div>';
     }
+    function requireSaleCostAndStock(){for(const item of saleCart){const p=products.find(x=>x.id===item.product_id);if(!p||!inventoryEnabled(p))throw Error('Lengkapi stok dan harga beli sebelum menjual '+(p?.name||'produk')+'.');const pricing=getSaleItemPricing({...item,product:p});if(!pricing.complete||!pricing.allocations.length||pricing.allocations.some(x=>!x.cost_known||!x.batch_id))throw Error('Periksa stok dan lengkapi modal batch '+p.name+' sebelum menjual.');}}
     function openSaleCheckout(){
       if(savingOrder||savingDebtPayment)return;
       if(!saleCart.length){notify('Keranjang masih kosong.','error');return;}
       if(!LOCAL_PREVIEW&&localStorage.getItem(pendingKey())){renderPending();notify('Periksa transaksi tertunda terlebih dahulu.','error');return;}
-      if(saleCart.some(item=>!getSaleItemPricing(item).complete)){notify('Harga stok lama dan baru belum terbaca dengan benar. Muat ulang stok sebelum pembayaran.','error');return;}
+      try{requireSaleCostAndStock();}catch(error){notify(error.message,'error');return;}
       resetSaleCartModalState();
       $('modalBackdrop').classList.remove('sale-cart-modal-backdrop');
       const total=getSaleCartTotal();
@@ -4940,6 +4927,7 @@ function renderFinancePage(data,range){
       }catch(e){error.textContent=e.message;}
     }
     function localCreateSale(customerName,cashReceived,notes){
+      if(saleCart.some(i=>!inventoryEnabled(products.find(p=>p.id===i.product_id))))throw Error('Lengkapi stok sebelum menjual.');
       const inventoryState=readInventoryLocalState(),invoiceNumber=saleInvoiceNumber(),saleItems=[];
       let total=0;
       if(saleCart.some(item=>!getSaleItemPricing(item,inventoryState).complete))throw new Error('Harga atau jumlah stok per batch belum cocok. Muat ulang data stok sebelum transaksi.');
@@ -4950,7 +4938,7 @@ function renderFinancePage(data,range){
         if(inventoryEnabled(product)){
           const inv=inventoryState.inventory[product.id];if(!inv?.stock_enabled)throw new Error(`Pengaturan stok ${product.name} perlu diperiksa.`);
           const before=Number(inv.current_quantity||0);if(before<item.quantity)throw new Error(`Stok ${product.name} tidak cukup. Tersedia ${formatQuantity(before)} ${product.unit}.`);
-          const allocations=consumeLocalFifoBatches(inventoryState,product.id,item.quantity);let runningStock=before;
+          const allocations=consumeLocalFifoBatches(inventoryState,product.id,item.quantity);if(allocations.some(a=>!a.cost_known))throw Error('Lengkapi modal batch sebelum menjual.');let runningStock=before;
           const movementTime=new Date().toISOString();
           allocations.forEach(allocation=>{
             const lineTotal=Math.round(allocation.quantity*allocation.unit_price*100)/100;
@@ -5070,6 +5058,7 @@ function renderFinancePage(data,range){
       const cashReceived=checkoutAmounts(total,mode,$('saleCashReceived').value).received;
       if(saleCart.some(item=>!getSaleItemPricing(item).complete))throw new Error('Rincian batch stok belum lengkap. Muat ulang stok sebelum transaksi.');
       if(mode!=='paid'&&!customerName)throw new Error('Nama pelanggan wajib diisi untuk pembayaran sebagian atau utang.');
+      requireSaleCostAndStock();
       const belowCost=[],unknownCost=new Set();
       saleCart.forEach(item=>getSaleItemPricing(item).allocations.forEach(allocation=>{
         const name=item.product?.name||'Produk';
@@ -5473,7 +5462,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download=filename;document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
     function exportCsv(){
-      const headers=['Nama Produk','Barcode','Kode Identifikasi Tambahan','Kategori','Harga Jual','Harga Modal','Satuan','Catatan Produk','Tanggal Dibuat','Terakhir Diperbarui'];
+      const headers=['Nama Produk','Barcode','Kode Identifikasi Tambahan','Kategori','Harga Jual','Harga Beli','Satuan','Stok Awal','Catatan Produk','Tanggal Dibuat','Terakhir Diperbarui'];
       const rows=products.map(p=>[p.name,p.barcode||'',(p.codes||[]).map(code=>`${code.code_type}:${code.code_value}`).join(' | '),p.category,p.selling_price,inventoryEnabled(p)?'':(p.cost_price??''),p.unit,p.notes||'',p.created_at,p.updated_at]);
       const csv=[headers,...rows].map(row=>row.map(safeCsvCell).join(',')).join('\r\n');
       downloadFile('\ufeff'+csv,'text/csv;charset=utf-8;','data-produk-tio-martani.csv');notify('File CSV berhasil diunduh.');
@@ -5621,11 +5610,12 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
           barcode:findColumn(['barcode','kodeproduk','kodebarang','productcode','sku','upc','ean']),
           category:findColumn(['kategori','category']),
           selling:findColumn(['hargajual','hargajualrp','sellingprice','price']),
-          cost:findColumn(['hargamodal','costprice','modal','hpp']),
+          cost:findColumn(['hargabeli','hargamodal','costprice','modal','hpp']),
+          initial:findColumn(['stokawal','initialstock']),
           unit:findColumn(['satuan','unit']),
           notes:findColumn(['petunjukai','catatan','keterangan','notes','description'])
         };
-        if(col.name<0||col.selling<0)throw new Error('Kolom wajib belum ditemukan. Gunakan judul “Nama Produk” dan “Harga Jual”.');
+        if([col.name,col.category,col.unit,col.selling,col.cost,col.initial].some(i=>i<0))throw new Error('Kolom wajib: Nama Produk, Kategori, Satuan, Harga Jual, Harga Beli, Stok Awal. Unduh template terbaru.');
         const existing=new Set(products.flatMap(importProductKeys));
         const seen=new Set();
         const preview=[];
@@ -5647,11 +5637,12 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
           else if(barcode.length>80)reason='Barcode maksimal 80 karakter.';
           else if(category.length>60)reason='Kategori maksimal 60 karakter.';
           else if(unit.length>30)reason='Satuan maksimal 30 karakter.';
-          else if(!notes)reason='Catatan Produk wajib untuk produk tanpa foto.';
+          else if(!String(cells[col.category]??'').trim()||!String(cells[col.unit]??'').trim())reason='Kategori dan satuan wajib diisi.';
           else if(notes.length>1000)reason='Catatan Produk maksimal 1.000 karakter.';
           else if(selling===null||selling<0)reason='Harga jual tidak valid.';
-          else if(rawCost!==''&&(cost===null||cost<0||!Number.isFinite(cost)))reason='Harga modal tidak valid.';
-          const product={name:rawName,barcode:barcode||null,category,unit,selling_price:selling,cost_price:cost,notes};
+          else if(rawCost===''||cost===null||cost<0||!Number.isFinite(cost))reason='Harga beli wajib diisi dan valid.';
+          let initial=null;try{initial=parseQuantityInput(cells[col.initial],unit,{allowZero:true});if(!Number.isFinite(initial)||initial<0||(!isFractionalUnit(unit)&&!Number.isInteger(initial)))throw Error('invalid');}catch(e){reason=reason||'Stok awal wajib diisi dan valid (boleh 0).';}
+          const product={name:rawName,barcode:barcode||null,category,unit,selling_price:selling,cost_price:cost,initial,notes};
           if(reason){
             invalid++;
             preview.push({rowNumber,rawName,product:null,status:'Perlu diperbaiki',reason});
@@ -5684,12 +5675,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       setBusy(button,true,'Mengimpor…');
       let imported=0;
       try{
-        for(let start=0;start<rows.length;start+=100){
-          const batch=rows.slice(start,start+100).map(product=>({...product,owner_id:currentUser.id}));
-          const {error}=await client.from('products').insert(batch);
-          if(error)throw new Error(error.message);
-          imported+=batch.length;
-        }
+        for(const product of rows){const {initial,cost_price,...data}=product;const {error}=await client.rpc('tmk_create_stocked_product',{p_product:data,p_initial:initial,p_cost:cost_price,p_fraction:isFractionalUnit(product.unit)});if(error)throw new Error(error.message);imported++;}
         resetImportPreview();
         await loadProducts();
         notify(`${imported} produk berhasil diimpor.`);
@@ -5706,7 +5692,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       }
     }
     function downloadImportTemplate(){
-      const headers=['Nama Produk','Barcode','Kategori','Harga Jual','Harga Modal','Satuan','Catatan Produk'];
+      const headers=['Nama Produk','Barcode','Kategori','Harga Jual','Harga Beli','Satuan','Stok Awal','Catatan Produk'];
       const csv='\ufeff'+headers.map(safeCsvCell).join(',')+'\r\n';
       downloadFile(csv,'text/csv;charset=utf-8;','template-import-produk-tio-martani.csv');
     }

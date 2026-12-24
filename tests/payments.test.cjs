@@ -5,7 +5,7 @@ const section=(a,b)=>{const i=script.indexOf(a),j=script.indexOf(b,i+1);assert.o
 const source=[
  section('    function saleReturnValue(','    function salePaymentLabel('),
  section('    function saleCartDraftKey(','    function renderSaleCart('),
- section('    function openSaleCheckout(','    function localCreateSale('),
+ section('    function requireSaleCostAndStock(','    function localCreateSale('),
  section('    let savingOrder=false','    function showSaleDetail('),
  section('    function openSalePaymentForm(','    function openSaleReturnForm('),
 ].join('\n');
@@ -14,7 +14,7 @@ function $(id){if(!els.has(id)){els.set(id,{id,value:'',textContent:'',innerHTML
 const messages=[];
 let currentTotal=35000,salesState={sales:[{id:'sale1',customer_name:'Pelanggan uji',total_amount:35000,paid_amount:0,refunded_amount:0,sale_status:'completed',payment_status:'unpaid',returns:[],payments:[]}]};
 const ctx=vm.createContext({console:{...console,error(){},warn(){}},$,Intl,Date,Math,Number,Map,JSON,LOCAL_PREVIEW:true,currentUser:{id:'owner-test'},
-  saleCart:[{product_id:'test',product:{id:'test',name:'Sabun',selling_price:35000,unit:'pcs'},quantity:1}],saleCartDraftOwner:'owner-test',isFractionalUnit:u=>u==='kg',products:[{id:'test',name:'Sabun',selling_price:35000,unit:'pcs'}],getSaleItemPricing:()=>({complete:true,allocations:[]}),getSaleCartTotal:()=>currentTotal,
+  saleCart:[{product_id:'test',product:{id:'test',name:'Sabun',selling_price:35000,unit:'pcs',inventory:{stock_enabled:true,current_quantity:10}},quantity:1}],saleCartDraftOwner:'owner-test',isFractionalUnit:u=>u==='kg',products:[{id:'test',name:'Sabun',selling_price:35000,unit:'pcs',inventory:{stock_enabled:true,current_quantity:10}}],getSaleItemPricing:()=>({complete:true,allocations:[{batch_id:'batch-test',cost_known:true,unit_cost:20000,unit_price:35000}]}),getSaleCartTotal:()=>currentTotal,
   salesRecords:structuredClone(salesState.sales),
   document:{querySelectorAll:()=>[]},esc:String,money:v=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:2,minimumFractionDigits:0}).format(v),
   makeLocalId:()=>String(Math.random()),notify:m=>messages.push(String(m)),resetSaleCartModalState(){},renderSalesDebts(){},
@@ -23,7 +23,7 @@ const ctx=vm.createContext({console:{...console,error(){},warn(){}},$,Intl,Date,
   setBusy:(b,v)=>{if(b)b.disabled=v},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
   crypto:{randomUUID:()=> 'request-test'},setTimeout,clearTimeout,
   localCreateSale:(customer,cash,notes)=>{ctx.localWrites=(ctx.localWrites||0)+1;assert.equal(cash,50000);return {sale:{id:'new-sale'},balance_due:0,change_amount:15000}},
-  readInventoryLocalState:()=>({inventory:{}}),inventoryEnabled:()=>false,
+  readInventoryLocalState:()=>({inventory:{}}),inventoryEnabled:p=>!!p?.inventory?.stock_enabled,
   renderInventoryDependentViews:()=>{throw Error('synthetic refresh failure')},renderSaleCart(){},renderSaleProductResults(){},
 });
 vm.runInContext(source,ctx);

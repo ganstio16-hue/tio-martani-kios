@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tio-martani-v24-ledger-3';
+const CACHE_NAME = 'tio-martani-v24-stock-4';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {

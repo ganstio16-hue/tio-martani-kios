@@ -89,6 +89,8 @@ run("openWeightEntry('weight')");setWeight('2250');assert.equal($('saveSaleWeigh
 setWeight('1.050');assert.match($('saleWeightPrice').textContent,/21\.000/);save();assert.equal(ctx.saleCart[0].quantity,1.05);
 run("openWeightEntry('weight')");setWeight('1.250');assert.match($('saleWeightPrice').textContent,/25\.000/);save();assert.equal(ctx.saleCart[0].quantity,1.25);
 run("addToSaleCart('weight')");assert.equal(ctx.saleCart[0].quantity,1.25);
+run("addToSaleCart('unit')");assert.equal(ctx.saleCart.some(x=>x.product_id==='unit'),false);
+ctx.products[1].inventory={stock_enabled:true,current_quantity:3,fifo_consistent:true};
 run("addToSaleCart('unit');addToSaleCart('unit')");assert.equal(ctx.saleCart.find(x=>x.product_id==='unit').quantity,2);
 run("saleCart=saleCart.filter(x=>x.product_id==='weight');var sale1=localCreateSale('Test owner',0,'').sale");
 assert.equal(inventoryState.inventory.weight.current_quantity,.75);
