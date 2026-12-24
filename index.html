@@ -1645,20 +1645,20 @@
               <button class="btn btn-ghost btn-small" id="openInventoryHistory" type="button"><span aria-hidden="true">◷</span> Riwayat Stok</button>
             </div>
             <div id="inventoryList" class="inventory-list">
-              <div class="empty"><b>Belum ada stok yang dipantau</b>Atur produk yang ingin dipantau melalui Pengaturan.</div>
+              <div class="empty"><b>Belum ada stok yang dipantau</b>Lengkapi stok produk lama melalui Pengaturan stok.</div>
             </div>
           </div>
         </section>
 
         <div id="stockSetupNotice" class="connection-notice hidden"><span></span><button class="btn btn-secondary btn-small" type="button" data-stock-action="open-settings">Lengkapi produk</button></div><details id="inventorySettingsDetails" class="inventory-settings-accordion">
           <summary>
-            <span><strong>Pengaturan stok</strong><small>Aktifkan produk yang ingin dipantau dan atur batas stok minimum.</small></span>
+            <span><strong>Pengaturan stok</strong><small>Lengkapi stok produk lama dan atur batas minimum.</small></span>
             <span class="settings-chevron" aria-hidden="true">⌄</span>
           </summary>
           <div class="inventory-settings-body">
             <div class="inventory-settings-info">
               <strong>Pengaturan cukup dilakukan sekali.</strong>
-              <span>Stok bisa diaktifkan atau dinonaktifkan per produk. Produk yang stoknya nonaktif tetap bisa dijual, tetapi jumlah stok tidak dipantau.</span>
+              <span>Semua produk fisik wajib memiliki stok dan harga beli. Produk lama yang belum dilengkapi tidak bisa dijual.</span>
             </div>
             <section class="panel">
               <div class="panel-body">
@@ -1667,7 +1667,7 @@
                 </div>
                 <div class="inventory-actions">
                   <span id="inventorySettingsCount" class="muted">0 produk</span>
-                  <span class="muted inventory-settings-hint">Aktifkan hanya produk yang ingin dipantau</span>
+                  <span class="muted inventory-settings-hint">Lengkapi semua produk yang belum memiliki stok aktif</span>
                 </div>
                 <div id="inventorySettingsList" class="inventory-list">
                   <div class="empty"><b>Belum ada produk</b>Produk akan muncul di sini.</div>
@@ -3411,7 +3411,7 @@
         if(notice)notice.textContent='Database online belum memakai FIFO V2.0.0. Stok dapat dilihat, tetapi barang masuk dan penjualan stok aktif perlu menunggu migrasi FIFO dipasang.';
       }else if(!inventoryUsabilityAvailable){
         notice?.classList.remove('hidden');
-        if(notice)notice.textContent='Pembaruan pengaturan stok V2.1.0 belum dipasang. Jalankan migrasi V2.1.0 agar fitur nonaktifkan stok dapat digunakan.';
+        if(notice)notice.textContent='Pembaruan pengaturan stok V2.1.0 belum dipasang. Jalankan migrasi V2.1.0 agar pengaturan stok dapat digunakan.';
       }else if(!inventoryBatchPriceHistoryAvailable){
         notice?.classList.remove('hidden');
         if(notice)notice.textContent='Migrasi V2.3.0 belum dipasang. Stok tetap dapat dilihat, tetapi edit harga per kelompok stok belum tersedia.';
@@ -3432,7 +3432,7 @@
       });
       filtered.sort((a,b)=>a.name.localeCompare(b.name,'id'));
       $('inventoryListCount').textContent=`${filtered.length} dari ${tracked.length} produk`;
-      $('inventoryList').innerHTML=filtered.length?filtered.map(renderInventoryProductCard).join(''):`<div class="empty"><b>${tracked.length?'Produk tidak ditemukan':'Belum ada stok yang dipantau'}</b>${tracked.length?'Coba kata pencarian lain.':'Pilih produk yang ingin dipantau melalui bagian Pengaturan stok di halaman ini.'}<br>${tracked.length?'':'<button class="btn btn-secondary btn-small" type="button" data-stock-action="open-settings">Atur stok produk</button>'}</div>`;
+      $('inventoryList').innerHTML=filtered.length?filtered.map(renderInventoryProductCard).join(''):`<div class="empty"><b>${tracked.length?'Produk tidak ditemukan':'Belum ada stok yang dipantau'}</b>${tracked.length?'Coba kata pencarian lain.':'Lengkapi produk lama melalui Pengaturan stok di halaman ini.'}<br>${tracked.length?'':'<button class="btn btn-secondary btn-small" type="button" data-stock-action="open-settings">Atur stok produk</button>'}</div>`;
     }
     function inventoryBatchLabel(batch,index){
       if(batch.batch_type==='opening')return 'Stok awal';
