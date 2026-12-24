@@ -1733,6 +1733,28 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
 .finance-compare-note{color:#775322;font-size:12px;line-height:1.4;margin:0}
 @media(max-width:380px){.finance-compare-key button{padding:6px 8px;font-size:12px}.finance-compare .shop-chart-grid{grid-template-columns:55px minmax(0,1fr)}.finance-compare-x{margin-left:58px}.finance-compare .shop-chart-touch svg{height:160px}}
 @media(prefers-reduced-motion:no-preference){.finance-compare .compare-path{animation:compare-appear .25s ease-out}@keyframes compare-appear{from{opacity:.15}to{opacity:1}}}
+
+#financeSummary .ledger-hero.pending-profit{background:#105c40}
+.finance-mode-toggle{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:#edf3ef;border-radius:9px}
+.finance-mode-toggle button{font:600 13px system-ui;min-height:35px;padding:5px 8px;border:0;border-radius:7px;background:transparent;color:#40574a;cursor:pointer}
+.finance-mode-toggle button[aria-pressed=true]{background:#fff;color:#146647;box-shadow:0 1px 3px #0001}
+.finance-mode-note{font-size:12px;color:#5d7065;line-height:1.4;margin:0}
+.finance-compare .loss-amount,.dashboard-kpi .loss-amount{color:#b34037}
+.dashboard-kpi .positive-amount{color:#126d46}
+.dashboard-stock-card{font:inherit;text-align:left;color:inherit;cursor:pointer}
+#dashboardFinanceStats .dashboard-kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dashboard-kpi{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid #dce7df;border-radius:10px;background:white;color:#1a3025;min-width:0;text-align:left;font:inherit}
+.dashboard-kpi span{font-size:12px;color:#51665a;line-height:1.3}
+.dashboard-kpi strong{font-size:clamp(15px,2.3vw,21px);line-height:1.25;overflow-wrap:anywhere}
+.dashboard-kpi small{font-size:11px;color:#63776b;line-height:1.3}
+.dashboard-debt{cursor:pointer}
+#dashboardFinanceTrend .compact-compare{gap:7px}
+#dashboardFinanceTrend .compact-compare .shop-chart-touch svg{height:116px}
+#dashboardFinanceTrend .compact-compare .finance-compare-detail{padding:7px 10px}
+.finance-mode-title{font-size:13px}
+#dashboardFinanceTrend{margin-top:10px;padding-top:10px}
+@media(max-width:550px){#dashboardFinanceStats .dashboard-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-debt{grid-column:1/-1}.dashboard-kpi strong{font-size:16px}}
+@media(min-width:1050px){#dashboardOpenCashier{display:none}}
 </style>
 </head>
 <body>
@@ -1767,7 +1789,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         <div class="page-head"><div><h2>Ringkasan toko</h2></div><button id="dashboardOpenCashier" class="btn btn-primary" type="button">Buka kasir <span aria-hidden="true">→</span></button></div>
         <div class="stats">
           <div class="stat"><div class="label">Total produk</div><div class="value" id="statProducts">0</div><div class="hint">Produk tersimpan</div></div>
-          <div class="stat"><div class="label">Kategori</div><div class="value" id="statCategories">0</div><div class="hint">Jenis produk</div></div>
+          <button class="stat dashboard-stock-card" id="dashboardStockLink" type="button"><div class="label">Stok menipis atau kosong</div><div class="value" id="statCategories">—</div><div class="hint">Periksa persediaan</div></button>
         </div>
         <section class="panel finance-dashboard-panel">
           <div class="panel-head"><div><h3>Ringkasan keuangan</h3><p>Performa usaha bulan berjalan.</p></div><button class="btn btn-secondary btn-small" id="openFinanceFromDashboard" type="button">Lihat keuangan</button></div>
@@ -2675,10 +2697,9 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
     }
     function renderDashboard(){
       // Beranda menampilkan ringkasan produk dan kinerja keuangan bulan berjalan.
-      const categories = new Set(products.map(p=>(p.category||'').trim()).filter(Boolean));
       const unavailable=productLoadStatus==='error'&&!products.length;
       $('statProducts').textContent = unavailable?'—':products.length;
-      $('statCategories').textContent = unavailable?'—':categories.size;
+      $('statCategories').textContent = unavailable||!inventorySchemaAvailable?'—':products.filter(p=>inventoryEnabled(p)&&inventoryStatus(p)!=='safe').length;
       if(currentView==='dashboard'&&currentUser&&client)loadFinanceDashboard().catch(showFinanceDashboardError);
     }
     function populateQuickFilterOptions(){
@@ -4965,7 +4986,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
  const n=d.unknownCostCount+d.missingLoss, provisional=n>0;
  const amount=provisional?roundSaleMoney(d.revenue-d.hpp-d.expenseTotal-d.knownStockLoss):d.operatingProfit;
  const row=(name,value,partial=false)=>`<div class="ledger-row"><span>${name}${partial?' · sebagian':''}</span><b>${value===null?'Belum diketahui':money(value)}</b></div>`;
- return `<div class="ledger-hero ${provisional?'pending-profit':amount<0?'negative-profit':''}"><span>${provisional?'Laba/rugi sementara':!d.daily?.length?'Belum ada aktivitas':amount>0?'Laba bersih':amount<0?'Rugi bersih':'Impas'}</span><strong>${money(amount)}</strong>${provisional?'<small>Harga beli lama belum lengkap. Angka ini masih bisa berubah.</small>':'<small>Penjualan dikurangi modal, biaya dan kerugian stok.</small>'}</div><div class="ledger-list">${row('Penjualan bersih',d.revenue)}${row('Modal barang terjual',d.unknownCostCount&&!d.knownHppCount?null:d.hpp,d.unknownCostCount&&d.knownHppCount)}${row('Biaya operasional',d.expenseTotal)}${row('Kerugian stok',d.missingLoss&&!d.knownLossCount?null:d.knownStockLoss,d.missingLoss&&d.knownLossCount)}</div>`;
+ return `<div class="ledger-hero ${provisional?'pending-profit':amount<0?'negative-profit':''}"><span>${provisional?(amount<0?'Rugi sementara':amount>0?'Laba sementara':'Impas sementara'):!d.daily?.length?'Belum ada aktivitas':amount>0?'Laba bersih':amount<0?'Rugi bersih':'Impas'}</span><strong>${money(amount)}</strong>${provisional?'<small>Harga beli lama belum lengkap. Angka ini masih bisa berubah.</small>':'<small>Penjualan dikurangi modal, biaya dan kerugian stok.</small>'}</div><div class="ledger-list">${row('Penjualan bersih',d.revenue)}${row('Modal barang terjual',d.unknownCostCount&&!d.knownHppCount?null:d.hpp,d.unknownCostCount&&d.knownHppCount)}${row('Biaya operasional',d.expenseTotal)}${row('Kerugian stok',d.missingLoss&&!d.knownLossCount?null:d.knownStockLoss,d.missingLoss&&d.knownLossCount)}</div>`;
 }
 function drawShopTrend(host,daily,range,metric='revenue'){
  const rows=new Map(),first=Date.parse(range.from),last=Date.parse(range.to),day=86400000,days=Math.round((last-first)/day)+1;
@@ -4987,7 +5008,7 @@ function drawShopTrend(host,daily,range,metric='revenue'){
  touch.onpointermove=touch.onpointerdown=e=>{const box=touch.getBoundingClientRect();select(Math.round(((e.clientX-box.left)/box.width*400-10)/380*(points.length-1)));};
  touch.onkeydown=e=>{if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();select(e.key==='Home'?0:e.key==='End'?points.length-1:index+(e.key==='ArrowRight'?1:-1));}};select(index);
 }
-function buildFinanceComparePoints(daily,range){
+function buildFinanceComparePoints(daily,range,mode='daily'){
  const first=Date.parse(range.from),last=Date.parse(range.to),day=86400000,days=Math.round((last-first)/day)+1;
  if(!Number.isFinite(days)||days<1||days>36600)return [];
  const width=days<=31?1:days<=126?7:0,rows=new Map();
@@ -4995,30 +5016,44 @@ function buildFinanceComparePoints(daily,range){
  const fmt=(t,month=false)=>new Intl.DateTimeFormat('id-ID',month?{month:'short',year:'2-digit',timeZone:'UTC'}:{day:'numeric',month:'short',timeZone:'UTC'}).format(t);
  for(let t=first;t<=last;){
   const d=new Date(t),end=Math.min(last,width?t+(width-1)*day:Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0));
-  rows.set(key(t),{key:String(t),label:width===7&&end>t?fmt(t)+' – '+fmt(end):fmt(t,!width),short:fmt(t,!width),revenue:0,hpp:0,profit:0,expenses:0,active:false});
+  rows.set(key(t),{key:String(t),label:width===7&&end>t?fmt(t)+' – '+fmt(end):fmt(t,!width),short:fmt(t,!width),endLabel:fmt(end),revenue:0,hpp:0,profit:0,expenses:0,stockLoss:0,partialHpp:false,partialProfit:false,active:false});
   t=end+day;
  }
  for(const d of daily){
   const t=Date.parse(d.date);if(!Number.isFinite(t)||t<first||t>last)continue;
   const row=rows.get(key(t));if(!row)continue;row.active=true;
-  for(const k of ['revenue','hpp','profit','expenses']){
-   if(row[k]===null)continue;
-   if(d[k]==null||!Number.isFinite(Number(d[k]))||k==='hpp'&&d.hppIncomplete)row[k]=null;
-   else row[k]+=Number(d[k]);
+  row.partialHpp ||= !!d.hppIncomplete;
+  row.partialProfit ||= d.profit==null||!!d.incomplete;
+  for(const k of ['revenue','hpp','expenses','stockLoss']){
+   const value=Number(d[k]??0);if(Number.isFinite(value))row[k]+=value;
   }
  }
- return [...rows.values()];
+ const points=[...rows.values()];
+ if(mode==='cumulative'){
+  const running={revenue:0,hpp:0,expenses:0,stockLoss:0,partialHpp:false,partialProfit:false};
+  for(const p of points){
+   for(const k of ['revenue','hpp','expenses','stockLoss']){running[k]+=p[k];p[k]=running[k];}
+   running.partialHpp ||= p.partialHpp;running.partialProfit ||= p.partialProfit;
+   p.partialHpp=running.partialHpp;p.partialProfit=running.partialProfit;
+   p.profit=roundSaleMoney(p.revenue-roundSaleMoney(p.hpp)-p.expenses-p.stockLoss);
+  }
+ }else for(const p of points){
+  p.profit=p.partialProfit?null:roundSaleMoney(p.revenue-p.hpp-p.expenses-p.stockLoss);
+  if(p.partialHpp)p.hpp=null;
+ }
+ return points;
 }
-function drawFinanceComparison(host,data,range){
- const points=buildFinanceComparePoints(data.daily||[],range);
- if(!points.length||!points.some(p=>p.active)){host.innerHTML='<div class="empty">Belum ada aktivitas pada periode ini.</div>';return;}
- const series=[{id:'revenue',label:'Penjualan',detail:'Penjualan bersih',color:'#087e54'},{id:'hpp',label:'HPP',detail:'Modal terjual (HPP)',color:'#397ab8'},{id:'profit',label:'Laba bersih',detail:'Laba/rugi bersih',color:'#d08024'},{id:'expenses',label:'Biaya',detail:'Biaya operasional',color:'#9265b0'}];
+function drawFinanceComparison(host,data,range,{compact=false}={}){
  const old=host._comparisonState,rangeKey=range.from+'|'+range.to;
- const state={visible:new Set(old?.visible||['revenue','hpp','profit']),rangeKey,key:old?.rangeKey===rangeKey?old.key:null};
+ const mode=compact?'cumulative':old?.mode||'cumulative',cumulative=mode==='cumulative';
+ const points=buildFinanceComparePoints(data.daily||[],range,mode);
+ if(!points.length||!points.some(p=>p.active)){host.innerHTML='<div class="empty">Belum ada aktivitas pada periode ini.</div>';return;}
+ const incomplete=points.some(p=>p.partialHpp||p.partialProfit);
+ const series=[{id:'revenue',label:'Penjualan',detail:'Penjualan bersih',color:'#087e54'},{id:'hpp',label:'HPP',detail:'Modal terjual (HPP)',color:'#397ab8'},{id:'profit',label:cumulative&&incomplete?'Hasil sementara':'Laba/rugi',detail:'Laba/rugi bersih',color:cumulative&&points.at(-1).profit<0?'#b34037':'#d08024'},{id:'expenses',label:'Biaya',detail:'Biaya operasional',color:'#9265b0'},{id:'stockLoss',label:'Kerugian stok',detail:'Kerugian stok tercatat',color:'#a85076'}];
+ const state={mode,visible:new Set(compact?['profit']:old?.visible||['revenue','hpp','profit']),rangeKey,key:old?.rangeKey===rangeKey?old.key:null};
  host._comparisonState=state;
  let selected=points.findIndex(p=>p.key===state.key);
- if(selected<0){selected=points.length-1;while(selected>0&&!points[selected].active)selected--;}
- const incomplete=points.some(p=>p.hpp===null||p.profit===null);
+ if(selected<0){selected=points.length-1;if(!cumulative)while(selected>0&&!points[selected].active)selected--;}
  function paint(){
   const active=series.filter(s=>state.visible.has(s.id)),values=points.flatMap(p=>active.map(s=>p[s.id])).filter(v=>v!==null);
   let low=Math.min(0,...values),high=Math.max(0,...values);if(low===high)high=1;
@@ -5032,21 +5067,26 @@ function drawFinanceComparison(host,data,range){
     const value=points[i][s.id];if(value===null){prev=null;continue;}
     const p={x:x(i),y:y(value)},mid=prev?(prev.x+p.x)/2:0;
     path+=prev?' C'+mid+','+prev.y+' '+mid+','+p.y+' '+p.x+','+p.y:' M'+p.x+','+p.y;
-    if(!prev||i===points.length-1||points[i+1][s.id]===null||points.length<=14)dots+='<circle cx="'+p.x+'" cy="'+p.y+'" r="2.1" fill="'+s.color+'"/>';
+    if(points.length===1||(!prev&&points[i+1]?.[s.id]==null))dots+='<path d="M'+p.x+','+p.y+' h0.001" stroke="'+s.color+'" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
     prev=p;
    }
-   return '<path class="compare-path" d="'+path+'" stroke="'+s.color+'" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/>'+dots;
+   const provisional=cumulative&&(s.id==='hpp'&&points.some(p=>p.partialHpp)||s.id==='profit'&&incomplete);
+   return '<path class="compare-path" d="'+path+'" stroke="'+s.color+'" stroke-width="2.3" '+(provisional?'stroke-dasharray="6 4" ':'')+'stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/>'+dots;
   }).join('');
   const axis=ticks.map(v=>'<span style="top:'+y(v)*100/150+'%">'+esc(compactMoney(v))+'</span>').join('');
   const grids=ticks.map(v=>'<path d="M0,'+y(v)+' H400" stroke="'+(v===0?'#a8bcb1':'#dce6df')+'" '+(v===0?'':'stroke-dasharray="3 5"')+' vector-effect="non-scaling-stroke"/>').join('');
   const labelIndices=[...new Set([0,Math.round((points.length-1)/3),Math.round((points.length-1)*2/3),points.length-1])];
   const labels=labelIndices.map((i,j)=>'<span style="left:'+(labelIndices.length===1?50:j===0?0:j===labelIndices.length-1?100:x(i)/4)+'%">'+esc(points[i].short)+'</span>').join('');
-  host.innerHTML='<div class="finance-compare"><div class="finance-compare-key" aria-label="Pilih garis grafik">'+series.map(s=>'<button type="button" data-series="'+s.id+'" aria-pressed="'+state.visible.has(s.id)+'"><i class="finance-compare-swatch" style="--series:'+s.color+'"></i>'+s.label+'</button>').join('')+'</div><div class="shop-chart-grid"><div class="shop-chart-axis">'+axis+'</div><div class="shop-chart-touch" tabindex="0" role="slider" aria-label="Pilih tanggal grafik" aria-valuemin="1" aria-valuemax="'+points.length+'"><svg viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">'+grids+paths+'</svg><i class="shop-marker"></i>'+active.map(s=>'<i class="shop-dot" data-dot="'+s.id+'" style="background:'+s.color+'"></i>').join('')+'</div></div><div class="finance-compare-x">'+labels+'</div><div class="finance-compare-detail"><div class="finance-compare-date"></div><div class="finance-compare-values"></div></div>'+(incomplete?'<p class="finance-compare-note">Garis HPP atau laba terputus saat modal/kerugian stok belum lengkap. Bukan Rp0.</p>':'')+'</div>';
+  const modes=compact?'<b class="finance-mode-title">Hasil usaha bulan ini</b>':'<div class="finance-mode-toggle" aria-label="Jenis tren"><button type="button" data-trend-mode="cumulative" aria-pressed="'+cumulative+'">Akumulasi</button><button type="button" data-trend-mode="daily" aria-pressed="'+!cumulative+'">'+(points.length&&Date.parse(range.to)-Date.parse(range.from)>30*86400000?'Per periode':'Per hari')+'</button></div>';
+  const modeNote=compact?'Akumulasi sejak awal bulan.':cumulative?'Jumlah berjalan sejak awal periode. Hasil akhir mengikuti ringkasan di atas.':'Nilai setiap hari atau kelompok tanggal, bukan total periode.';
+  host.innerHTML='<div class="finance-compare'+(compact?' compact-compare':'')+'">'+modes+'<p class="finance-mode-note">'+modeNote+'</p>'+(compact?'':'<div class="finance-compare-key" aria-label="Pilih garis grafik">'+series.map(s=>'<button type="button" data-series="'+s.id+'" aria-pressed="'+state.visible.has(s.id)+'"><i class="finance-compare-swatch" style="--series:'+s.color+'"></i>'+s.label+'</button>').join('')+'</div>')+'<div class="shop-chart-grid"><div class="shop-chart-axis">'+axis+'</div><div class="shop-chart-touch" tabindex="0" role="slider" aria-label="Pilih tanggal grafik" aria-valuemin="1" aria-valuemax="'+points.length+'"><svg viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">'+grids+paths+'</svg><i class="shop-marker"></i>'+active.map(s=>'<i class="shop-dot" data-dot="'+s.id+'" style="background:'+s.color+'"></i>').join('')+'</div></div><div class="finance-compare-x">'+labels+'</div><div class="finance-compare-detail"><div class="finance-compare-date"></div><div class="finance-compare-values"></div></div>'+(incomplete?'<p class="finance-compare-note">'+(cumulative?'Garis putus-putus memakai modal dan kerugian yang sudah tercatat; hasil belum final.':'Garis HPP atau laba terputus saat modal/kerugian stok belum lengkap. Bukan Rp0.')+'</p>':'')+'</div>';
   const touch=host.querySelector('.shop-chart-touch'),marker=host.querySelector('.shop-marker'),date=host.querySelector('.finance-compare-date'),detail=host.querySelector('.finance-compare-values');
   function select(i){
    selected=Math.max(0,Math.min(points.length-1,i));const p=points[selected];state.key=p.key;
-   date.textContent=p.label+(p.active?'':' · Tidak ada transaksi');
-   detail.innerHTML=active.map(s=>'<div class="finance-compare-value"><span><i class="finance-compare-swatch" style="--series:'+s.color+'"></i>'+s.detail+'</span><b>'+esc(p[s.id]===null?'Belum lengkap':money(roundSaleMoney(p[s.id])))+'</b></div>').join('')+(state.visible.has('profit')&&p.profit!==null&&p.revenue>0?'<div class="finance-compare-value"><span>Margin laba bersih</span><b>'+esc((p.profit/p.revenue*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%')+'</b></div>':'');
+   date.textContent=(cumulative?'Sampai '+p.endLabel:p.label)+(!cumulative&&!p.active?' · Tidak ada aktivitas':'');
+   const detailLabel=s=>s.id==='profit'&&cumulative&&p.partialProfit?(p.profit<0?'Rugi sementara':'Laba sementara'):s.id==='hpp'&&cumulative&&p.partialHpp?'HPP tercatat':s.detail;
+   const detailSeries=active.some(s=>s.id==='stockLoss')||!state.visible.has('profit')||p.stockLoss===0?active:[...active,series.find(s=>s.id==='stockLoss')];
+   detail.innerHTML=detailSeries.map(s=>'<div class="finance-compare-value"><span><i class="finance-compare-swatch" style="--series:'+s.color+'"></i>'+detailLabel(s)+'</span><b class="'+(s.id==='profit'&&p.profit<0?'loss-amount':'')+'">'+esc(p[s.id]===null?'Belum lengkap':money(roundSaleMoney(p[s.id])))+'</b></div>').join('')+(state.visible.has('profit')&&p.profit!==null&&!p.partialProfit&&p.revenue>0&&!compact?'<div class="finance-compare-value"><span>Margin laba bersih</span><b>'+esc((p.profit/p.revenue*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%')+'</b></div>':'');
    marker.style.left=x(selected)/4+'%';
    for(const s of active){const dot=host.querySelector('[data-dot="'+s.id+'"]');dot.hidden=p[s.id]===null;dot.style.left=x(selected)/4+'%';if(p[s.id]!==null)dot.style.top=y(p[s.id])*100/150+'%';}
    touch.setAttribute('aria-valuenow',selected+1);touch.setAttribute('aria-valuetext',p.label+' '+active.map(s=>s.label+' '+(p[s.id]===null?'belum lengkap':money(roundSaleMoney(p[s.id])))).join(', '));
@@ -5054,6 +5094,7 @@ function drawFinanceComparison(host,data,range){
   const pointer=e=>{const box=touch.getBoundingClientRect();if(box.width>0)select(Math.round(((e.clientX-box.left)/box.width*400-8)/384*(points.length-1)));};
   touch.onpointerdown=pointer;touch.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)pointer(e);};
   touch.onkeydown=e=>{if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();select(e.key==='Home'?0:e.key==='End'?points.length-1:selected+(e.key==='ArrowRight'?1:-1));}};
+  for(const button of host.querySelectorAll('[data-trend-mode]'))button.onclick=()=>{state.mode=button.dataset.trendMode;state.key=null;drawFinanceComparison(host,data,range,{compact});host.querySelector('[data-trend-mode="'+state.mode+'"]').focus({preventScroll:true});};
   for(const button of host.querySelectorAll('[data-series]'))button.onclick=()=>{const id=button.dataset.series;if(state.visible.has(id)){if(state.visible.size===1)return;state.visible.delete(id);}else state.visible.add(id);paint();host.querySelector('[data-series="'+id+'"]').focus({preventScroll:true});};
   select(selected);
  }
@@ -5108,12 +5149,35 @@ function renderFinancePage(data,range){
       }finally{if(request===financeRequest)financeForeground=false;}
     }
     function showFinanceError(error){console.error('Keuangan:',error);const note=$('financeNotice');if(note){note.textContent=/operating_expenses|schema cache|does not exist|relation/i.test(String(error?.message||''))?'Database belum memiliki modul pengeluaran V2.4.0. Jalankan migrasi database V2.4.0 yang disertakan dalam paket sebelum menggunakan halaman Keuangan.':(error?.message||'Data keuangan belum dapat dimuat.');note.classList.remove('hidden');}$('financeSummary').innerHTML='<div class="empty"><b>Data keuangan belum dapat dimuat.</b>Periksa koneksi atau migrasi V2.4.0.</div>';}
-    async function loadFinanceDashboard(){
-      if(!currentUser||!client||!$('dashboardFinanceStats'))return;const request=++financeDashboardRequest;const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),1),end=new Date(now.getFullYear(),now.getMonth()+1,1);const range={from:financeDateKey(start),to:financeDateKey(now),start:start.toISOString(),end:new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).toISOString(),label:'Bulan ini'};
-      try{const data=await loadFinanceData(range);if(request!==financeDashboardRequest)return;$('dashboardFinanceStats').innerHTML=financeOverview(data);$('dashboardFinanceTrend').classList.remove('hidden');drawShopTrend($('dashboardFinanceTrend'),data.daily,range,'revenue');$('dashboardFinanceNotice').classList.add('hidden');}
-      catch(error){showFinanceDashboardError(error);}
+    async function loadDashboardDebt(){
+      if(LOCAL_PREVIEW)return (readLocalSalesState().sales||[]).filter(s=>!['cancelled','returned'].includes(s.sale_status)).reduce((n,s)=>n+saleBalance(s),0);
+      const rows=await fetchAllSalesReportRows(()=>client.from('sales').select('*').in('payment_status',['unpaid','partial']).order('id'));
+      const open=rows.filter(s=>!['cancelled','returned'].includes(s.sale_status)),ids=open.map(s=>s.id);
+      if(!ids.length)return 0;
+      const [payments,returns]=await Promise.all([fetchSalesReportRowsByIds('sale_payments','sale_id',ids,'received_at'),fetchSalesReportRowsByIds('sale_returns','sale_id',ids)]);
+      const items=returns.length?await fetchSalesReportRowsByIds('sale_return_items','return_id',returns.map(r=>r.id)):[];
+      const group=(rows,key)=>{const result=new Map();for(const r of rows){if(!result.has(r[key]))result.set(r[key],[]);result.get(r[key]).push(r);}return result;};
+      const paymentsBySale=group(payments,'sale_id'),itemsByReturn=group(items,'return_id'),returnsBySale=group(returns.map(r=>({...r,items:itemsByReturn.get(r.id)||[]})),'sale_id');
+      return open.reduce((n,s)=>n+saleBalance({...s,payments:paymentsBySale.get(s.id)||[],returns:returnsBySale.get(s.id)||[]}),0);
     }
-    function showFinanceDashboardError(error){const host=$('dashboardFinanceStats');if(!host)return;host.innerHTML='<div class="empty"><b>Ringkasan keuangan belum tersedia.</b>Jalankan migrasi V2.4.0 untuk mengaktifkan pencatatan pengeluaran.</div>';const note=$('dashboardFinanceNotice');if(note){note.textContent=error?.message||'Modul keuangan belum tersedia.';note.classList.remove('hidden');}}
+    async function loadFinanceDashboard(){
+      if(!currentUser||!client||!$('dashboardFinanceStats'))return;
+      const owner=currentUser.id,request=++financeDashboardRequest,now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),1);
+      const range={from:financeDateKey(start),to:financeDateKey(now),start:start.toISOString(),end:new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).toISOString(),label:'Bulan ini'};
+      const stale=()=>request!==financeDashboardRequest||currentUser?.id!==owner||currentView!=='dashboard';
+      const debtPromise=loadDashboardDebt().catch(()=>null);
+      try{
+        const data=await loadFinanceData(range);if(stale())return;
+        const incomplete=data.unknownCostCount+data.missingLoss>0,amount=incomplete?roundSaleMoney(data.revenue-data.hpp-data.expenseTotal-data.knownStockLoss):data.operatingProfit;
+        const label=incomplete?(amount<0?'Rugi sementara':amount>0?'Laba sementara':'Impas sementara'):(amount<0?'Rugi bersih':amount>0?'Laba bersih':'Impas');
+        $('dashboardFinanceStats').innerHTML='<div class="dashboard-kpi-grid"><div class="dashboard-kpi"><span>Penjualan bersih</span><strong>'+esc(money(data.revenue))+'</strong><small>Bulan ini</small></div><div class="dashboard-kpi"><span>'+label+'</span><strong class="'+(amount<0?'loss-amount':'positive-amount')+'">'+esc(money(amount))+'</strong><small>'+ (incomplete?'Modal belum lengkap':'Bulan ini')+'</small></div><button type="button" class="dashboard-kpi dashboard-debt" id="dashboardDebtLink"><span>Piutang aktif</span><strong id="dashboardDebtValue">—</strong><small>Semua transaksi belum lunas</small></button></div>';
+        $('dashboardDebtLink').onclick=()=>navigate('sales-debts');
+        $('dashboardFinanceTrend').classList.remove('hidden');drawFinanceComparison($('dashboardFinanceTrend'),data,range,{compact:true});
+        $('dashboardFinanceNotice').classList.add('hidden');
+        const debt=await debtPromise;if(!stale()&&$('dashboardDebtValue'))$('dashboardDebtValue').textContent=debt===null?'Belum tersedia':money(debt);
+      }catch(error){if(!stale())showFinanceDashboardError(error);}
+    }
+    function showFinanceDashboardError(error){const host=$('dashboardFinanceStats');if(!host)return;host.innerHTML='<div class="empty"><b>Ringkasan keuangan belum tersedia.</b>Coba muat ulang melalui halaman Keuangan.</div>';$('dashboardFinanceTrend').classList.add('hidden');}
     async function submitExpenseForm(event){
       event.preventDefault();const form=event.target;if(form.dataset.submitting==='1')return;form.dataset.submitting='1';const button=event.submitter||form.querySelector('[type="submit"]');setBusy(button,true,'Menyimpan…');
       try{const expenseDate=$('expenseDate').value,category=$('expenseCategory').value.trim(),amount=Number($('expenseAmount').value),paymentMethod=$('expensePaymentMethod').value,description=$('expenseDescription').value.trim();if(!expenseDate||!category||!Number.isFinite(amount)||amount<=0)throw new Error('Tanggal, kategori, dan nominal pengeluaran harus diisi dengan benar.');
@@ -6961,6 +7025,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     }
     $('exitCashier').addEventListener('click',()=>navigate('dashboard'));
     $('dashboardOpenCashier').addEventListener('click',()=>navigate('sales'));
+    $('dashboardStockLink').addEventListener('click',()=>navigate('inventory'));
     if(window.matchMedia('(max-width: 899px)').matches){
       $('financeBreakdownPanel').open=false;
       $('financeTrendPanel').open=true;
