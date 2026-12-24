@@ -1317,12 +1317,23 @@
     .finance-note{padding:10px 12px;border-radius:11px;background:#fff8e7;border:1px solid #efdfb8;color:#76551a;font-size:11px;line-height:1.5;margin:10px 0}
     .expense-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
     .expense-form-grid .span-2{grid-column:1/-1}
-    .expense-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-    .expense-row:last-child{border-bottom:0}
-    .expense-row strong{font-size:12px}.expense-row small{display:block;color:var(--muted);font-size:10px;line-height:1.45;margin-top:4px}
-    .expense-amount{font-weight:850;color:var(--red);white-space:nowrap;font-size:12px;text-align:right}
-    .expense-row-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
-    .expense-voided{opacity:.58}.expense-voided .expense-amount{text-decoration:line-through}
+    #financeExpenseChart,#financeExpenseList{font-variant-numeric:tabular-nums}
+    .expense-total,.expense-line,.expense-meta{display:flex;justify-content:space-between;gap:4px 12px;align-items:baseline}
+    .expense-total,.expense-line{font-size:14px;line-height:20px}
+    .expense-total{padding:4px 0 12px;color:var(--muted);font-size:13px}
+    .expense-total strong,.expense-line strong{color:var(--text);font-size:14px;font-weight:650}
+    .expense-line strong,.expense-total span{min-width:0;overflow-wrap:anywhere}
+    .expense-amount,.expense-total strong{white-space:nowrap;flex-shrink:0;text-align:right}
+    .expense-amount{font-weight:650;color:var(--red)}
+    #financeExpenseList .expense-row{padding:12px 0 8px;border-top:1px solid var(--line);min-width:0}
+    #financeExpenseList .expense-row:last-child{padding-bottom:0}
+    .expense-meta{align-items:center;flex-wrap:wrap;line-height:18px;min-height:32px;color:var(--muted);font-size:12px}
+    .expense-cancel,.expense-status{margin-left:auto;font-weight:600;font-size:12px}
+    .expense-cancel{border:0;background:transparent;padding:0;min-height:36px;color:#8b3d34;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#d3b2ac}
+    .expense-cancel:hover{color:#a1261d;text-decoration-color:currentColor}
+    .expense-status{color:#6a7370}
+    .expense-note{color:#53645b;font-size:12px;line-height:1.45;overflow-wrap:anywhere;margin:2px 0 4px}
+    .expense-voided .expense-amount{color:var(--muted);text-decoration:line-through}
     .sales-day-group{margin:14px 0 18px}
     .sales-day-heading{position:sticky;top:64px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;background:#eef5f0;border:1px solid #dce9df;border-radius:12px;margin-bottom:8px}
     .sales-day-heading strong{font-size:12px}.sales-day-heading small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
@@ -1411,8 +1422,8 @@
     .empty{padding:16px 8px;font-size:12px;line-height:1.4}
     .empty b{margin-bottom:3px;font-weight:600}
     .history-card,.inventory-card,.detail-price,.detail-notes,.finance-note{padding:9px 10px;border-radius:9px;margin-top:8px}
-    .history-item,.inventory-history-item,.expense-row{padding:8px 0;gap:8px;font-size:12px}
-    .history-item small,.inventory-history-item small,.expense-row small,.finance-profit-row small{font-size:11px;line-height:1.35;margin-top:3px}
+    .history-item,.inventory-history-item{padding:8px 0;gap:8px;font-size:12px}
+    .history-item small,.inventory-history-item small,.finance-profit-row small{font-size:11px;line-height:1.35;margin-top:3px}
     .sales-day-group{margin:9px 0 12px}
     .sales-day-heading{padding:7px 9px;margin-bottom:5px;border-radius:8px}
     .sales-workspace-products .sales-workspace-heading,.sales-workspace-cart .sales-workspace-heading{padding:10px 12px 6px}
@@ -1630,6 +1641,53 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
  .cashier-mode .local-mode-pill.production-mode{max-width:100%;white-space:normal;text-align:right}
  .ledger-head{flex-wrap:wrap}
  .ledger-actions{justify-content:flex-start}
+}
+/* Finance — keep amounts, details, and section labels on the same gutters. */
+#view-finance{--inset:14px;--spacing:10px}
+#view-finance .ledger-fold>summary{padding:12px var(--inset);min-height:44px;line-height:20px}
+#view-finance .ledger-body,#view-finance #ledgerReports .ledger-body{padding:0 var(--inset) 12px}
+#view-finance #ledgerReports,#view-finance>.ledger-fold{margin-top:var(--spacing)}
+#view-finance #ledgerReports{gap:var(--spacing)}
+#view-finance #financeSummary .ledger-hero{padding:14px var(--inset)}
+#view-finance #financeSummary .ledger-row{padding:10px var(--inset)}
+#view-finance #financeSummary .ledger-row b{font-variant-numeric:tabular-nums}
+#financeExpenseChart .finance-category-list{margin:0;padding:0 0 14px;gap:10px}
+#financeExpenseChart .finance-category-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;font-size:12px;line-height:18px;align-items:baseline}
+#financeExpenseChart .finance-category-track{grid-column:1/-1;height:5px}
+#financeExpenseChart .finance-category-name,#financeExpenseChart .finance-category-value{font-size:12px;font-weight:550}
+#financeExpenseChart .finance-category-fill{background:#43896b}
+#financeCostDetails .finance-profit-row{border:0;background:transparent;border-top:1px solid #e9d9ad;border-radius:0;padding:9px 0 0}
+#financeCostDetails .finance-profit-row small{margin:3px 0 0;overflow-wrap:anywhere}
+#financeCostDetails .finance-profit-row strong{font-size:13px}
+#financeCostDetails .ledger-body p{margin-top:0}
+#view-finance #refreshFinance{width:38px;height:38px;padding:0;flex-shrink:0}
+#view-finance #financeAddExpense{min-height:38px;font-size:13px!important;padding:8px 12px}
+#view-finance .ledger-actions{gap:6px;flex-wrap:nowrap}
+@media(max-width:899px){
+ #view-finance{--spacing:8px;--inset:12px}
+ #view-finance .ledger-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;margin:0 0 10px}
+ #view-finance .ledger-head h2{display:none}
+ #view-finance #financeRangeLabel{font-size:13px;line-height:18px;color:var(--text);font-weight:600;text-wrap:balance}
+ #view-finance .finance-toolbar{margin:0 0 8px;gap:6px}
+ #view-finance .finance-periods{flex:1 1 100%;gap:4px}
+ #view-finance #financeCustomRange{margin-left:0}
+ #view-finance #financeCustomRange summary{padding:5px 1px}
+ #view-finance #ledgerReports{grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:white}
+ #view-finance #ledgerReports>.ledger-fold{border:0;border-radius:0;margin:0}
+ #view-finance #ledgerReports>.ledger-fold+.ledger-fold{border-top:1px solid var(--line)}
+ #view-finance #ledgerReports>.ledger-fold>summary{font-size:13px}
+ #view-finance #financeSummary .ledger-hero strong{font-size:25px}
+ #view-finance #financeSummary .ledger-row span{font-size:12px;line-height:16px;text-align:left}
+ #view-finance #financeSummary .ledger-row{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:4px}
+ #view-finance .ledger-row b{max-width:54%}
+ #view-finance #financeSummary .ledger-row b{max-width:100%;margin-top:0;overflow-wrap:anywhere}
+ #view-finance .finance-profit-value{white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:389px){
+ #view-finance{--inset:10px}
+ #view-finance #financeAddExpense{padding:7px 9px;font-size:12px!important}
+ #view-finance #financeSummary .ledger-row b{font-size:15px}
+ .expense-meta{column-gap:6px}
 }
 </style>
 </head>
@@ -1923,7 +1981,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         </section>
       </section>
       <section id="view-finance" class="view hidden">
-<div class="ledger-head"><div><h2>Ringkasan keuangan</h2><p id="financeRangeLabel">Memuat periode…</p></div><div class="ledger-actions"><button id="refreshFinance" class="btn btn-secondary btn-small" type="button" aria-label="Muat ulang keuangan">Muat ulang</button><button id="financeAddExpense" class="btn btn-primary btn-small" type="button">+ Pengeluaran</button></div></div>
+<div class="ledger-head"><div><h2>Ringkasan keuangan</h2><p id="financeRangeLabel">Memuat periode…</p></div><div class="ledger-actions"><button id="refreshFinance" class="btn btn-secondary btn-small" type="button" aria-label="Muat ulang keuangan" title="Muat ulang keuangan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 5v6h-6"/></svg></button><button id="financeAddExpense" class="btn btn-primary btn-small" type="button">+ Pengeluaran</button></div></div>
 <div class="finance-toolbar">
           <div class="finance-periods" role="group" aria-label="Periode keuangan">
             <button class="finance-period" type="button" data-finance-period="today">Hari ini</button>
@@ -1937,7 +1995,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         
 <div id="financeNotice" role="alert" class="finance-note hidden"></div>
 <div id="financeSummary" class="panel" aria-live="polite"></div>
-<details id="financeCostDetails" class="ledger-fold hidden"><summary id="ledgerMissing"></summary><div class="ledger-body"><p>Cocokkan harga beli dengan nota stok sebelum penjualan. Jangan gunakan harga terbaru atau catat ulang modal sebagai pengeluaran.</p><div id="financeCostDetailRows" class="finance-profit-list"></div></div></details>
+<details id="financeCostDetails" class="ledger-fold hidden"><summary id="ledgerMissing"></summary><div class="ledger-body"><p>Periksa nota pembelian stok yang terjual. Jangan catat lagi sebagai pengeluaran.</p><div id="financeCostDetailRows" class="finance-profit-list"></div></div></details>
 <details id="expenseEntry" class="ledger-fold entry"><summary>Catat pengeluaran</summary><div class="ledger-body"><form id="expenseForm"><div class="expense-form-grid">
             <div class="field"><label for="expenseDate">Tanggal *</label><input id="expenseDate" type="date" required></div>
             <div class="field"><label for="expenseCategory">Kategori *</label><input id="expenseCategory" type="text" maxlength="80" list="expenseCategorySuggestions" placeholder="Contoh: Listrik" required><datalist id="expenseCategorySuggestions"><option value="Listrik"><option value="Air"><option value="Transportasi"><option value="Kebersihan"><option value="Sewa"><option value="Perlengkapan"><option value="Internet / Telepon"><option value="Lainnya"></datalist></div>
@@ -1946,10 +2004,10 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
             <div class="field span-2"><label for="expenseDescription">Keterangan</label><input id="expenseDescription" type="text" maxlength="300" placeholder="Contoh: tagihan listrik bulan November"></div>
           </div><div class="form-actions"><button class="btn btn-primary" id="saveExpense" type="submit">Simpan pengeluaran</button></div></form></div></details>
 <div id="ledgerReports">
-<details class="ledger-fold" open><summary>Rincian laba rugi</summary><div class="ledger-body" id="ledgerBreakdown"></div></details>
-<details class="ledger-fold" open><summary>Tren keuangan</summary><div class="ledger-body"><select id="ledgerMetric" aria-label="Angka yang ditampilkan"><option value="revenue">Penjualan bersih</option><option value="profit">Hasil usaha</option><option value="expenses">Biaya operasional</option></select><div id="financeTrendChart"></div></div></details>
+<details id="financeBreakdownPanel" class="ledger-fold" open><summary>Rincian laba rugi</summary><div class="ledger-body" id="ledgerBreakdown"></div></details>
+<details id="financeTrendPanel" class="ledger-fold" open><summary>Tren keuangan</summary><div class="ledger-body"><select id="ledgerMetric" aria-label="Angka yang ditampilkan"><option value="revenue">Penjualan bersih</option><option value="profit">Hasil usaha</option><option value="expenses">Biaya operasional</option></select><div id="financeTrendChart"></div></div></details>
 <details class="ledger-fold"><summary>Laba kotor per produk</summary><div class="ledger-body"><div id="financeProfitProducts" class="finance-profit-list"></div></div></details>
-<details class="ledger-fold"><summary>Riwayat pengeluaran</summary><div class="ledger-body"><div id="financeExpenseChart"></div><div id="financeExpenseList"></div></div></details>
+<details id="expenseHistory" class="ledger-fold"><summary>Riwayat pengeluaran</summary><div class="ledger-body"><div id="financeExpenseChart"></div><div id="financeExpenseList"></div></div></details>
 </div></section>
 </main>
         <div id="saleCartBar" class="sale-cart-bar hidden">
@@ -4821,23 +4879,43 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       host.innerHTML=`<svg class="finance-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Grafik omzet, HPP, dan biaya operasional"><title>Tren keuangan</title>${grid}<path d="${pathFor('revenue')}" fill="none" stroke="#16784b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${circles('revenue','#16784b')}<path d="${pathFor('hpp')}" fill="none" stroke="#3b82c4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${circles('hpp','#3b82c4')}<path d="${pathFor('expenses')}" fill="none" stroke="#d18a35" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${circles('expenses','#d18a35')}${labels}</svg><div class="finance-chart-legend"><span><i class="finance-legend-dot" style="background:#16784b"></i>Omzet bersih (tren)</span><span><i class="finance-legend-dot" style="background:#3b82c4"></i>${daily.some(row=>row.hppIncomplete)?'HPP tercatat (belum lengkap)':'HPP'}</span><span><i class="finance-legend-dot" style="background:#d18a35"></i>Pengeluaran</span></div>`;
     }
     function renderFinanceExpenseChart(host,categories){
-      if(!host)return;const total=categories.reduce((sum,row)=>sum+row.amount,0);if(!total){host.innerHTML='<div class="empty">Belum ada pengeluaran pada periode ini.</div>';return;}
-      host.innerHTML=`<div class="finance-category-list">${categories.map(row=>`<div class="finance-category-row"><span class="finance-category-name">${esc(row.category)}</span><div class="finance-category-track"><div class="finance-category-fill" style="width:${Math.max(1,row.amount/total*100)}%"></div></div><strong class="finance-category-value">${money(row.amount)}</strong></div>`).join('')}</div><p class="sales-help">Total pengeluaran: <b>${money(total)}</b></p>`;
+      if(!host)return;
+      const total=categories.reduce((sum,row)=>sum+Number(row.amount),0);
+      const comparison=categories.length>1&&total>0
+        ? `<div class="finance-category-list">${categories.map(row=>`<div class="finance-category-row">
+             <span class="finance-category-name">${esc(row.category)}</span><strong class="finance-category-value">${money(row.amount)}</strong>
+             <div class="finance-category-track" aria-hidden="true"><div class="finance-category-fill" style="width:${row.amount/total*100}%"></div></div>
+           </div>`).join('')}</div>` : '';
+      host.innerHTML=`<div class="expense-total"><span>Total pengeluaran</span><strong>${money(total)}</strong></div>${comparison}`;
     }
     function renderFinanceProfitProducts(host,rows){
       if(!host)return;if(!rows.length){host.innerHTML='<div class="empty">Belum ada produk terjual pada periode ini.</div>';return;}
       host.innerHTML=rows.map(row=>`<article class="finance-profit-row"><div><strong>${esc(row.name)}</strong><small>${formatQuantity(row.quantity)} ${esc(row.unit)} bersih · Omzet ${money(row.revenue)} · HPP ${row.unknown?(row.knownCostRows?money(row.hpp)+' tercatat (belum lengkap)':'belum diketahui'):money(row.hpp)}${row.margin===null?'':` · Margin ${row.margin.toLocaleString('id-ID',{maximumFractionDigits:1})}%`}</small></div><div class="finance-profit-value ${row.profit===null?'':row.profit>=0?'positive':'negative'}">${row.profit===null?'HPP belum lengkap':money(row.profit)}<small style="display:block;color:var(--muted);font-size:9px;font-weight:600">Laba kotor</small></div></article>`).join('');
     }
     function renderFinanceExpenses(host,expenses){
-      if(!host)return;if(!expenses.length){host.innerHTML='<div class="empty"><b>Belum ada pengeluaran.</b>Catat pengeluaran operasional melalui formulir di atas.</div>';return;}
+      if(!host)return;
+      if(!expenses.length){host.innerHTML='<div class="empty">Belum ada pengeluaran pada periode ini.</div>';return;}
       const sorted=[...expenses].sort((a,b)=>String(b.expense_date).localeCompare(String(a.expense_date))||new Date(b.created_at)-new Date(a.created_at));
-      host.innerHTML=sorted.map(row=>`<article class="expense-row ${row.voided_at?'expense-voided':''}"><div><strong>${esc(row.category)} ${row.voided_at?'<span class="sales-status danger">Dibatalkan</span>':''}</strong><small>${new Intl.DateTimeFormat('id-ID',{dateStyle:'medium'}).format(financeDateFromKey(row.expense_date))} · ${({'cash':'Tunai','qris':'QRIS','transfer':'Transfer bank','other':'Lainnya'}[row.payment_method]||'Lainnya')}${row.description?` · ${esc(row.description)}`:''}</small>${row.voided_at?`<small>Alasan pembatalan: ${esc(row.void_reason||'-')}</small>`:`<div class="expense-row-actions"><button class="btn btn-ghost btn-small" type="button" data-expense-void="${esc(row.id)}">Batalkan catatan</button></div>`}</div><div class="expense-amount">− ${money(row.amount)}</div></article>`).join('');
+      const dates=new Intl.DateTimeFormat('id-ID',{dateStyle:'medium'});
+      const methods={cash:'Tunai',qris:'QRIS',transfer:'Transfer bank',other:'Lainnya'};
+      host.innerHTML=sorted.map(row=>{
+        const date=dates.format(financeDateFromKey(row.expense_date));
+        const action=row.voided_at
+          ? '<span class="expense-status">Dibatalkan</span>'
+          : `<button type="button" class="expense-cancel" data-expense-void="${esc(row.id)}" aria-label="Batalkan catatan ${esc(row.category)}, ${date}">Batalkan catatan</button>`;
+        return `<article class="expense-row${row.voided_at?' expense-voided':''}">
+          <div class="expense-line"><strong>${esc(row.category)}</strong><span class="expense-amount">− ${money(row.amount)}</span></div>
+          <div class="expense-meta"><span>${date} · ${esc(methods[row.payment_method]||'Lainnya')}</span>${action}</div>
+          ${row.description?`<div class="expense-note">${esc(row.description)}</div>`:''}
+          ${row.voided_at?`<div class="expense-note">Alasan pembatalan · ${esc(row.void_reason||'-')}</div>`:''}
+        </article>`;
+      }).join('');
     }
     function financeOverview(d){
  const n=d.unknownCostCount+d.missingLoss, provisional=n>0;
  const amount=provisional?roundSaleMoney(d.revenue-d.hpp-d.expenseTotal-d.knownStockLoss):d.operatingProfit;
  const row=(name,value,partial=false)=>`<div class="ledger-row"><span>${name}${partial?' · sebagian':''}</span><b>${value===null?'Belum diketahui':money(value)}</b></div>`;
- return `<div class="ledger-hero"><span>${provisional?'Selisih sementara':'Hasil usaha bersih'}</span><strong>${money(amount)}</strong>${provisional?'<small>Belum final · modal yang belum diketahui belum dihitung.</small>':'<small>Setelah modal, biaya operasional dan kerugian stok; bukan saldo kas.</small>'}</div><div class="ledger-list">${row('Penjualan bersih',d.revenue)}${row('Modal barang terjual',d.unknownCostCount&&!d.knownHppCount?null:d.hpp,d.unknownCostCount&&d.knownHppCount)}${row('Biaya operasional',d.expenseTotal)}${row('Kerugian stok',d.missingLoss&&!d.knownLossCount?null:d.knownStockLoss,d.missingLoss&&d.knownLossCount)}</div>`;
+ return `<div class="ledger-hero"><span>${provisional?'Selisih sementara':'Hasil usaha bersih'}</span><strong>${money(amount)}</strong>${provisional?'<small>Modal belum lengkap. Laba belum final.</small>':'<small>Setelah modal, biaya operasional dan kerugian stok; bukan saldo kas.</small>'}</div><div class="ledger-list">${row('Penjualan bersih',d.revenue)}${row('Modal barang terjual',d.unknownCostCount&&!d.knownHppCount?null:d.hpp,d.unknownCostCount&&d.knownHppCount)}${row('Biaya operasional',d.expenseTotal)}${row('Kerugian stok',d.missingLoss&&!d.knownLossCount?null:d.knownStockLoss,d.missingLoss&&d.knownLossCount)}</div>`;
 }
 function renderLedgerTrend(data,range){
  const host=$('financeTrendChart'),metric=$('ledgerMetric').value;
@@ -4863,7 +4941,7 @@ function renderFinancePage(data,range){
  $('financeSummary').innerHTML=financeOverview(data);
  $('financeNotice').classList.add('hidden');
  $('ledgerReports').classList.remove('hidden');
- $('ledgerMissing').textContent=data.missingCostDetails.length+' catatan modal belum lengkap · Lihat rincian';
+ $('ledgerMissing').textContent=data.missingCostDetails.length+' catatan modal belum lengkap';
  renderFinanceCostDetails(data);
  const breakdown=[['Penjualan sebelum retur',data.revenue+data.returnValue],['Retur penjualan',data.returnValue],['Penjualan bersih',data.revenue],['Modal barang terjual (FIFO)',data.unknownCostCount?null:data.hpp],['Laba kotor',data.grossProfit],['Biaya operasional',data.expenseTotal],['Kerugian stok',data.stockLoss],['Hasil usaha',data.operatingProfit]];
  $('ledgerBreakdown').innerHTML=breakdown.map(([name,v])=>`<div class="ledger-row"><span>${name}</span><b>${v==null?'Menunggu modal':money(roundSaleMoney(v))}</b></div>`).join('')+`<p>${esc(data.lossDetail)}</p><p>Laba kotor dihitung dari penjualan bersih dikurangi modal barang yang terjual. Hasil usaha juga memperhitungkan biaya operasional dan kerugian stok. Penjualan mencakup piutang.</p>`;
@@ -6758,6 +6836,10 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     }
     $('exitCashier').addEventListener('click',()=>navigate('dashboard'));
     $('dashboardOpenCashier').addEventListener('click',()=>navigate('sales'));
+    if(window.matchMedia('(max-width: 899px)').matches){
+      $('financeBreakdownPanel').open=false;
+      $('financeTrendPanel').open=false;
+    }
     $('financeAddExpense').addEventListener('click',()=>{const d=$('expenseEntry');d.open=true;d.scrollIntoView({block:'nearest',behavior:'auto'});$('expenseCategory').focus({preventScroll:true});});
     $('mobileMenuToggle').addEventListener('click',()=>{
       setMobileMenuOpen($('mobileMenuPanel').classList.contains('hidden'));
