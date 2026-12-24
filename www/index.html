@@ -1833,7 +1833,7 @@
         
 <div id="financeNotice" role="alert" class="finance-note hidden"></div>
 <div id="financeSummary" class="panel" aria-live="polite"></div>
-<details id="financeCostDetails" class="ledger-fold hidden"><summary id="ledgerMissing"></summary><div class="ledger-body"><p>Cocokkan transaksi ini dengan nota pembelian saat itu. Gunakan modal dari stok yang terjual, bukan harga terbaru.</p><div id="financeCostDetailRows" class="finance-profit-list"></div></div></details>
+<details id="financeCostDetails" class="ledger-fold hidden"><summary id="ledgerMissing"></summary><div class="ledger-body"><p>Buka Stok dan cari nama barang. Periksa riwayat stok masuk sebelum tanggal penjualan, lalu cocokkan dengan nota pemasok. Hitung harga beli per satuan × jumlah terjual. Jangan catat ulang sebagai pengeluaran.</p><div id="financeCostDetailRows" class="finance-profit-list"></div></div></details>
 <details class="ledger-fold entry"><summary>＋ Catat pengeluaran</summary><div class="ledger-body"><form id="expenseForm"><div class="expense-form-grid">
             <div class="field"><label for="expenseDate">Tanggal *</label><input id="expenseDate" type="date" required></div>
             <div class="field"><label for="expenseCategory">Kategori *</label><input id="expenseCategory" type="text" maxlength="80" list="expenseCategorySuggestions" placeholder="Contoh: Listrik" required><datalist id="expenseCategorySuggestions"><option value="Listrik"><option value="Air"><option value="Transportasi"><option value="Kebersihan"><option value="Sewa"><option value="Perlengkapan"><option value="Internet / Telepon"><option value="Lainnya"></datalist></div>
@@ -3312,7 +3312,7 @@
       try{
         await loadProducts();if(currentUser?.id!==owner)return;
         if(currentView==='sales-history'||currentView==='sales-debts'){await loadSales();if(currentUser?.id!==owner)return;if(currentView==='sales-history')renderSalesHistory();else if(currentView==='sales-debts')renderSalesDebts();}
-        if(currentView==='finance')await loadFinancePage();
+        if(currentView==='finance')await loadFinancePage({background:true});
         if(currentView==='sales-report')await loadSalesReport();
       }catch(error){console.info('Sinkronisasi tertunda:',error?.message||error);}finally{syncShopBusy=false;}
     }
@@ -4781,9 +4781,38 @@ function renderFinancePage(data,range){
  renderLedgerTrend(data,range);renderFinanceExpenseChart($('financeExpenseChart'),data.expenseCategories);renderFinanceProfitProducts($('financeProfitProducts'),data.productProfit);renderFinanceExpenses($('financeExpenseList'),data.expenses);
  document.querySelectorAll('[data-finance-period]').forEach(button=>button.classList.toggle('active',button.dataset.financePeriod===financePeriod));
 }
-    async function loadFinancePage(){
-      const request=++financeRequest,range=getFinanceRange();$('ledgerReports').classList.add('hidden');$('financeNotice').classList.add('hidden');$('financeRangeLabel').textContent=range.label;$('financeCostDetails').classList.add('hidden');$('financeSummary').innerHTML='<div class="empty"><b>Memuat data keuangan…</b></div>';
-      try{const data=await loadFinanceData(range);if(request!==financeRequest)return;renderFinancePage(data,range);}catch(error){if(request===financeRequest)throw error;}
+    let displayedFinanceKey='',financeForeground=false;
+    async function loadFinancePage({background=false}={}){
+      const owner=currentUser?.id;
+      if(!owner||background&&(financeForeground||currentView!=='finance'))return;
+      const range=getFinanceRange(),key=JSON.stringify([owner,range.from,range.to]);
+      const quiet=background&&financeLastData&&key===displayedFinanceKey;
+      const request=++financeRequest;
+      financeForeground=!quiet;
+      if(!quiet){
+        displayedFinanceKey='';
+        $('ledgerReports').classList.add('hidden');
+        $('financeNotice').classList.add('hidden');
+        $('financeRangeLabel').textContent=range.label;
+        $('financeCostDetails').classList.add('hidden');
+        $('financeSummary').innerHTML='<div class="empty"><b>Memuat data keuangan…</b></div>';
+      }
+      const stale=()=>request!==financeRequest||owner!==currentUser?.id||(background&&currentView!=='finance');
+      try{
+        const data=await loadFinanceData(range);
+        if(stale())return;
+        if(quiet&&JSON.stringify(data)===JSON.stringify(financeLastData)){
+          $('financeNotice').classList.add('hidden');
+          return;
+        }
+        renderFinancePage(data,range);
+        displayedFinanceKey=key;
+      }catch(error){
+        if(stale())return;
+        if(!quiet)throw error;
+        $('financeNotice').textContent='Pembaruan gagal. Angka yang tampil masih dari sinkronisasi terakhir. Tekan Muat ulang untuk mencoba lagi.';
+        $('financeNotice').classList.remove('hidden');
+      }finally{if(request===financeRequest)financeForeground=false;}
     }
     function showFinanceError(error){console.error('Keuangan:',error);const note=$('financeNotice');if(note){note.textContent=/operating_expenses|schema cache|does not exist|relation/i.test(String(error?.message||''))?'Database belum memiliki modul pengeluaran V2.4.0. Jalankan migrasi database V2.4.0 yang disertakan dalam paket sebelum menggunakan halaman Keuangan.':(error?.message||'Data keuangan belum dapat dimuat.');note.classList.remove('hidden');}$('financeSummary').innerHTML='<div class="empty"><b>Data keuangan belum dapat dimuat.</b>Periksa koneksi atau migrasi V2.4.0.</div>';}
     async function loadFinanceDashboard(){
