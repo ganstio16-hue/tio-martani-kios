@@ -1,6 +1,6 @@
 {
   "appId": "id.tiomartani.kios",
-  "appName": "Tio Martani Kios",
+  "appName": "Kasir Toko",
   "webDir": "www",
   "server": {
     "androidScheme": "https"

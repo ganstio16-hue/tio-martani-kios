@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#f4f7f4">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Tio Martani">
+  <meta name="apple-mobile-web-app-title" content="Kasir Toko">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
-  <meta name="description" content="Aplikasi internal untuk mengelola produk, persediaan, dan transaksi Tio Martani Kios.">
+  <meta name="description" content="Aplikasi internal untuk mengelola produk, persediaan, dan transaksi Kasir Toko.">
   <meta name="robots" content="noindex, nofollow">
-  <title>Tio Martani Kios | Kasir dan Manajemen Toko</title>
+  <title>Kasir Toko | Kasir dan Manajemen Toko</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1689,13 +1689,31 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
  #view-finance #financeSummary .ledger-row b{font-size:15px}
  .expense-meta{column-gap:6px}
 }
+#shopNameTop{min-height:36px;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:transparent;color:#136549;font:600 13px system-ui;cursor:pointer}
+.app{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:normal;font-variant-numeric:tabular-nums}
+.app .page-head .eyebrow,.app .page-head h2+p{display:none}
+.app .page-head h2,.app .panel-head h3,.app .top-current-view{font-size:16px;font-weight:650;letter-spacing:-.2px}
+.app .panel-head,.app .panel-body{min-width:0}
+.app .panel,.app .inventory-stat,.app .stat{box-shadow:none}
+.app .ledger-hero.pending-profit{background:#775322}.app .ledger-hero.negative-profit{background:#963f37}
+.app .ledger-hero.pending-profit small,.app .ledger-hero.negative-profit small{color:#fff7e8}
+.shop-chart-read,.shop-chart-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font:12px system-ui;color:var(--muted)}
+.shop-chart-read b{font-size:15px;color:var(--text);text-align:right}
+.shop-chart-grid{display:grid;grid-template-columns:52px minmax(0,1fr);margin:5px 0}
+.shop-chart-axis{display:flex;flex-direction:column;justify-content:space-between;padding:4px 0;color:var(--muted)}
+.shop-chart-touch{position:relative;touch-action:pan-y;cursor:crosshair}
+.shop-chart-touch svg{display:block;width:100%;height:150px;overflow:visible}
+.shop-marker{position:absolute;top:6%;height:87%;border-left:1px dashed #95b0a3;pointer-events:none}
+.shop-dot{position:absolute;width:10px;height:10px;border:2px solid white;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.shop-chart-label{padding-left:52px;margin-bottom:6px;font-size:11px}
+@media(prefers-reduced-motion:no-preference){.shop-chart-path{stroke-dasharray:1;animation:shop-chart-reveal .35s ease-out}@keyframes shop-chart-reveal{from{stroke-dashoffset:1}}}
 </style>
 </head>
 <body>
   <section id="loginScreen" class="login-wrap">
     <form id="loginForm" class="login-card">
       <div class="brand-mark">▦</div>
-      <div class="eyebrow">Tio Martani Kios</div>
+      <div class="eyebrow">Kasir Toko</div>
       <h1>Manajemen Toko</h1>
       <p class="sub">Masuk untuk melihat dan mengelola daftar produk serta harga toko.</p>
       <div class="field"><label for="email">Email pemilik</label><input id="email" type="email" autocomplete="username" placeholder="nama@email.com" required></div>
@@ -1711,7 +1729,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         <button id="mobileMenuToggle" class="top-menu-toggle" type="button" aria-expanded="false" aria-controls="mobileMenuPanel" aria-label="Buka menu navigasi"><span></span><span></span><span></span></button>
         <button id="exitCashier" class="cashier-back hidden" type="button" aria-label="Kembali ke pengelolaan toko"><span aria-hidden="true">←</span><span>Beranda</span></button><div id="currentViewTitle" class="top-current-view">Beranda</div>
       </div>
-      <div class="top-actions"><span id="localModePill" class="local-mode-pill hidden">UJI LOKAL · DATA SUPABASE</span><span class="owner-pill">OWNER</span></div>
+      <div class="top-actions"><span id="localModePill" class="local-mode-pill hidden">UJI LOKAL · DATA SUPABASE</span><button id="shopNameTop" type="button" aria-label="Identitas usaha"></button></div>
     </header>
     <main>
       <div id="operationPendingNotice" class="connection-notice hidden" role="status">Retur/perubahan stok belum pasti. Jangan ulangi. <button id="verifyStockOperation" type="button" class="btn btn-secondary btn-small">Periksa status</button></div><div id="connectionNotice" class="connection-notice hidden" role="status" aria-live="polite">
@@ -1793,7 +1811,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         </div>
         <div id="inventorySchemaNotice" class="local-safety-note hidden"></div>
         <div class="inventory-summary">
-          <button type="button" data-stock-filter="all" class="inventory-stat"><small>Barang dipantau</small><strong id="inventoryTrackedCount">0</strong></button>
+          <button type="button" data-stock-filter="all" class="inventory-stat"><small>Total produk</small><strong id="inventoryTrackedCount">0</strong></button>
           <button type="button" data-stock-filter="low" class="inventory-stat"><small>Hampir habis</small><strong id="inventoryLowCount">0</strong></button>
           <button type="button" data-stock-filter="zero" class="inventory-stat"><small>Stok kosong</small><strong id="inventoryEmptyCount">0</strong></button>
         </div>
@@ -1814,7 +1832,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
 
         <div id="stockSetupNotice" class="connection-notice hidden"><span></span><button class="btn btn-secondary btn-small" type="button" data-stock-action="open-settings">Lengkapi produk</button></div><details id="inventorySettingsDetails" class="inventory-settings-accordion">
           <summary>
-            <span><strong>Pengaturan stok</strong><small>Lengkapi stok produk lama dan atur batas minimum.</small></span>
+            <span><strong>Lengkapi data barang</strong><small>Produk yang masih perlu diperiksa.</small></span>
             <span class="settings-chevron" aria-hidden="true">⌄</span>
           </summary>
           <div class="inventory-settings-body">
@@ -1859,11 +1877,11 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
           <div id="localSafetyNote" class="local-safety-note">Pada alamat localhost, perubahan produk dan persediaan disimpan hanya di browser ini. Data toko di Supabase tidak diubah.</div>
           <div class="setting-item"><div><strong>Keluar dari aplikasi</strong><small>Akhiri sesi akun pemilik pada perangkat ini.</small></div><button class="btn btn-danger btn-small" id="logoutBtn" type="button">Keluar</button></div>
         </div></section>
-        <p id="appVersionNote" class="version-note">Tio Martani Kios · V2.4.0 · Keuangan + FIFO + Kuantitas Bebas.</p>
+        <p id="appVersionNote" class="version-note">Kasir Toko · V2.4.0 · Keuangan + FIFO + Kuantitas Bebas.</p>
         <section class="panel" style="margin-top:14px">
           <div class="panel-head"><div><h3>Import produk dari Excel atau CSV</h3><p>Tambahkan banyak produk sekaligus tanpa mengisi formulir satu per satu.</p></div></div>
           <div class="panel-body">
-            <p class="section-note" style="margin:0 0 12px">Gunakan kolom <b>Nama Produk</b> dan <b>Harga Jual</b>. Karena impor tidak membawa foto, isi kolom <b>Catatan Produk</b> untuk setiap produk. Produk yang sudah ada dengan nama, kategori, dan satuan sama akan dilewati agar data lama tidak tertimpa.</p>
+            <p class="section-note" style="margin:0 0 12px">Kolom wajib meliputi nama produk, kategori, satuan, harga beli, harga jual dan stok awal (boleh 0). Catatan bersifat opsional. Produk yang sudah ada dengan nama, kategori, dan satuan sama akan dilewati agar data lama tidak tertimpa.</p>
             <div class="import-controls">
               <label class="import-file-label" for="importFile">Pilih file Excel / CSV</label>
               <input id="importFile" type="file" accept=".xlsx,.xls,.csv">
@@ -1895,7 +1913,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         <section class="panel store-identity-panel">
           <div class="panel-body">
             <form id="storeIdentityForm" class="store-identity-form">
-              <div class="field"><label for="storeBusinessName">Nama usaha *</label><input id="storeBusinessName" maxlength="100" placeholder="Contoh: Tio Martani Kios" required></div>
+              <div class="field"><label for="storeBusinessName">Nama usaha *</label><input id="storeBusinessName" maxlength="100" placeholder="Nama usaha pada nota" required></div>
               <div class="field"><label>Logo usaha (opsional)</label>
                 <div class="store-logo-picker">
                   <div id="storeLogoPreview" class="store-logo-preview"><span>▧</span></div>
@@ -1974,7 +1992,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
             </div>
             <div id="salesReportRangeLabel" class="sales-report-range">Memuat periode…</div>
             <div id="salesReportSummary" class="sales-report-summary"><div class="empty"><b>Memuat laporan…</b></div></div>
-            <div class="sales-report-list-head"><div><h3>Produk terjual</h3><p>Diurutkan dari jumlah terjual terbanyak.</p></div><span id="salesReportProductCount" class="sales-report-count">0 produk</span></div>
+            <div class="sales-report-list-head"><div><h3>Produk terjual</h3><p>Diurutkan berdasarkan nilai penjualan bersih.</p></div><span id="salesReportProductCount" class="sales-report-count">0 produk</span></div>
             <div id="salesReportProducts" class="sales-report-products"><div class="empty">Data produk akan muncul di sini.</div></div>
             <p class="sales-report-note">Kategori tinggi, sedang, dan rendah menunjukkan peringkat relatif antarproduk pada periode yang dipilih, bukan target penjualan mutlak. Nilai penjualan dikurangi nilai barang yang diretur pada periode tersebut.</p>
           </div>
@@ -2005,7 +2023,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
           </div><div class="form-actions"><button class="btn btn-primary" id="saveExpense" type="submit">Simpan pengeluaran</button></div></form></div></details>
 <div id="ledgerReports">
 <details id="financeBreakdownPanel" class="ledger-fold" open><summary>Rincian laba rugi</summary><div class="ledger-body" id="ledgerBreakdown"></div></details>
-<details id="financeTrendPanel" class="ledger-fold" open><summary>Tren keuangan</summary><div class="ledger-body"><select id="ledgerMetric" aria-label="Angka yang ditampilkan"><option value="revenue">Penjualan bersih</option><option value="profit">Hasil usaha</option><option value="expenses">Biaya operasional</option></select><div id="financeTrendChart"></div></div></details>
+<details id="financeTrendPanel" class="ledger-fold" open><summary>Tren keuangan</summary><div class="ledger-body"><select id="ledgerMetric" aria-label="Angka yang ditampilkan"><option value="revenue">Penjualan bersih</option><option value="profit">Laba/rugi</option><option value="hpp">Modal terjual</option><option value="expenses">Biaya operasional</option></select><div id="financeTrendChart"></div></div></details>
 <details class="ledger-fold"><summary>Laba kotor per produk</summary><div class="ledger-body"><div id="financeProfitProducts" class="finance-profit-list"></div></div></details>
 <details id="expenseHistory" class="ledger-fold"><summary>Riwayat pengeluaran</summary><div class="ledger-body"><div id="financeExpenseChart"></div><div id="financeExpenseList"></div></div></details>
 </div></section>
@@ -2050,7 +2068,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
     <div id="mobileMenuBackdrop" class="mobile-menu-backdrop hidden"></div>
     <aside id="mobileMenuPanel" class="mobile-menu-panel hidden" aria-label="Menu navigasi" aria-hidden="true">
       <div class="mobile-menu-head">
-        <div class="mobile-menu-brand"><div><strong>Tio Martani Kios</strong><small>Pilih menu</small></div></div>
+        <div class="mobile-menu-brand"><div><strong id="menuShopName">Kasir Toko</strong><small>Pilih menu</small></div></div>
         <button id="closeMobileMenu" class="mobile-menu-close" type="button" aria-label="Tutup menu">×</button>
       </div>
       <div class="mobile-menu-content"><div class="cashier-launch-group"><button class="mobile-menu-item cashier-launch" data-view="sales" type="button"><span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></span>Buka kasir</button></div>
@@ -2213,7 +2231,11 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
     function updateCurrentViewTitle(view){
       const el=$('currentViewTitle');
       if(!el)return;
-      el.textContent=VIEW_TITLES[view]||'Tio Martani Kios';
+      el.textContent=VIEW_TITLES[view]||'Kasir Toko';
+      const name=String(getStoreIdentity().name||'').trim()||'Kasir Toko';
+      document.title=el.textContent+' · '+name;
+      $('menuShopName').textContent=$('shopNameTop').textContent=name;
+      $('shopNameTop').title=name;
     }
     const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
     const dateTime = value => new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));
@@ -2222,7 +2244,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
     let storeLogoFile=null,storeLogoRemoveRequested=false,storeLogoPreviewObjectUrl=null,storeIdentityRenderToken=0;
     function storeIdentityStorageKey(){return `tio-martani-store-identity:v1:${currentUser?.id||'guest'}`;}
     function getStoreIdentity(){
-      const defaults={name:'Tio Martani Kios',address:'',phone:'',latitude:null,longitude:null};
+      const defaults={name:'',address:'',phone:'',latitude:null,longitude:null};
       if(LOCAL_PREVIEW){
         try{return {...defaults,...(JSON.parse(localStorage.getItem(storeIdentityStorageKey())||'{}')||{})};}
         catch(error){console.warn('Identitas usaha lokal tidak dapat dibaca:',error);return defaults;}
@@ -2236,7 +2258,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       storeLogoFile=null;storeLogoRemoveRequested=false;
       if($('storeBusinessLogo'))$('storeBusinessLogo').value='';
       if(storeLogoPreviewObjectUrl){URL.revokeObjectURL(storeLogoPreviewObjectUrl);storeLogoPreviewObjectUrl=null;}
-      $('storeBusinessName').value=identity.name||'Tio Martani Kios';
+      $('storeBusinessName').value=identity.name||'';
       $('storeBusinessAddress').value=identity.address||'';
       $('storeBusinessPhone').value=identity.phone||'';
       const latitude=identity.latitude,longitude=identity.longitude;
@@ -2444,7 +2466,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       if(busy){button.dataset.oldLabel=button.textContent;button.textContent=label||'Memproses…';}
       else if(button.dataset.oldLabel){button.textContent=button.dataset.oldLabel;delete button.dataset.oldLabel;}
     }
-    function showLogin(message=''){
+    function showLogin(message=''){document.title='Kasir Toko';financeDashboardRequest++;financeRequest++;salesReportRequest++;$('dashboardFinanceStats').replaceChildren();$('dashboardFinanceTrend').replaceChildren();
       photoCache.clear();catalogLoadPromise=null;catalogLoadOwner=null;
       saleCart=[];saleCartDraftOwner=null;salesRecords=[];financeLastData=null;editingId=null;pendingImportRows=[];
       if(barcodeScanner||barcodeScanStarting||!$('scannerBackdrop').classList.contains('hidden'))stopBarcodeScanner();
@@ -2453,6 +2475,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       ['salesHistoryList','salesDebtList','salesDebtSummary','financeSummary','financeExpenseList','financeProfitProducts','financeTrendChart','financeExpenseChart','financeCostDetailRows'].forEach(id=>$(id)?.replaceChildren());
       $('appScreen').classList.add('hidden');$('loginScreen').classList.remove('hidden');$('loginError').textContent=message;
     }
+    $('shopNameTop').onclick=()=>navigate('business-identity');
     function showApp(){
       navigate('dashboard',false);renderPending();
       $('loginScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');$('ownerEmail').textContent=currentUser?.email||'-';
@@ -2502,7 +2525,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
     }
     function productPriceMarkup(product){
       const cost = inventoryEnabled(product)||product.cost_price===null||product.cost_price===undefined||product.cost_price==='' ? '' : `<small>Modal ${money(product.cost_price)}</small>`;
-      return `<button class="product-price-trigger" type="button" data-detail="${esc(product.id)}" aria-label="Lihat rincian harga ${esc(product.name)}"><span class="product-price">${money(product.selling_price)}${cost}</span></button>`;
+      return `<button class="product-price-trigger" type="button" data-detail="${esc(product.id)}" aria-label="Lihat rincian harga ${esc(product.name)}"><span class="product-price">${money(getProductFifoBatches(product)[0]?.selling_unit_price??product.selling_price)}${cost}</span></button>`;
     }
     function productMarkup(product){
       return `<article class="product-row">
@@ -2630,7 +2653,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       const unavailable=productLoadStatus==='error'&&!products.length;
       $('statProducts').textContent = unavailable?'—':products.length;
       $('statCategories').textContent = unavailable?'—':categories.size;
-      if(currentUser&&client)loadFinanceDashboard().catch(showFinanceDashboardError);
+      if(currentView==='dashboard'&&currentUser&&client)loadFinanceDashboard().catch(showFinanceDashboardError);
     }
     function populateQuickFilterOptions(){
       const categories=[...new Set(products.map(p=>String(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
@@ -2754,7 +2777,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       else matches.sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
       const total=matches.length;matches=matches.slice(0,8);
       const summary=`<div class="muted" style="font-size:10px;margin:0 2px 2px">Menampilkan ${matches.length} dari ${total} produk${filterCount?' · Filter aktif':''}</div>`;
-      $('quickResults').innerHTML=total?summary+matches.map(p=>`<button class="quick-result" type="button" data-detail="${esc(p.id)}" aria-label="Lihat detail ${esc(p.name)}">${photoMarkup(p,true)}<div class="product-info"><strong>${esc(p.name)}</strong><div class="product-meta"><span>${esc(p.category)} · ${esc(p.unit||'pcs')}</span>${noteIndicator(p)}</div></div><div class="product-price">${money(p.selling_price)}</div></button>`).join(''):'<div class="empty"><b>Produk tidak ditemukan</b>Coba kata kunci atau ubah filter.</div>';
+      $('quickResults').innerHTML=total?summary+matches.map(p=>`<button class="quick-result" type="button" data-detail="${esc(p.id)}" aria-label="Lihat detail ${esc(p.name)}">${photoMarkup(p,true)}<div class="product-info"><strong>${esc(p.name)}</strong><div class="product-meta"><span>${esc(p.category)} · ${esc(p.unit||'pcs')}</span>${noteIndicator(p)}</div></div><div class="product-price">${money(getProductFifoBatches(p)[0]?.selling_unit_price??p.selling_price)}</div></button>`).join(''):'<div class="empty"><b>Produk tidak ditemukan</b>Coba kata kunci atau ubah filter.</div>';
     }
     function renderProducts(){
       populateProductFilterOptions();
@@ -3481,7 +3504,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         await loadProducts();if(currentUser?.id!==owner)return;
         if(currentView==='sales-history'||currentView==='sales-debts'){await loadSales();if(currentUser?.id!==owner)return;if(currentView==='sales-history')renderSalesHistory();else if(currentView==='sales-debts')renderSalesDebts();}
         if(currentView==='finance')await loadFinancePage({background:true});
-        if(currentView==='sales-report')await loadSalesReport();
+        if(currentView==='sales-report')await loadSalesReport(true);
       }catch(error){console.info('Sinkronisasi tertunda:',error?.message||error);}finally{syncShopBusy=false;}
     }
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshInventoryOnReturn(true);});
@@ -3546,10 +3569,12 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
     }
     function renderInventorySettings(){
       const search=inventorySettingsSearchQuery.trim().toLocaleLowerCase('id-ID');
-      const list=products.filter(product=>!search||[product.name,product.category,product.unit].join(' ').toLocaleLowerCase('id-ID').includes(search));
+      const incomplete=products.filter(p=>!inventoryEnabled(p)||p.inventory?.fifo_consistent===false||getProductFifoBatches(p).some(b=>!batchCostKnown(b)));
+      $('inventorySettingsDetails').classList.toggle('hidden',!incomplete.length);
+      const list=incomplete.filter(product=>!search||[product.name,product.category,product.unit].join(' ').toLocaleLowerCase('id-ID').includes(search));
       list.sort((a,b)=>a.name.localeCompare(b.name,'id'));
       $('inventorySettingsCount').textContent=`${list.length} produk`;
-      $('inventorySettingsList').innerHTML=list.length?list.map(renderInventorySettingsCard).join():'<div class="empty"><b>Produk tidak ditemukan</b>Coba kata pencarian lain.</div>';
+      $('inventorySettingsList').innerHTML=list.length?list.map(renderInventorySettingsCard).join(''):'<div class="empty"><b>Produk tidak ditemukan</b>Coba kata pencarian lain.</div>';
     }
     function openInventoryStockSettings(){
       if(currentView!=='inventory')navigate('inventory');
@@ -3578,10 +3603,10 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         notice?.classList.remove('hidden');
         if(notice)notice.textContent='Migrasi V2.3.0 belum dipasang. Stok tetap dapat dilihat, tetapi edit harga per kelompok stok belum tersedia.';
       }else notice?.classList.add('hidden');
-      const tracked=products.filter(inventoryEnabled);const incomplete=products.filter(p=>!inventoryEnabled(p)||p.inventory?.cost_basis_complete===false||p.inventory?.fifo_consistent===false);const setup=$('stockSetupNotice');if(setup){setup.classList.toggle('hidden',!incomplete.length);setup.querySelector('span').textContent=incomplete.length+' produk perlu dilengkapi. Lengkapi stok fisik dan modal sebelum dijual.';}
+      const tracked=products.filter(inventoryEnabled);const incomplete=products.filter(p=>!inventoryEnabled(p)||p.inventory?.fifo_consistent===false||getProductFifoBatches(p).some(b=>!batchCostKnown(b)));const setup=$('stockSetupNotice');if(setup){setup.classList.toggle('hidden',!incomplete.length);setup.querySelector('span').textContent=incomplete.length+' produk perlu dilengkapi. Lengkapi stok fisik dan modal sebelum dijual.';}
       const low=tracked.filter(product=>inventoryStatus(product)==='low');
       const empty=tracked.filter(product=>inventoryStatus(product)==='zero');
-      $('inventoryTrackedCount').textContent=tracked.length;
+      $('inventoryTrackedCount').textContent=products.length;
       $('inventoryLowCount').textContent=low.length;
       $('inventoryEmptyCount').textContent=empty.length;
       $('inventoryLowCount').style.color=low.length?'var(--amber)':'';
@@ -3630,7 +3655,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
           <div class="action-buttons">
             <button class="btn btn-primary" type="button" data-stock-action="purchase" data-stock-product="${esc(product.id)}" ${fifoIssue?'disabled title="Periksa data stok terlebih dahulu"':''}>＋ Tambah Stok</button>
             <button class="btn btn-secondary" type="button" data-stock-action="adjust" data-stock-product="${esc(product.id)}" ${fifoIssue?'disabled title="Periksa data stok terlebih dahulu"':''}>${Number(product.inventory.current_quantity)>0?'Kurangi / hitung fisik':'Hitung fisik'}</button>
-            <button class="btn btn-ghost" type="button" data-stock-action="history" data-stock-product="${esc(product.id)}">◷ Riwayat Stok</button>
+            <button class="btn btn-ghost" type="button" data-stock-action="history" data-stock-product="${esc(product.id)}">Riwayat stok</button><button class="btn btn-ghost" type="button" data-stock-action="configure" data-stock-product="${esc(product.id)}">Batas minimum · ${formatQuantity(inv.minimum_quantity||0)}</button>
           </div>
           <section class="inventory-batches-section">
             <div class="inventory-history-section">Harga stok yang masih tersedia</div>
@@ -3962,7 +3987,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       return {before,after,quantity,direction:delta>0?'increase':'decrease',detail,valuation};
     }
     function adjustmentOptions(stock){
-      return stock>0?'<option value="">Pilih alasan</option><option>Hitung fisik</option><option>Barang rusak</option><option>Barang hilang</option><option>Barang kedaluwarsa</option><option>Dipakai sendiri</option><option>Penjualan di luar aplikasi</option><option>Lainnya</option>':'<option selected>Hitung fisik</option>';
+      return stock>0?'<option value="">Pilih alasan</option><option>Hitung fisik</option><option>Barang rusak</option><option>Barang hilang</option><option>Barang kedaluwarsa</option><option>Dipakai sendiri</option><option>Lainnya</option>':'<option selected>Hitung fisik</option>';
     }
     function updateAdjustmentPreview(){
       const product=products.find(item=>item.id===$('adjustProduct')?.value);if(!product)return;
@@ -4425,7 +4450,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         const step=isFractionalUnit(product.unit)?'any':'1';
         const oldestBatch=inventoryEnabled(product)?getProductFifoBatches(product)[0]:null;
         const displayPrice=oldestBatch?Number(oldestBatch.selling_unit_price||0):Number(product.selling_price||0);
-        const priceHint=oldestBatch?'<small>Harga stok terlama (FIFO)</small>':'';
+        const priceHint=getProductFifoBatches(product).some(b=>Number(b.selling_unit_price)!==displayPrice)?'<small>Harga mengikuti persediaan</small>':'';
         const salePhoto=product.photo_url
           ?`<button class="sales-photo-preview" type="button" data-sale-photo-preview="${esc(product.id)}" aria-label="Lihat foto ${esc(product.name)}">${photoMarkup(product,true)}</button>`
           :photoMarkup(product,true);
@@ -4705,13 +4730,12 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       const totalSales=data.sales.reduce((sum,row)=>sum+Number(row.total_amount||0),0);
       const returnValue=data.returnItems.reduce((sum,row)=>sum+Number(row.line_refund_amount||0),0);
       const netSales=totalSales-returnValue;
-      const soldQuantity=data.items.reduce((sum,row)=>sum+Number(row.quantity||0),0);
-      const returnedQuantity=data.returnItems.reduce((sum,row)=>sum+Number(row.quantity||0),0);
-      const netQuantity=soldQuantity-returnedQuantity;
+      const unitQty=new Map();for(const [rows,sign] of [[data.items,1],[data.returnItems,-1]])for(const row of rows){const unit=row.unit||'unit';unitQty.set(unit,(unitQty.get(unit)||0)+sign*Number(row.quantity||0));}
+      const netQuantity=[...unitQty].map(([u,n])=>formatQuantity(n)+' '+esc(u)).join(' · ');
       summary.innerHTML=`
         <div class="sales-report-card"><small>Penjualan setelah retur</small><strong>${money(netSales)}</strong></div>
         <div class="sales-report-card"><small>Transaksi tercatat</small><strong>${data.sales.length}</strong></div>
-        <div class="sales-report-card"><small>Barang terjual bersih</small><strong>${formatQuantity(netQuantity)}</strong></div>
+        <div class="sales-report-card"><small>Barang terjual bersih</small><strong>${netQuantity}</strong></div>
         <div class="sales-report-card"><small>Nilai barang diretur</small><strong>${money(returnValue)}</strong></div>`;
       $('salesReportRangeLabel').textContent=range.label;
       const map=new Map();
@@ -4731,7 +4755,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         product.quantity-=Number(item.quantity||0);
         product.value-=Number(item.line_refund_amount||0);
       }
-      const ranked=[...map.values()].filter(row=>row.quantity>0.00001).sort((a,b)=>b.quantity-a.quantity||b.value-a.value);
+      const ranked=[...map.values()].filter(row=>row.quantity>0.00001).sort((a,b)=>b.value-a.value);
       const highLimit=Math.ceil(ranked.length/3),mediumLimit=Math.ceil(ranked.length*2/3);
       const classified=ranked.map((row,index)=>({...row,level:index<highLimit?'Tinggi':index<mediumLimit?'Sedang':'Rendah'}));
       $('salesReportProductCount').textContent=`${classified.length} produk`;
@@ -4743,11 +4767,11 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         summary.innerHTML='<div class="empty"><b>Belum ada transaksi pada periode ini.</b>Coba pilih periode tanggal yang lain.</div>';
       }
     }
-    async function loadSalesReport(){
+    async function loadSalesReport(background=false){
       const request=++salesReportRequest;
       const summary=$('salesReportSummary'),host=$('salesReportProducts');
-      if(summary)summary.innerHTML='<div class="empty"><b>Memuat laporan…</b>Mohon tunggu sebentar.</div>';
-      if(host)host.innerHTML='<div class="empty">Mengambil data produk…</div>';
+      if(!background&&summary)summary.innerHTML='<div class="empty"><b>Memuat laporan…</b>Mohon tunggu sebentar.</div>';
+      if(!background&&host)host.innerHTML='<div class="empty">Mengambil data produk…</div>';
       const range=getSalesReportRange();
       const data=await loadSalesReportData(range);
       if(request!==salesReportRequest)return;
@@ -4915,27 +4939,29 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
  const n=d.unknownCostCount+d.missingLoss, provisional=n>0;
  const amount=provisional?roundSaleMoney(d.revenue-d.hpp-d.expenseTotal-d.knownStockLoss):d.operatingProfit;
  const row=(name,value,partial=false)=>`<div class="ledger-row"><span>${name}${partial?' · sebagian':''}</span><b>${value===null?'Belum diketahui':money(value)}</b></div>`;
- return `<div class="ledger-hero"><span>${provisional?'Selisih sementara':'Hasil usaha bersih'}</span><strong>${money(amount)}</strong>${provisional?'<small>Modal belum lengkap. Laba belum final.</small>':'<small>Setelah modal, biaya operasional dan kerugian stok; bukan saldo kas.</small>'}</div><div class="ledger-list">${row('Penjualan bersih',d.revenue)}${row('Modal barang terjual',d.unknownCostCount&&!d.knownHppCount?null:d.hpp,d.unknownCostCount&&d.knownHppCount)}${row('Biaya operasional',d.expenseTotal)}${row('Kerugian stok',d.missingLoss&&!d.knownLossCount?null:d.knownStockLoss,d.missingLoss&&d.knownLossCount)}</div>`;
+ return `<div class="ledger-hero ${provisional?'pending-profit':amount<0?'negative-profit':''}"><span>${provisional?'Laba/rugi sementara':!d.daily?.length?'Belum ada aktivitas':amount>0?'Laba bersih':amount<0?'Rugi bersih':'Impas'}</span><strong>${money(amount)}</strong>${provisional?'<small>Harga beli lama belum lengkap. Angka ini masih bisa berubah.</small>':'<small>Penjualan dikurangi modal, biaya dan kerugian stok.</small>'}</div><div class="ledger-list">${row('Penjualan bersih',d.revenue)}${row('Modal barang terjual',d.unknownCostCount&&!d.knownHppCount?null:d.hpp,d.unknownCostCount&&d.knownHppCount)}${row('Biaya operasional',d.expenseTotal)}${row('Kerugian stok',d.missingLoss&&!d.knownLossCount?null:d.knownStockLoss,d.missingLoss&&d.knownLossCount)}</div>`;
 }
-function renderLedgerTrend(data,range){
- const host=$('financeTrendChart'),metric=$('ledgerMetric').value;
- const start=financeDateFromKey(range.from),end=financeDateFromKey(range.to);
- const days=Math.round((end-start)/86400000)+1;
- const step=days<=14?1:days<=90?7:0;
- const fmt=d=>d.toLocaleDateString('id-ID',{day:'numeric',month:'short'});
- const rows=new Map();
- for(const day of data.daily){
- const dt=financeDateFromKey(day.date),index=step?Math.floor(Math.round((dt-start)/86400000)/step):dt.getFullYear()*12+dt.getMonth();
- if(!rows.has(index)){
- const a=new Date(start);a.setDate(a.getDate()+index*step);const b=new Date(a);b.setDate(a.getDate()+step-1);
- const label=step===0?dt.toLocaleDateString('id-ID',{month:'short',year:'2-digit'}):step===1?fmt(a):fmt(a)+' – '+fmt(b>end?end:b);
- rows.set(index,{label,value:0,missing:false});
- }
- const item=rows.get(index);if(day[metric]==null)item.missing=true;else item.value+=day[metric];
- }
- const peak=Math.max(1,...Array.from(rows.values(),r=>r.missing?0:Math.abs(r.value)));
- host.innerHTML=rows.size?Array.from(rows.values(),r=>`<div class="ledger-bar"><span>${esc(r.label)}</span><b>${r.missing?'Modal belum lengkap':money(roundSaleMoney(r.value))}</b><div><i style="width:${r.missing?0:100*Math.abs(r.value)/peak}%;background:${r.value<0?'var(--red)':'var(--green)'}"></i></div></div>`).join('')+'<small>Hanya periode dengan aktivitas tercatat.</small>':'<div class="empty">Belum ada aktivitas pada periode ini.</div>';
+function drawShopTrend(host,daily,range,metric='revenue'){
+ const rows=new Map(),first=Date.parse(range.from),last=Date.parse(range.to),day=86400000,days=Math.round((last-first)/day)+1;
+ const width=days<=31?1:days<=126?7:0;
+ const key=t=>width?Math.floor((t-first)/day/width):new Date(t).toISOString().slice(0,7);
+ const fmt=(t,monthly=false)=>new Intl.DateTimeFormat('id-ID',monthly?{month:'short',year:'2-digit',timeZone:'UTC'}:{day:'numeric',month:'short',timeZone:'UTC'}).format(t);
+ if(!daily.length||!Number.isFinite(days)||days<1||days>36600){host.innerHTML='<div class="empty">Belum ada aktivitas pada periode ini.</div>';return;}
+ for(let t=first;t<=last;){const d=new Date(t),end=Math.min(last,width?t+(width-1)*day:Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0));rows.set(key(t),{label:width===7&&end>t?fmt(t)+' – '+fmt(end):fmt(t,!width),value:0,missing:false});t=end+day;}
+ for(const d of daily){const row=rows.get(key(Date.parse(d.date)));if(!row)continue;if(d[metric]==null||metric==='hpp'&&d.hppIncomplete)row.missing=true;else row.value+=Number(d[metric]);}
+ const points=[...rows.values()],values=points.filter(v=>!v.missing).map(v=>v.value);
+ if(!values.length){host.innerHTML='<div class="empty">Modal belum lengkap. Grafik belum dapat dihitung.</div>';return;}
+ const min=Math.min(0,...values),max=Math.max(0,...values),span=max-min||1,y=v=>10+110*(max-v)/span,x=i=>points.length===1?200:10+i*380/(points.length-1);
+ let path='',prev=null;for(let i=0;i<points.length;i++){const r=points[i];if(r.missing){prev=null;continue;}const dot={x:x(i),y:y(r.value)},mid=prev?(prev.x+dot.x)/2:0;path+=prev?' C'+mid+','+prev.y+' '+mid+','+dot.y+' '+dot.x+','+dot.y:' M'+dot.x+','+dot.y;prev=dot;}
+ let color=max===0&&min<0?'#ad4038':'#087e54';
+ host.innerHTML='<div class="shop-chart-read"><span></span><b></b></div><div class="shop-chart-grid"><div class="shop-chart-axis"><small>'+esc(compactMoney(max))+'</small><small>'+esc(compactMoney(min))+'</small></div><div class="shop-chart-touch" tabindex="0" role="slider" aria-label="Pilih tanggal grafik" aria-valuemin="1" aria-valuemax="'+points.length+'"><svg viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0,10 H400 M0,65 H400 M0,120 H400" stroke="#dae5df" stroke-dasharray="4 5"/><path d="M0,'+y(0)+' H400" stroke="#a7c0b1"/><path class="shop-chart-path" pathLength="1" d="'+path+'" stroke="'+color+'" stroke-width="2.6" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/>'+points.map((r,i)=>r.missing||points.length>31?'':'<circle cx="'+x(i)+'" cy="'+y(r.value)+'" r="2.7" fill="'+color+'"/>').join('')+'</svg><i class="shop-marker"></i><i class="shop-dot"></i></div></div><div class="shop-chart-label"><span>'+esc(points[0].label)+'</span><span>'+esc(points.at(-1).label)+'</span></div>'+(points.some(r=>r.missing)?'<small>Garis terputus pada periode yang modalnya belum lengkap.</small>':'');
+ const touch=host.querySelector('.shop-chart-touch'),dot=host.querySelector('.shop-dot'),read=host.querySelector('.shop-chart-read'),marker=host.querySelector('.shop-marker');
+ let index=points.length-1;
+ function select(i){index=Math.max(0,Math.min(points.length-1,i));const row=points[index],amount=row.missing?'Modal belum lengkap':money(roundSaleMoney(row.value));read.querySelector('span').textContent=row.label;read.querySelector('b').textContent=amount;marker.style.left=dot.style.left=x(index)/4+'%';dot.hidden=row.missing;dot.style.top=y(row.value)*100/130+'%';dot.style.background=color;touch.setAttribute('aria-valuenow',index+1);touch.setAttribute('aria-valuetext',row.label+' '+amount);}
+ touch.onpointermove=touch.onpointerdown=e=>{const box=touch.getBoundingClientRect();select(Math.round(((e.clientX-box.left)/box.width*400-10)/380*(points.length-1)));};
+ touch.onkeydown=e=>{if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();select(e.key==='Home'?0:e.key==='End'?points.length-1:index+(e.key==='ArrowRight'?1:-1));}};select(index);
 }
+function renderLedgerTrend(data,range){drawShopTrend($('financeTrendChart'),data.daily,range,$('ledgerMetric').value);}
 function renderFinancePage(data,range){
  financeLastData=data;$('financeRangeLabel').textContent=range.label;
  $('financeSummary').innerHTML=financeOverview(data);
@@ -4985,7 +5011,7 @@ function renderFinancePage(data,range){
     function showFinanceError(error){console.error('Keuangan:',error);const note=$('financeNotice');if(note){note.textContent=/operating_expenses|schema cache|does not exist|relation/i.test(String(error?.message||''))?'Database belum memiliki modul pengeluaran V2.4.0. Jalankan migrasi database V2.4.0 yang disertakan dalam paket sebelum menggunakan halaman Keuangan.':(error?.message||'Data keuangan belum dapat dimuat.');note.classList.remove('hidden');}$('financeSummary').innerHTML='<div class="empty"><b>Data keuangan belum dapat dimuat.</b>Periksa koneksi atau migrasi V2.4.0.</div>';}
     async function loadFinanceDashboard(){
       if(!currentUser||!client||!$('dashboardFinanceStats'))return;const request=++financeDashboardRequest;const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),1),end=new Date(now.getFullYear(),now.getMonth()+1,1);const range={from:financeDateKey(start),to:financeDateKey(now),start:start.toISOString(),end:new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).toISOString(),label:'Bulan ini'};
-      try{const data=await loadFinanceData(range);if(request!==financeDashboardRequest)return;$('dashboardFinanceStats').innerHTML=financeOverview(data);$('dashboardFinanceTrend').classList.add('hidden');$('dashboardFinanceNotice').classList.add('hidden');}
+      try{const data=await loadFinanceData(range);if(request!==financeDashboardRequest)return;$('dashboardFinanceStats').innerHTML=financeOverview(data);$('dashboardFinanceTrend').classList.remove('hidden');drawShopTrend($('dashboardFinanceTrend'),data.daily,range,'revenue');$('dashboardFinanceNotice').classList.add('hidden');}
       catch(error){showFinanceDashboardError(error);}
     }
     function showFinanceDashboardError(error){const host=$('dashboardFinanceStats');if(!host)return;host.innerHTML='<div class="empty"><b>Ringkasan keuangan belum tersedia.</b>Jalankan migrasi V2.4.0 untuk mengaktifkan pencatatan pengeluaran.</div>';const note=$('dashboardFinanceNotice');if(note){note.textContent=error?.message||'Modul keuangan belum tersedia.';note.classList.remove('hidden');}}
@@ -5391,7 +5417,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       const paid=saleNetPaid(sale),change=(sale.payments||[]).reduce((sum,row)=>sum+Number(row.change_amount||0),0);
       const totalReceived=(sale.payments||[]).reduce((sum,row)=>sum+Number(row.amount_received??row.amount_applied??0),0);
       const identity=getStoreIdentity();
-      const businessName=identity.name?.trim()||'Tio Martani Kios';
+      const businessName=identity.name?.trim()||'Kasir Toko';
       const businessAddress=identity.address?.trim()?`<div class="receipt-center receipt-business-address">${esc(identity.address)}</div>`:'';
       const businessPhone=identity.phone?.trim()?`<div class="receipt-center receipt-business-phone">Telp: ${esc(identity.phone)}</div>`:'';
       let logoUrl=identity.logo_data_url||'';
@@ -5644,13 +5670,13 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download=filename;document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
     function exportCsv(){
-      const headers=['Nama Produk','Barcode','Kode Identifikasi Tambahan','Kategori','Harga Jual','Harga Beli','Satuan','Stok Awal','Catatan Produk','Tanggal Dibuat','Terakhir Diperbarui'];
-      const rows=products.map(p=>[p.name,p.barcode||'',(p.codes||[]).map(code=>`${code.code_type}:${code.code_value}`).join(' | '),p.category,p.selling_price,inventoryEnabled(p)?'':(p.cost_price??''),p.unit,p.notes||'',p.created_at,p.updated_at]);
+      const headers=['Nama Produk','Barcode','Kode Identifikasi Tambahan','Kategori','Harga Jual','Harga Beli','Satuan','Stok Saat Ini','Catatan Produk','Tanggal Dibuat','Terakhir Diperbarui'];
+      const rows=products.map(p=>[p.name,p.barcode||'',(p.codes||[]).map(code=>`${code.code_type}:${code.code_value}`).join(' | '),p.category,(getProductFifoBatches(p)[0]?.selling_unit_price??p.selling_price),(getProductFifoBatches(p)[0]?batchCostKnown(getProductFifoBatches(p)[0])?getProductFifoBatches(p)[0].base_unit_cost:'':p.inventory?.last_purchase_unit_cost??p.cost_price??''),p.unit,p.inventory?.current_quantity??'',p.notes||'',p.created_at,p.updated_at]);
       const csv=[headers,...rows].map(row=>row.map(safeCsvCell).join(',')).join('\r\n');
       downloadFile('\ufeff'+csv,'text/csv;charset=utf-8;','data-produk-tio-martani.csv');notify('File CSV berhasil diunduh.');
     }
     function exportJson(){
-      const payload={application:'Tio Martani Kios',version:'2.4.0',exported_at:new Date().toISOString(),note:'Ekspor katalog produk saja: metadata produk dan photo_path. File foto tetap berada di Supabase Storage. Ini bukan backup penuh database, stok, transaksi, atau akun pengguna.',products:products.map(({photo_url,...p})=>p)};
+      const payload={application:'Kasir Toko',version:'2.4.0',exported_at:new Date().toISOString(),note:'Ekspor katalog produk saja: metadata produk dan photo_path. File foto tetap berada di Supabase Storage. Ini bukan backup penuh database, stok, transaksi, atau akun pengguna.',products:products.map(({photo_url,...p})=>p)};
       downloadFile(JSON.stringify(payload,null,2),'application/json;charset=utf-8;','ekspor-produk-tio-martani.json');notify('Ekspor data produk berhasil diunduh.');
     }
 
@@ -5793,9 +5819,9 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
           category:findColumn(['kategori','category']),
           selling:findColumn(['hargajual','hargajualrp','sellingprice','price']),
           cost:findColumn(['hargabeli','hargamodal','costprice','modal','hpp']),
-          initial:findColumn(['stokawal','initialstock']),
+          initial:findColumn(['stokawal','stoksaatini','initialstock']),
           unit:findColumn(['satuan','unit']),
-          notes:findColumn(['petunjukai','catatan','keterangan','notes','description'])
+          notes:findColumn(['catatanproduk','petunjukai','catatan','keterangan','notes','description'])
         };
         if([col.name,col.category,col.unit,col.selling,col.cost,col.initial].some(i=>i<0))throw new Error('Kolom wajib: Nama Produk, Kategori, Satuan, Harga Jual, Harga Beli, Stok Awal. Unduh template terbaru.');
         const existing=new Set(products.flatMap(importProductKeys));
@@ -6838,7 +6864,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     $('dashboardOpenCashier').addEventListener('click',()=>navigate('sales'));
     if(window.matchMedia('(max-width: 899px)').matches){
       $('financeBreakdownPanel').open=false;
-      $('financeTrendPanel').open=false;
+      $('financeTrendPanel').open=true;
     }
     $('financeAddExpense').addEventListener('click',()=>{const d=$('expenseEntry');d.open=true;d.scrollIntoView({block:'nearest',behavior:'auto'});$('expenseCategory').focus({preventScroll:true});});
     $('mobileMenuToggle').addEventListener('click',()=>{
@@ -6907,7 +6933,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
           logo_path:logoPath,
           logo_data_url:logoDataUrl
         };
-        await persistStoreIdentity(identity);
+        await persistStoreIdentity(identity);updateCurrentViewTitle(currentView);
         if(previous.logo_path&&previous.logo_path!==logoPath)await removeBusinessLogo(previous.logo_path);
         storeLogoFile=null;storeLogoRemoveRequested=false;
         notify('Identitas usaha berhasil disimpan.');
@@ -7020,17 +7046,15 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       if(LOCAL_PREVIEW){
         modePill.textContent='UJI LOKAL · DATA TERPISAH';
         modePill.classList.remove('hidden');
-        if(versionNote)versionNote.textContent='Tio Martani Kios · V2.4.0 UJI LOKAL · Keuangan + FIFO + Kuantitas Bebas. Perubahan uji hanya tersimpan di browser ini.';
+        if(versionNote)versionNote.textContent='Kasir Toko · V2.4.0 UJI LOKAL · Keuangan + FIFO + Kuantitas Bebas. Perubahan uji hanya tersimpan di browser ini.';
         if(safetyNote)safetyNote.textContent='Mode uji lokal: perubahan produk, stok, transaksi, pembayaran, dan retur hanya disimpan di browser ini. Data Supabase toko tidak diubah.';
       }else{
-        modePill.textContent='PRODUKSI · DATA SUPABASE';
-        modePill.classList.add('production-mode');
-        modePill.classList.remove('hidden');
-        if(versionNote)versionNote.textContent='Tio Martani Kios · V2.4.0 PRODUKSI · Keuangan + FIFO + Kuantitas Bebas. Data toko tersimpan di Supabase.';
-        if(safetyNote)safetyNote.textContent='Mode produksi: perubahan produk, stok, transaksi, pembayaran, dan retur disimpan ke Supabase. Data dapat digunakan pada perangkat lain setelah login dengan akun yang sama.';
+        modePill.classList.add('hidden');
+        if(versionNote)versionNote.textContent='Versi 2.5';
+        if(safetyNote)safetyNote.classList.add('hidden');
       }
       if(location.protocol!=='https:'&&!LOCAL_PREVIEW){
-        showLogin('Aplikasi produksi harus dibuka melalui alamat HTTPS. Gunakan alamat GitHub Pages Tio Martani Kios.');
+        showLogin('Aplikasi produksi harus dibuka melalui alamat HTTPS. Gunakan alamat GitHub Pages Kasir Toko.');
         return;
       }
       if(!configured){showLogin('Aplikasi belum dikonfigurasi.');return;}
