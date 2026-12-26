@@ -1846,6 +1846,13 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
     .archive-product-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px}
     .archive-product-row strong{overflow-wrap:anywhere}
     .archive-product-row .product-photo{width:44px;height:44px}
+    .archive-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+    .install-phone{border-bottom:1px solid var(--line);padding:12px 0}
+    .install-phone summary{font-weight:650;color:var(--text);cursor:pointer}
+    .install-phone-content{display:flex;gap:14px;align-items:center;padding:10px 0 4px}
+    .install-phone-content img{flex:0 0 auto;border:1px solid var(--line);border-radius:8px;max-width:148px}
+    .install-phone-content p{font-size:12px;margin:0 0 8px;color:var(--muted)}
+    @media(max-width:420px){.archive-actions{grid-column:2 / -1;justify-content:flex-start}.install-phone-content{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
@@ -2016,6 +2023,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         <section class="panel"><div class="panel-body settings-list">
           <div class="setting-item"><div><strong>Akun pemilik</strong><small id="ownerEmail">-</small></div><span class="owner-pill">AKTIF</span></div>
           <div class="setting-item"><div><strong>Identitas Usaha & Struk</strong><small>Atur nama usaha, alamat, logo, dan informasi pada nota.</small></div><button class="btn btn-secondary btn-small" id="openBusinessIdentity" type="button">Buka</button></div>
+          <details class="install-phone"><summary>Pasang aplikasi di HP</summary><div class="install-phone-content"><img width="148" height="148" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoCAIAAABkZftOAAAFh0lEQVR4nO3dQW4kNxAAQY/h/39ZfoBBGwRYTnIUcRY0vatJ8FAo9ufn5+cP4P/1Z/0A8BsJDwLCg4DwICA8CAgPAsKDgPAgIDwICA8CwoOA8CAgPAgIDwLCg4DwICA8CAgPAsKDgPAgIDwICA8CwoOA8CAgPAgIDwLCg4DwICA8CAgPAsKDwF/TH/D5fKY/4ojVewKnn3/3/YSr5zn1e1ZOvUfx9e/DKU48CAgPAsKDgPAgIDwICA8CwoPA+BxvZXpOsnLb/Gr6eU79/unnfOX7cIoTDwLCg4DwICA8CAgPAsKDgPAgkM3xVk7NVabnQqf24nbnZtUcstpXfOX7sMuJBwHhQUB4EBAeBIQHAeFBQHgQuG6O94pTc63pfblqH49/58SDgPAgIDwICA8CwoOA8CAgPAiY411qd572295f9zonHgSEBwHhQUB4EBAeBIQHAeFB4Lo53m33H67sztOm7+Hc9cqe3ivfh11OPAgIDwLCg4DwICA8CAgPAsKDQDbHe2Xva3pe98rPT3vl+3CKEw8CwoOA8CAgPAgIDwLCg4DwIPD51n2nU6b31qr52+7fffo+z9/GiQcB4UFAeBAQHgSEBwHhQUB4EBjfx6vubzw1H5veW6vme9Vc7rZ5YPU8TjwICA8CwoOA8CAgPAgIDwLCg8B1+3jTe2W7n3tqb23Xbftyr+wTVt+fXU48CAgPAsKDgPAgIDwICA8CwoPA+Byvmi/tum0PsHpf3G1z3V237futOPEgIDwICA8CwoOA8CAgPAgIDwLZPt5t85ZvvWeymnNW88nb9hhXnHgQEB4EhAcB4UFAeBAQHgSEB4Hs/Xi33a+4ctvcqfrc6XnXbfty05x4EBAeBIQHAeFBQHgQEB4EhAeB8Tne7nxmep7zyl7Z9PPc9h656h7RihMPAsKDgPAgIDwICA8CwoOA8CAwPsfbddv8atcr867d/89Tf5fb7imt5odOPAgIDwLCg4DwICA8CAgPAsKDQHav5sr0fZsru/Or3d+zsnrO2+Zj37oHWHHiQUB4EBAeBIQHAeFBQHgQEB4Esn286r1q0/tsu26bc942R939+dvucV1x4kFAeBAQHgSEBwHhQUB4EBAeBLI5XnWf4fT9irvzpdv26Kq5VvXeQnM8+EWEBwHhQUB4EBAeBIQHAeFB4Lr3473+/rRqHlWp5mCn5pDVPNOJBwHhQUB4EBAeBIQHAeFBQHgQuG6Ot3JqDnbbPt70nLCaU1V7cbftQ6448SAgPAgIDwLCg4DwICA8CAgPAp9vneesTO9xnfLKPZOv7A2umOPBLyI8CAgPAsKDgPAgIDwICA8C43O811X3N74+J5zer1t55fvsxIOA8CAgPAgIDwLCg4DwICA8CIzfq/nKvtbuvYvVv6t6nure0W/lxIOA8CAgPAgIDwLCg4DwICA8CGTvx6vmNqfmUa/ss1Xv5dv9Pbum7/+c/n468SAgPAgIDwLCg4DwICA8CAgPAtkcb2V6zrbrtvnP7ueemivu/j9U+4Gv7PU58SAgPAgIDwLCg4DwICA8CAgPAtfN8V43Pfebvt9y1ytzs9s48SAgPAgIDwLCg4DwICA8CAgPAuZ4/6G6D3P6fs7b9tmqez4rTjwICA8CwoOA8CAgPAgIDwLCg8B1c7zb9rtO3Se5++869fOn5nu7n7ty23v5qrmfEw8CwoOA8CAgPAgIDwLCg4DwIPCZnpu9sh9V7bm9fr/lbXuJr3DiQUB4EBAeBIQHAeFBQHgQEB4Exud4wD858SAgPAgIDwLCg4DwICA8CAgPAsKDgPAgIDwICA8CwoOA8CAgPAgIDwLCg4DwICA8CAgPAsKDgPAgIDwICA8CwoOA8CAgPAgIDwLCg4DwICA8CAgPAn8DxVAwfYclIIAAAAAASUVORK5CYII=" alt="Kode QR untuk membuka aplikasi kasir di HP"><div><p>Scan QR dengan kamera HP, lalu buka link toko.</p><p><strong>iPhone:</strong> Buka di Safari → Bagikan → Tambahkan ke Layar Utama.</p><p><strong>Android:</strong> Buka di Chrome → menu ⋮ → Instal aplikasi atau Tambahkan ke layar utama.</p><a href="./" class="muted">Buka aplikasi kasir</a></div></div></details>
           <div class="setting-item"><div><strong>Periksa koneksi AI</strong><small>Tes pencarian foto.</small></div><button class="btn btn-secondary btn-small" id="testPhotoAI" type="button">Tes AI</button></div>
           <div class="setting-item"><div><strong>Ekspor daftar produk</strong><small>Unduh nama, kategori, harga, satuan, dan petunjuk AI dalam format CSV.</small></div><button class="btn btn-secondary btn-small" id="exportCsv" type="button">Unduh CSV</button></div>
           <div class="setting-item"><div><strong>Ekspor data produk</strong><small>Unduh daftar produk, kode, dan catatan dalam format JSON. Tidak termasuk transaksi, stok, atau file foto.</small></div><button class="btn btn-secondary btn-small" id="exportJson" type="button">Unduh JSON</button></div>
@@ -3270,28 +3278,36 @@ async function archiveProduct(id,archive){
  if(LOCAL_PREVIEW)return notify('Arsip tersedia saat terhubung ke toko.');
  const owner=currentUser?.id;if(!owner)return;
  try{
- const {error,data}=await client.from('products').update({archived_at:archive?new Date().toISOString():null}).eq('owner_id',owner).eq('id',id).select('id');
+ const {error,data}=await client.from('products').update({archived_at:archive?new Date().toISOString():null}).eq('owner_id',owner).eq('id',id).is('deleted_at',null).select('id');
  if(currentUser?.id!==owner)return;
  if(error||!data?.length)throw Error('Arsip gagal diperbarui. Periksa stok dan koneksi.');
  await loadProducts();if($('opsArchive').open)await loadArchive();notify(archive?'Produk diarsipkan.':'Produk dipulihkan.');
  }catch(error){notify(error.message||'Arsip gagal diperbarui.','error')}
 }
 $('opsArchive').ontoggle=()=>{if($('opsArchive').open)loadArchive()};
+async function removeArchiveProduct(product){
+ const owner=currentUser?.id;if(!owner)return;
+ if(!await appConfirm({title:'Hapus produk dari daftar?',message:product.name,details:'Produk akan hilang dari katalog dan arsip, kode bisa digunakan ulang. Riwayat penjualan, HPP, dan stok lama tetap tersimpan. Retur layak jual dapat mengaktifkan kembali produk.',confirmLabel:'Hapus produk',danger:true}))return;
+ if(currentUser?.id!==owner)return;
+ try{mutationBlocked();const {data,error}=await client.rpc('tmk_remove_archived_product',{p_product_id:product.id});if(error||data!==true)throw Error(error?.message||'Produk belum dihapus.');
+ if(currentUser?.id!==owner)return;await loadProducts();if($('opsArchive').open)await loadArchive();notify('Produk dihapus dari daftar. Riwayat keuangan tetap tersimpan.');
+ }catch(error){notify(error.message||'Produk gagal dihapus.','error')}
+}
 async function loadArchive(){
  const host=$('archiveBody'),owner=currentUser?.id,req=++archiveRequest;
  if(!owner)return;
  host.textContent='Memuat arsip…';
  if(LOCAL_PREVIEW){host.textContent='Arsip tersedia saat terhubung ke toko.';return;}
  try{
- const rows=await fetchAllSalesReportRows(()=>client.from('products').select('id,name,photo_path').eq('owner_id',owner).not('archived_at','is',null).order('name').order('id'));
+ const rows=await fetchAllSalesReportRows(()=>client.from('products').select('id,name,photo_path').eq('owner_id',owner).not('archived_at','is',null).is('deleted_at',null).order('name').order('id'));
  if(currentUser?.id!==owner||req!==archiveRequest)return;
  const paths=[...new Set(rows.map(p=>p.photo_path).filter(Boolean))];
  const urls=new Map();
  for(let i=0;i<paths.length;i+=100){try{const {data}=await client.storage.from('product-photos').createSignedUrls(paths.slice(i,i+100),3600);for(const item of data||[])if(item.path&&item.signedUrl&&!item.error)urls.set(item.path,item.signedUrl);}catch{}}
  if(currentUser?.id!==owner||req!==archiveRequest)return;
  for(const p of rows)p.photo_url=urls.get(p.photo_path)||'';
- host.innerHTML=rows.length?'<p class="hint">Produk arsip disembunyikan dari kasir. Riwayat transaksi tetap tersimpan dan produk bisa dipulihkan.</p>'+rows.map(p=>'<div class="directory-row archive-product-row">'+(p.photo_url?'<button class="sales-photo-preview" type="button" data-archive-photo="'+esc(p.id)+'" aria-label="Lihat foto '+esc(p.name)+'">'+photoMarkup(p,true)+'</button>':photoMarkup(p,true))+'<strong>'+esc(p.name)+'</strong><button type="button" class="btn btn-secondary btn-small" data-restore="'+esc(p.id)+'">Pulihkan</button></div>').join(''):'<div class="empty">Belum ada produk diarsipkan.</div>';
- host.onclick=async e=>{const photo=e.target.closest('[data-archive-photo]');if(photo){const p=rows.find(p=>p.id===photo.dataset.archivePhoto);if(p)openProductPhoto(p);return;}const button=e.target.closest('[data-restore]');if(!button||button.disabled)return;button.disabled=true;try{await archiveProduct(button.dataset.restore,false)}finally{button.disabled=false}};
+ host.innerHTML=rows.length?'<p class="hint">Produk arsip dapat dipulihkan atau dihapus dari daftar. Riwayat transaksi dan keuangan tetap tersimpan.</p>'+rows.map(p=>'<div class="directory-row archive-product-row">'+(p.photo_url?'<button class="sales-photo-preview" type="button" data-archive-photo="'+esc(p.id)+'" aria-label="Lihat foto '+esc(p.name)+'">'+photoMarkup(p,true)+'</button>':photoMarkup(p,true))+'<strong>'+esc(p.name)+'</strong><div class="archive-actions"><button type="button" class="btn btn-secondary btn-small" data-restore="'+esc(p.id)+'">Pulihkan</button><button type="button" class="btn btn-danger btn-small" data-remove-archive="'+esc(p.id)+'">Hapus</button></div></div>').join(''):'<div class="empty">Belum ada produk diarsipkan.</div>';
+ host.onclick=async e=>{const photo=e.target.closest('[data-archive-photo]');if(photo){const p=rows.find(p=>p.id===photo.dataset.archivePhoto);if(p)openProductPhoto(p);return;}const remove=e.target.closest('[data-remove-archive]');if(remove){if(remove.disabled)return;const p=rows.find(p=>p.id===remove.dataset.removeArchive);if(!p)return;remove.disabled=true;try{await removeArchiveProduct(p)}finally{remove.disabled=false}return;}const button=e.target.closest('[data-restore]');if(!button||button.disabled)return;button.disabled=true;try{await archiveProduct(button.dataset.restore,false)}finally{button.disabled=false}};
  }catch{if(currentUser?.id===owner&&req===archiveRequest)host.textContent='Arsip gagal dimuat. Tutup lalu buka kembali.'}
 }
 const contacts=()=>fetchAllSalesReportRows(()=>client.from('shop_contacts').select('id,name,phone,kind').eq('owner_id',currentUser.id).is('archived_at',null).order('name').order('id'));

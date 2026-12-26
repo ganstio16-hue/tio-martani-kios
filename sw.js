@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tio-martani-v28-batch-photo-qa';
+const CACHE_NAME = 'tio-martani-v29-remove-install';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
