@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tio-martani-v25-shopflow-2';
+const CACHE_NAME = 'tio-martani-v25-finance-contacts-3';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
