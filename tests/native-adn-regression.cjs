@@ -1,0 +1,21 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const html=fs.readFileSync('index.html','utf8');
+const from=html.indexOf('    function nativeBarcodeAvailable()'),end=html.indexOf('    function resetBarcodeControls()',from);
+const el=new Map(),cl=()=>{const s=new Set();return{add:x=>s.add(x),remove:x=>s.delete(x),contains:x=>s.has(x)}};
+const $=id=>{if(!el.has(id))el.set(id,{textContent:'',classList:cl(),checked:true});return el.get(id)};
+const calls=[];let result='success';let ctx;
+const plugin={scan(){},openSaleScanner(){},saleScannerFeedback:async o=>calls.push(o),addListener:async()=>({remove:async()=>{}})};
+ctx={IS_CAPACITOR:true,window:{Capacitor:{Plugins:{NativeBarcode:plugin}}},scannerSession:11,scannerTarget:'saleProductSearch',barcodeScanHandled:false,repeatSaleScanPending:null,scannerWeightPending:null,saleCart:[],money:n=>'Rp '+n,getSaleCartTotal:()=>5000,saleScanIsOpen:g=>g===11,$,normalizeProductCode:(v,t)=>String(v??'').trim(),setSaleScanLock(){},setBarcodeScannerStatus:(v,t)=>{let e=$('scannerStatus');e.textContent=v;e.classList=cl();e.classList.add('is-'+t)},failSaleScan(v){ctx.setBarcodeScannerStatus(v,'error')},handleBarcodeValue:async(code,target,keep,type,g)=>{assert.equal(target,'saleProductSearch');if(result==='success'){ctx.saleCart.push({code});ctx.setBarcodeScannerStatus('Masuk keranjang','success')}else if(result==='duplicate'){ctx.repeatSaleScanPending={id:'test'};$('repeatSaleScanDetails').textContent='Barang sudah ada. Tambah?';$('confirmRepeatSaleScan').textContent='Ya, tambah';ctx.setBarcodeScannerStatus('Konfirmasi','warning')}else if(result==='weight'){ctx.scannerWeightPending={id:'weight'};ctx.setBarcodeScannerStatus('Masukkan berat','searching')}else ctx.failSaleScan('Kode belum terdaftar')},resolveRepeatSaleScan:yes=>{ctx.repeatSaleScanPending=null;if(yes)ctx.saleCart.push({code:'duplicate'});ctx.setBarcodeScannerStatus(yes?'Masuk keranjang':'Batal','normal')},stopBarcodeScanner:async()=>{},setTimeout(){},console};
+vm.createContext(ctx);vm.runInContext(html.slice(from,end)+'\nnativeSaleLive=true;',ctx);
+(async()=>{
+ await ctx.nativeSaleEvent({session:11,id:1,kind:'code',format:'barcode',code:'8991234567890'},11);assert.equal(ctx.saleCart.length,1);assert.equal(calls.at(-1).type,'success');assert.equal(calls.at(-1).action,'continue');
+ await ctx.nativeSaleEvent({session:11,id:2,kind:'code',format:'qr',code:'Q123'},11);assert.equal(ctx.saleCart.length,2);
+ result='duplicate';await ctx.nativeSaleEvent({session:11,id:3,kind:'code',format:'barcode',code:'8991234567890'},11);assert.equal(calls.at(-1).action,'confirm');assert.equal(ctx.saleCart.length,2);
+ await ctx.nativeSaleEvent({session:11,id:4,kind:'confirm',accepted:false},11);assert.equal(ctx.saleCart.length,2);assert.equal(calls.at(-1).action,'continue');
+ await ctx.nativeSaleEvent({session:11,id:5,kind:'code',code:'8991234567890'},11);await ctx.nativeSaleEvent({session:11,id:6,kind:'confirm',accepted:true},11);assert.equal(ctx.saleCart.length,3);
+ result='weight';await ctx.nativeSaleEvent({session:11,id:7,kind:'code',code:'WEIGHT'},11);assert.equal(calls.at(-1).action,'weight');assert.equal(vm.runInContext('nativeSaleResume',ctx),true);
+ ctx.scannerWeightPending=null;result='unknown';await ctx.nativeSaleEvent({session:11,id:8,kind:'code',code:'BAD'},11);assert.equal(calls.at(-1).type,'error');assert.equal(ctx.saleCart.length,3);
+ const n=calls.length;await ctx.nativeSaleEvent({session:12,id:9,kind:'code',code:'BAD'},11);assert.equal(calls.length,n);
+ assert(html.includes('native-app body *{-webkit-user-select:none'));assert(html.includes('native-app input,html.native-app textarea'));assert(html.includes('NativeBarcode.printReceipt({html,name:'));assert(html.includes('Cetak nota / PDF'));
+ console.log('PASS: successive QR/EAN scans, duplicates confirm/cancel, weighted flow, unknown code, stale session, selection guard and native print integration');
+})().catch(e=>{console.error(e);process.exit(1)});
