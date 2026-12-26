@@ -2108,7 +2108,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       <section id="view-finance" class="view hidden">
 <div class="ledger-head"><div><h2>Keuangan</h2><p id="financeRangeLabel">Memuat periode…</p></div><div class="ledger-actions"><button id="refreshFinance" class="btn btn-secondary btn-small" type="button" aria-label="Muat ulang keuangan" title="Muat ulang keuangan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 5v6h-6"/></svg></button><button id="financeAddExpense" class="btn btn-primary btn-small" type="button">+ Pengeluaran</button></div></div>
 <div class="finance-tabs" role="group" aria-label="Jenis laporan">
- <button data-finance-tab="profit" class="active" aria-pressed="true" type="button">Laba rugi</button><button data-finance-tab="flow" aria-pressed="false" type="button">Arus kas</button><button data-finance-tab="expenses" aria-pressed="false" type="button">Pengeluaran</button><button data-finance-tab="position" aria-pressed="false" type="button">Posisi keuangan</button><button data-finance-tab="close" aria-pressed="false" type="button">Tutup kas</button>
+ <button data-finance-tab="profit" class="active" aria-pressed="true" type="button">Ringkasan</button><button data-finance-tab="expenses" aria-pressed="false" type="button">Pengeluaran</button>
  </div><div id="financeToolbar" class="finance-toolbar">
           <div class="finance-periods" role="group" aria-label="Periode keuangan">
             <button class="finance-period" type="button" data-finance-period="today">Hari ini</button>
@@ -2131,7 +2131,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
             <div class="field span-2"><label for="expenseDescription">Keterangan</label><input id="expenseDescription" type="text" maxlength="300" placeholder="Contoh: tagihan listrik bulan November"></div>
           </div><div class="form-actions"><button class="btn btn-primary" id="saveExpense" type="submit">Simpan pengeluaran</button></div></form></div></details>
 <details id="expenseHistory" class="ledger-fold"><summary>Riwayat pengeluaran</summary><div class="ledger-body"><div id="financeExpenseChart"></div><div id="financeExpenseList"></div></div></details>
-</div><div data-finance-pane="flow" class="finance-pane hidden" id="flowBody"></div><div data-finance-pane="position" class="finance-pane hidden" id="positionBody"></div><div data-finance-pane="close" class="finance-pane hidden"><section class="finance-card"><label class="field" for="closeDay">Tanggal tutup kas<input type="date" id="closeDay" required></label></section><div id="closeBody"></div></div></section>
+</div></section>
 </main>
         <div id="saleCartBar" class="sale-cart-bar hidden">
           <button id="saleCartBarButton" type="button" aria-label="Buka keranjang belanja">
@@ -3184,10 +3184,10 @@ function confirmMethod(k,amount,total){
  }
  return method;
 }
-let financeTab='profit',contactKind='customer',contactRows=[],directoryRequest=0,archiveRequest=0,financeExtrasRequest=0;
+let financeTab='profit',contactKind='customer',contactRows=[],directoryRequest=0,archiveRequest=0;
 function clearOps(){
- directoryRequest++;archiveRequest++;financeExtrasRequest++;contactRows=[];
- for(const id of ['flowBody','closeBody','positionBody','directoryBody','archiveBody','stockCapital'])$(id)?.replaceChildren();
+ directoryRequest++;archiveRequest++;contactRows=[];
+ for(const id of ['directoryBody','archiveBody','stockCapital'])$(id)?.replaceChildren();
  $('opsArchive').open=false;$('contactSearch').value='';$('contactForm').reset();resetContactEditor();
  financeTab='profit';contactKind='customer';
 }
@@ -3278,142 +3278,19 @@ $('directoryBody').onclick=async e=>{
  await loadDirectory();notify(remove?'Kontak dihapus dari daftar.':'Nomor HP dihapus.');
  }catch(error){notify(error.message,'error')}finally{b.disabled=false}
 };
-const financeLine=(label,n)=>'<div class="finance-line"><span>'+esc(label)+'</span><b>'+esc(n===null?'Belum tersedia':typeof n==='string'?n:money(roundSaleMoney(n)))+'</b></div>';
-function summarizeFlow([payments,returns,expenses,purchases,ownerMovements=[]]){
- const result={cash:0,qris:0,transfer:0,other:0,received:0,refund:0,expense:0,purchase:0,deposit:0,withdrawal:0,unknown:0,unknownAmount:0,movements:ownerMovements};
- function add(method,amount,key,sign){
-  const n=Number(amount);if(amount==null||!Number.isFinite(n))throw Error('Nominal tidak lengkap');
-  result[key]+=n;result[Object.hasOwn(methodNames,method)?method:'other']+=sign*n;
- }
- payments.forEach(p=>add(p.payment_method,p.amount_applied,'received',1));
- returns.forEach(p=>add(p.refund_method||'cash',p.refund_amount,'refund',-1));
- expenses.filter(p=>!p.voided_at).forEach(p=>add(p.payment_method,p.amount,'expense',-1));
- purchases.filter(p=>p.batch_type==='purchase').forEach(p=>{if(p.purchase_method)add(p.purchase_method,p.total_cost,'purchase',-1);else{result.unknown++;result.unknownAmount+=Number(p.total_cost||0)}});
- ownerMovements.filter(m=>!m.voided_at).forEach(m=>add(m.payment_method,m.amount,m.kind==='deposit'?'deposit':'withdrawal',m.kind==='deposit'?1:-1));
- result.inflow=roundSaleMoney(result.received+result.deposit);
- result.outflow=roundSaleMoney(result.refund+result.purchase+result.expense+result.withdrawal);
- result.net=roundSaleMoney(result.inflow-result.outflow);return result;
-}
-async function readFlow(range){
- const owner=currentUser?.id;if(!owner)throw Error('Sesi berakhir');
- if(LOCAL_PREVIEW){
- const inRange=v=>Date.parse(v)>=Date.parse(range.start)&&Date.parse(v)<Date.parse(range.end),onDate=v=>v>=range.from&&v<=range.to;
- const sales=readLocalSalesState().sales||[],inventory=readInventoryLocalState(),expenses=readLocalExpenseState().expenses||[];
- return summarizeFlow([sales.flatMap(s=>s.payments||[]).filter(p=>inRange(p.received_at)),sales.flatMap(s=>s.returns||[]).filter(r=>inRange(r.created_at)),expenses.filter(e=>onDate(e.expense_date)),(inventory.batches||[]).filter(b=>onDate(b.purchase_date)),[]]);
- }
- const get=(table,key,day=false)=>fetchAllSalesReportRows(()=>{
-  const q=client.from(table).select('*').eq('owner_id',owner).gte(key,day?range.from:range.start);
-  return (day?q.lte(key,range.to):q.lt(key,range.end)).order('id')
- });
- return summarizeFlow(await Promise.all([get('sale_payments','received_at'),get('sale_returns','created_at'),get('operating_expenses','expense_date',true),get('inventory_batches','purchase_date',true),get('owner_cash_movements','movement_date',true)]));
-}
-function flowWarning(v){return (v.unknown?'<p class="finance-warning">'+v.unknown+' pembelian lama ('+money(v.unknownAmount)+') belum memiliki metode pembayaran dan belum masuk arus kas. Jangan gunakan angka sebagai saldo final.</p>':'')+(v.other!==0?'<p class="finance-warning">Ada arus kas dengan metode lain. Periksa sebelum mencocokkan kas tunai.</p>':'')}
-function activeFinance(req,owner,tab){return req===financeExtrasRequest&&currentUser?.id===owner&&currentView==='finance'&&financeTab===tab}
-function getFinanceDayRange(day){const d=financeDateFromKey(day);d.setDate(d.getDate()+1);return {from:day,to:day,start:day+'T00:00:00+07:00',end:financeDateKey(d)+'T00:00:00+07:00',label:day}}
-async function showFlow(){
- const host=$('flowBody'),range=getFinanceRange(),owner=currentUser?.id,req=++financeExtrasRequest;if(!owner)return;
- host.innerHTML='<div class="empty">Memuat arus kas…</div>';
- try{
- const v=await readFlow(range);if(!activeFinance(req,owner,'flow'))return;
- host.innerHTML='<div class="finance-mini-grid"><div><small>Uang masuk tercatat</small><strong>'+money(v.inflow)+'</strong></div><div><small>Uang keluar tercatat</small><strong>'+money(v.outflow)+'</strong></div><div><small>Arus kas bersih tercatat</small><strong class="'+(v.net<0?'loss-amount':'')+'">'+money(v.net)+'</strong></div></div>'+
- '<section class="finance-card"><h3>Rincian uang masuk</h3>'+financeLine('Pembayaran dan pelunasan pelanggan',v.received)+financeLine('Setoran modal pemilik',v.deposit)+'</section>'+
- '<section class="finance-card"><h3>Rincian uang keluar</h3>'+financeLine('Belanja stok',v.purchase)+financeLine('Pengembalian uang pelanggan',v.refund)+financeLine('Biaya operasional',v.expense)+financeLine('Pengambilan uang pemilik',v.withdrawal)+'</section>'+
- '<section class="finance-card"><h3>Perubahan uang menurut metode</h3>'+financeLine('Tunai',v.cash)+financeLine('QRIS',v.qris)+financeLine('Transfer',v.transfer)+(v.other?financeLine('Lainnya',v.other):'')+'<p class="muted">Jumlah masuk dikurangi keluar selama periode ini; bukan saldo laci kas atau rekening. QRIS dan transfer dicatat setelah dikonfirmasi pemilik.</p></section>'+flowWarning(v)+
- '<section class="finance-card"><div class="finance-section-head"><h3>Setoran dan pengambilan pemilik</h3><button type="button" class="btn btn-primary btn-small" id="ownerCashAdd">+ Catat</button></div><p class="muted">Tidak memengaruhi laba rugi.</p><div id="ownerCashRecords">'+(v.movements.length?[...v.movements].sort((a,b)=>b.movement_date.localeCompare(a.movement_date)||String(b.created_at).localeCompare(String(a.created_at))).map(m=>'<article class="directory-row"><div class="directory-info"><strong>'+(m.kind==='deposit'?'Setoran modal':'Pengambilan pemilik')+'</strong><small>'+esc(m.movement_date)+' · '+esc(methodNames[m.payment_method])+(m.note?' · '+esc(m.note):'')+'</small></div><div class="directory-actions"><b>'+money(m.amount)+'</b>'+(m.voided_at?'<span class="muted">Dibatalkan</span>':'<button type="button" class="btn btn-ghost btn-small" data-movement-void="'+esc(m.id)+'">Batalkan</button>')+'</div></article>').join(''):'<div class="empty">Belum ada catatan.</div>')+'</div></section>';
- $('ownerCashAdd').onclick=()=>openOwnerCashForm();
- $('ownerCashRecords').onclick=async e=>{
- const b=e.target.closest('[data-movement-void]');if(!b||b.disabled)return;
- b.disabled=true;
- try{const reason=window.prompt('Alasan pembatalan catatan');if(!reason?.trim()||currentUser?.id!==owner)return;
- const {data,error}=await client.from('owner_cash_movements').update({voided_at:new Date().toISOString(),void_reason:reason.trim().slice(0,300)}).eq('owner_id',owner).eq('id',b.dataset.movementVoid).is('voided_at',null).select('id');if(error||!data?.length)throw Error('Catatan belum dibatalkan.');notify('Catatan dibatalkan.');if(activeFinance(req,owner,'flow'))showFlow()
- }catch(error){notify(error.message,'error')}finally{b.disabled=false}
- };
- }catch{if(activeFinance(req,owner,'flow'))host.innerHTML='<div class="empty">Arus kas belum dapat dimuat. Tekan Muat ulang.</div>'}
-}
-function openOwnerCashForm(){
- if(LOCAL_PREVIEW)return notify('Pencatatan modal tersedia saat terhubung ke toko.');
- const owner=currentUser?.id;if(!owner)return;
- $('modalTitle').textContent='Catat uang pemilik';
- $('modalContent').innerHTML='<form id="ownerCashForm"><label class="field">Jenis<select name="kind"><option value="deposit">Setoran modal</option><option value="withdrawal">Pengambilan uang pemilik</option></select></label><label class="field">Tanggal<input name="day" type="date" required value="'+businessDateKey(new Date())+'" max="'+businessDateKey(new Date())+'"></label><label class="field">Metode<select name="method"><option value="cash">Tunai</option><option value="transfer">Transfer bank</option></select></label><label class="field">Nominal (Rp)<input name="amount" required type="number" min="1" step="0.01" max="999999999999.99" inputmode="decimal"></label><label class="field">Catatan (opsional)<input name="note" maxlength="300"></label><p class="muted">Catatan ini hanya mengubah arus kas, tidak mengurangi atau menambah laba.</p><button class="btn btn-primary" type="submit">Simpan</button></form>';
- const f=$('ownerCashForm'),id=crypto.randomUUID();$('modalBackdrop').classList.remove('hidden');
- f.onsubmit=async e=>{
- e.preventDefault();const b=f.querySelector('button');if(b.disabled||currentUser?.id!==owner)return;b.disabled=true;
- try{const data=new FormData(f),record={id,owner_id:owner,kind:data.get('kind'),movement_date:data.get('day'),payment_method:data.get('method'),amount:Number(data.get('amount')),note:data.get('note').trim()};if(!Number.isFinite(record.amount)||record.amount<=0||record.movement_date>businessDateKey(new Date()))throw Error('Periksa tanggal dan nominal.');
- const {error}=await client.from('owner_cash_movements').insert(record);if(error)throw error;
- if(currentUser?.id!==owner)return;
- $('modalBackdrop').classList.add('hidden');notify('Catatan uang pemilik tersimpan.');if(currentView==='finance'&&financeTab==='flow')showFlow()
- }catch(error){notify(error.message||'Periksa riwayat sebelum mengulang.','error')}finally{b.disabled=false}
- };
-}
-async function showClose(){
- const host=$('closeBody'),day=$('closeDay').value,owner=currentUser?.id,req=++financeExtrasRequest;if(!day||!owner)return;
- const range=getFinanceDayRange(day);
- host.innerHTML='<div class="empty">Memuat hitungan kas…</div>';
- try{
- const v=await readFlow(range),history=LOCAL_PREVIEW?[]:await fetchAllSalesReportRows(()=>client.from('cash_counts').select('*').eq('owner_id',owner).eq('business_day',day).order('created_at',{ascending:false}).order('id'));
- if(!activeFinance(req,owner,'close'))return;
- host.innerHTML='<section class="finance-card"><h3>Cocokkan uang di laci kasir</h3>'+financeLine('Perubahan uang tunai pada tanggal ini',v.cash)+flowWarning(v)+'<form id="closeCashForm"><label class="field">Uang tunai saat buka toko<input name="opening" type="number" min="0" max="999999999999.99" step="0.01" required></label><label class="field">Uang tunai yang dihitung saat ini<input name="actual" type="number" min="0" max="999999999999.99" step="0.01" required></label><label class="field">Saldo rekening pada tanggal tersebut (opsional)<input name="bank" type="number" min="0" max="999999999999.99" step="0.01" placeholder="Isi dari pengecekan rekening"></label><label class="field">Catatan (opsional)<input name="note" maxlength="300"></label><output></output><button type="submit" class="btn btn-primary">Simpan tutup kas</button></form></section>'+
- '<section class="finance-card"><h3>Riwayat tutup kas</h3>'+(history.length?history.map(h=>'<article class="cash-history"><b>'+esc(dateTime(h.created_at))+'</b>'+financeLine('Uang tunai awal',Number(h.opening))+financeLine('Saldo tunai menurut sistem',Number(h.expected))+financeLine('Uang tunai dihitung',Number(h.actual))+financeLine('Selisih uang tunai',Number(h.actual)-Number(h.expected))+(h.bank_actual!=null?financeLine('Saldo rekening dicatat',Number(h.bank_actual)):'')+(h.note?'<small>'+esc(h.note)+'</small>':'')+'</article>').join(''):'<div class="empty">Belum ada tutup kas pada tanggal ini.</div>')+'</section>';
- const f=$('closeCashForm'),expected=()=>roundSaleMoney(Number(f.elements.opening.value)+v.cash);
- const preview=()=>{f.querySelector('output').innerHTML=f.elements.opening.value===''?'':financeLine('Saldo tunai menurut sistem',expected())+(f.elements.actual.value!==''?financeLine('Selisih uang tunai',Number(f.elements.actual.value)-expected()):'')};
- f.oninput=preview;const id=crypto.randomUUID();
- f.onsubmit=async e=>{
- e.preventDefault();const b=f.querySelector('button');if(b.disabled||!activeFinance(req,owner,'close'))return;if(LOCAL_PREVIEW)return notify('Tutup kas dapat disimpan saat terhubung ke toko.');
- b.disabled=true;
- try{
- if(!await appConfirm({title:'Simpan tutup kas?',message:day,details:(history.length?'Catatan sebelumnya tetap tersimpan. ':'')+(v.unknown?'Ada pembelian lama yang belum dihitung. ':'')+'Pastikan uang tunai dihitung secara fisik.',confirmLabel:'Simpan'})||!activeFinance(req,owner,'close'))return;
- const record={id,owner_id:owner,business_day:day,opening:Number(f.elements.opening.value),expected:expected(),actual:Number(f.elements.actual.value),bank_actual:f.elements.bank.value===''?null:Number(f.elements.bank.value),note:f.elements.note.value.trim()};
- const fresh=await readFlow(range);if(JSON.stringify(fresh)!==JSON.stringify(v)){notify('Transaksi berubah. Periksa ulang hitungan kas.','error');return showClose()}
- if(!activeFinance(req,owner,'close'))return;
- const {error}=await client.from('cash_counts').insert(record);if(error)throw error;
- notify('Tutup kas disimpan.');showClose();
- }catch{notify('Tutup kas belum terkonfirmasi. Periksa riwayat sebelum mengulang.','error')}finally{b.disabled=false}
- };
- }catch{if(activeFinance(req,owner,'close'))host.innerHTML='<div class="empty">Hitungan kas belum dapat dimuat. Tekan Muat ulang.</div>'}
-}
-function calculateStockPosition(rows,batches,activeProducts=[]){
- const byId=new Map();let value=0,partial=false;
- for(const b of batches){const qty=Number(b.remaining_quantity);if(qty<=0)continue;const v=byId.get(b.product_id)||{qty:0};v.qty+=qty;byId.set(b.product_id,v);if(batchCostKnown(b))value+=qty*Number(b.base_unit_cost);else partial=true}
- for(const r of rows){if((activeProducts.some(p=>p.id===r.product_id)||Number(r.current_quantity)>0)&&(!r.stock_enabled||Math.abs(Number(r.current_quantity)-(byId.get(r.product_id)?.qty||0))>0.0001))partial=true}
- if(activeProducts.some(p=>!rows.some(r=>r.product_id===p.id&&r.stock_enabled)))partial=true;
- return {value:roundSaleMoney(value),partial};
-}
-async function showPosition(){
- const host=$('positionBody'),owner=currentUser?.id,req=++financeExtrasRequest;if(!owner)return;
- host.innerHTML='<div class="empty">Memuat posisi keuangan…</div>';
- try{
- let data;
- if(LOCAL_PREVIEW){const inv=readInventoryLocalState();data={stock:calculateStockPosition(Object.entries(inv.inventory||{}).map(([id,r])=>({...r,product_id:id})),inv.batches||[],products),debt:await loadDashboardDebt(),count:null,bank:null}}
- else{
- const all=(table,cols)=>fetchAllSalesReportRows(()=>{const q=client.from(table).select(cols).eq('owner_id',owner);return (table==='inventory_batches'?q.gt('remaining_quantity',0):q).order(table==='product_inventory'?'product_id':'id')});
- const latest=async bank=>{let q=client.from('cash_counts').select('business_day,actual,bank_actual,created_at').eq('owner_id',owner);if(bank)q=q.not('bank_actual','is',null);const {data,error}=await q.order('business_day',{ascending:false}).order('created_at',{ascending:false}).limit(1);if(error)throw error;return data?.[0]||null};
- const [inventory,batches,active,debt,count,bank]=await Promise.all([all('product_inventory','product_id,stock_enabled,current_quantity'),all('inventory_batches','product_id,remaining_quantity,base_unit_cost,cost_known'),all('products','id,archived_at'),loadDashboardDebt(),latest(false),latest(true)]);
- data={stock:calculateStockPosition(inventory,batches,active.filter(p=>!p.archived_at)),debt,count,bank};
- }
- if(!activeFinance(req,owner,'position'))return;
- const snapshot=(row,key)=>row?money(row[key])+' · '+row.business_day:null;
- host.innerHTML='<section class="finance-card"><h3>Nilai barang dan tagihan saat ini</h3>'+financeLine(data.stock.partial?'Modal persediaan tercatat (belum lengkap)':'Modal persediaan',data.stock.value)+financeLine('Piutang pelanggan (belum lunas)',data.debt)+'<p class="muted">Modal persediaan dihitung dari stok yang masih tersedia. Piutang merupakan uang yang belum diterima.</p></section>'+
- '<section class="finance-card"><h3>Saldo terakhir yang diperiksa</h3>'+financeLine('Uang tunai fisik',snapshot(data.count,'actual'))+financeLine('Saldo rekening',snapshot(data.bank,'bank_actual'))+'<p class="muted">Saldo ini berdasarkan catatan tutup kas terakhir, belum termasuk transaksi setelahnya. Perbarui melalui Tutup kas.</p></section><section class="finance-card"><h3>Utang pemasok</h3><p class="muted">Pembelian tempo belum didukung. Utang pemasok belum dapat dihitung oleh sistem.</p></section>';
- }catch{if(activeFinance(req,owner,'position'))host.innerHTML='<div class="empty">Posisi keuangan belum dapat dimuat. Tekan Muat ulang.</div>'}
-}
 function refreshFinanceTab(){
- if(financeTab==='flow'){$('financeRangeLabel').textContent=getFinanceRange().label;document.querySelectorAll('[data-finance-period]').forEach(b=>b.classList.toggle('active',b.dataset.financePeriod===financePeriod));return showFlow();}
- if(financeTab==='close')return showClose();
- if(financeTab==='position')return showPosition();
  return loadFinancePage().catch(showFinanceError);
 }
 function selectFinanceTab(tab,refresh=true){
- financeTab=tab;financeExtrasRequest++;
+ tab=tab==='expenses'?'expenses':'profit';
+ financeTab=tab;
  document.querySelectorAll('[data-finance-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.financeTab===tab);b.setAttribute('aria-pressed',String(b.dataset.financeTab===tab))});
  document.querySelectorAll('[data-finance-pane]').forEach(p=>p.classList.toggle('hidden',p.dataset.financePane!==tab));
- $('financeToolbar').classList.toggle('hidden',tab==='position'||tab==='close');
- $('financeRangeLabel').textContent=tab==='position'?'Posisi saat ini':tab==='close'?'Pemeriksaan kas harian':getFinanceRange().label;
+ $('financeRangeLabel').textContent=getFinanceRange().label;
  $('financeNotice').classList.add('hidden');
- if(tab==='close'){$('closeDay').max=businessDateKey(new Date());if(!$('closeDay').value)$('closeDay').value=businessDateKey(new Date());}
  if(refresh)refreshFinanceTab();
 }
 document.querySelectorAll('[data-finance-tab]').forEach(b=>b.onclick=()=>selectFinanceTab(b.dataset.financeTab));
-$('closeDay').onchange=()=>{if($('closeDay').value&&$('closeDay').value<=businessDateKey(new Date()))showClose()};
 
     async function deleteProduct(id){
       const product=products.find(p=>p.id===id);
