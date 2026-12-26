@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tio-martani-v26-simple-finance';
+const CACHE_NAME = 'tio-martani-v27-shop-audit';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
