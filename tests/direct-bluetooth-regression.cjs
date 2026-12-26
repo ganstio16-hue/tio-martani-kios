@@ -1,0 +1,24 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const html=fs.readFileSync('index.html','utf8');
+const from=html.indexOf('    function nativePrinterAvailable()'),end=html.indexOf('    async function printSaleReceipt(',from);
+let results=[],calls=[],status={registered:false,logo:false},next={status:'sent',name:'RPP02N'};
+const button={textContent:'Cetak nota',disabled:false};const nodes={nativePrinterSetting:{classList:{toggle(){}}},nativePrinterStatus:{textContent:''}};
+const plugin={getPrinterStatus:async()=>status,configurePrinter:async()=>({status:'saved',name:'RPP02N'}),printDirect:async req=>{calls.push(req);return next;}};
+const ctx={IS_CAPACITOR:true,LOCAL_PREVIEW:true,window:{Capacitor:{Plugins:{NativePrinter:plugin}}},document:{querySelector:()=>button},$:(id)=>nodes[id],notify:(m,t)=>results.push({m,t}),console,money:n=>'Rp '+n,formatQuantity:n=>String(n),dateTime:x=>'26 Des 2026',saleNetPaid:s=>s.paid,saleReturnValue:s=>s.returned,saleNetTotal:s=>s.net,saleBalance:s=>s.balance,getStoreIdentity:()=>({name:'Valentio Mart',address:'Banjar'}),setTimeout,Date};
+vm.createContext(ctx);vm.runInContext(html.slice(from,end),ctx);
+const sale={id:1,invoice_number:'INV-001',created_at:'2026-12-26',total_amount:50000,net:45000,returned:5000,paid:40000,balance:5000,payments:[{amount_received:40000,amount_applied:40000,change_amount:0}],items:[{product_name:'Beras Bulog',quantity:5,unit:'kg',sold_unit_price:10000,line_total:50000}]};
+(async()=>{
+ let r=ctx.makeDirectReceipt(sale,{name:'Valentio Mart'});
+ assert.equal(r.items[0].description,'5 kg x Rp 10000');assert.equal(r.items[0].subtotal,'Rp 50000');
+ assert.equal(r.totals.find(t=>t.label==='TOTAL').value,'Rp 45000');
+ assert.equal(r.totals.find(t=>t.label==='Nilai retur').value,'- Rp 5000');
+ assert.equal(r.totals.find(t=>t.label==='Sisa tagihan').value,'Rp 5000');
+ await ctx.printDirectSaleReceipt(sale);assert.equal(calls.length,1);assert(results.some(x=>x.m==='Nota dikirim ke RPP02N.'));assert.equal(button.disabled,false);
+ next={status:'cancelled'};results=[];await ctx.printDirectSaleReceipt(sale);assert.equal(results.length,0);
+ plugin.printDirect=async()=>{throw Error('Bluetooth mati. Aktifkan kembali, lalu cetak ulang.');};await ctx.printDirectSaleReceipt(sale);assert(results.some(x=>x.t==='error'&&x.m.includes('Bluetooth mati')));
+ await ctx.configureNativePrinter();assert(results.some(x=>x.m==='Printer RPP02N tersimpan.'));
+ status={registered:true,name:'RPP02N',paper:58};await ctx.refreshNativePrinterStatus();assert.equal(nodes.nativePrinterStatus.textContent,'RPP02N · 58 mm · Tersimpan');
+ assert(html.includes("if(mode!=='pdf'&&nativePrinterAvailable())return printDirectSaleReceipt(sale);"));
+ assert(html.includes('data-receipt-mode="pdf"'));assert(html.includes("nativePrinterAvailable()?'Cetak nota'"));
+ console.log('PASS: direct receipt content, return/debt preserved, print dispatch, cancellation, error, printer settings, separate PDF');
+})().catch(e=>{console.error(e);process.exit(1)});

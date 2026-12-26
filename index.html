@@ -2042,6 +2042,7 @@ html.native-app #scannerBackdrop.native-live-scanner:not(.hidden){visibility:hid
         <section class="panel"><div class="panel-body settings-list">
           <div class="setting-item"><div><strong>Akun pemilik</strong><small id="ownerEmail">-</small></div><span class="owner-pill">AKTIF</span></div>
           <div class="setting-item"><div><strong>Identitas Usaha & Struk</strong><small>Atur nama usaha, alamat, logo, dan informasi pada nota.</small></div><button class="btn btn-secondary btn-small" id="openBusinessIdentity" type="button">Buka</button></div>
+          <div id="nativePrinterSetting" class="setting-item hidden"><div><strong>Printer Bluetooth</strong><small id="nativePrinterStatus">Belum ada printer terdaftar</small></div><button class="btn btn-secondary btn-small" id="openNativePrinter" type="button">Atur</button></div>
           <details class="install-phone"><summary>Pasang aplikasi di HP</summary><div class="install-phone-content"><img width="148" height="148" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoCAIAAABkZftOAAAFh0lEQVR4nO3dQW4kNxAAQY/h/39ZfoBBGwRYTnIUcRY0vatJ8FAo9ufn5+cP4P/1Z/0A8BsJDwLCg4DwICA8CAgPAsKDgPAgIDwICA8CwoOA8CAgPAgIDwLCg4DwICA8CAgPAsKDgPAgIDwICA8CwoOA8CAgPAgIDwLCg4DwICA8CAgPAsKDwF/TH/D5fKY/4ojVewKnn3/3/YSr5zn1e1ZOvUfx9e/DKU48CAgPAsKDgPAgIDwICA8CwoPA+BxvZXpOsnLb/Gr6eU79/unnfOX7cIoTDwLCg4DwICA8CAgPAsKDgPAgkM3xVk7NVabnQqf24nbnZtUcstpXfOX7sMuJBwHhQUB4EBAeBIQHAeFBQHgQuG6O94pTc63pfblqH49/58SDgPAgIDwICA8CwoOA8CAgPAiY411qd572295f9zonHgSEBwHhQUB4EBAeBIQHAeFB4Lo53m33H67sztOm7+Hc9cqe3ivfh11OPAgIDwLCg4DwICA8CAgPAsKDQDbHe2Xva3pe98rPT3vl+3CKEw8CwoOA8CAgPAgIDwLCg4DwIPD51n2nU6b31qr52+7fffo+z9/GiQcB4UFAeBAQHgSEBwHhQUB4EBjfx6vubzw1H5veW6vme9Vc7rZ5YPU8TjwICA8CwoOA8CAgPAgIDwLCg8B1+3jTe2W7n3tqb23Xbftyr+wTVt+fXU48CAgPAsKDgPAgIDwICA8CwoPA+Byvmi/tum0PsHpf3G1z3V237futOPEgIDwICA8CwoOA8CAgPAgIDwLZPt5t85ZvvWeymnNW88nb9hhXnHgQEB4EhAcB4UFAeBAQHgSEB4Hs/Xi33a+4ctvcqfrc6XnXbfty05x4EBAeBIQHAeFBQHgQEB4EhAeB8Tne7nxmep7zyl7Z9PPc9h656h7RihMPAsKDgPAgIDwICA8CwoOA8CAwPsfbddv8atcr867d/89Tf5fb7imt5odOPAgIDwLCg4DwICA8CAgPAsKDQHav5sr0fZsru/Or3d+zsnrO2+Zj37oHWHHiQUB4EBAeBIQHAeFBQHgQEB4Esn286r1q0/tsu26bc942R939+dvucV1x4kFAeBAQHgSEBwHhQUB4EBAeBLI5XnWf4fT9irvzpdv26Kq5VvXeQnM8+EWEBwHhQUB4EBAeBIQHAeFB4Lr3473+/rRqHlWp5mCn5pDVPNOJBwHhQUB4EBAeBIQHAeFBQHgQuG6Ot3JqDnbbPt70nLCaU1V7cbftQ6448SAgPAgIDwLCg4DwICA8CAgPAp9vneesTO9xnfLKPZOv7A2umOPBLyI8CAgPAsKDgPAgIDwICA8C43O811X3N74+J5zer1t55fvsxIOA8CAgPAgIDwLCg4DwICA8CIzfq/nKvtbuvYvVv6t6nure0W/lxIOA8CAgPAgIDwLCg4DwICA8CGTvx6vmNqfmUa/ss1Xv5dv9Pbum7/+c/n468SAgPAgIDwLCg4DwICA8CAgPAtkcb2V6zrbrtvnP7ueemivu/j9U+4Gv7PU58SAgPAgIDwLCg4DwICA8CAgPAtfN8V43Pfebvt9y1ytzs9s48SAgPAgIDwLCg4DwICA8CAgPAuZ4/6G6D3P6fs7b9tmqez4rTjwICA8CwoOA8CAgPAgIDwLCg8B1c7zb9rtO3Se5++869fOn5nu7n7ty23v5qrmfEw8CwoOA8CAgPAgIDwLCg4DwIPCZnpu9sh9V7bm9fr/lbXuJr3DiQUB4EBAeBIQHAeFBQHgQEB4Exud4wD858SAgPAgIDwLCg4DwICA8CAgPAsKDgPAgIDwICA8CwoOA8CAgPAgIDwLCg4DwICA8CAgPAsKDgPAgIDwICA8CwoOA8CAgPAgIDwLCg4DwICA8CAgPAn8DxVAwfYclIIAAAAAASUVORK5CYII=" alt="Kode QR untuk membuka aplikasi kasir di HP"><div><p>Scan QR dengan kamera HP, lalu buka link toko.</p><p><strong>iPhone:</strong> Buka di Safari → Bagikan → Tambahkan ke Layar Utama.</p><p><strong>Android:</strong> Buka di Chrome → menu ⋮ → Instal aplikasi atau Tambahkan ke layar utama.</p><a href="./" class="muted">Buka aplikasi kasir</a></div></div></details>
           <div class="setting-item"><div><strong>Periksa koneksi AI</strong><small>Tes pencarian foto.</small></div><button class="btn btn-secondary btn-small" id="testPhotoAI" type="button">Tes AI</button></div>
           <div class="setting-item"><div><strong>Ekspor daftar produk</strong><small>Unduh nama, kategori, harga, satuan, dan petunjuk AI dalam format CSV.</small></div><button class="btn btn-secondary btn-small" id="exportCsv" type="button">Unduh CSV</button></div>
@@ -2688,6 +2689,7 @@ html.native-app #scannerBackdrop.native-live-scanner:not(.hidden){visibility:hid
       setMobileMenuOpen(false);
       if(view==='products')renderProducts();
       if(view==='business-identity')renderStoreIdentitySettings();
+      if(view==='settings')refreshNativePrinterStatus();
       if(view==='inventory'){renderInventoryView();renderInventorySettings();refreshInventorySnapshot(false).catch(error=>console.info('Pembaruan stok tertunda:',error?.message||error));}
       if(view==='sales'){renderPending();renderSalesView();refreshInventorySnapshot(false).catch(error=>console.info('Pembaruan stok kasir tertunda:',error?.message||error));}
       if(view==='sales-history'&&refresh)loadSales().then(renderSalesHistory).catch(showSalesLoadError);
@@ -5985,7 +5987,7 @@ function renderFinancePage(data,range){
       const paymentRows=(sale.payments||[]).map(payment=>`<div class="sales-detail-line"><div><strong>${esc(methodNames[payment.payment_method]||'Pembayaran')}</strong><small>${dateTime(payment.received_at||payment.created_at)} · Diterima ${money(payment.amount_received??payment.amount_applied)}${payment.notes?` · ${esc(payment.notes)}`:''}</small></div><strong>${money(payment.amount_applied)}${Number(payment.change_amount||0)>0?`<small>Kembalian ${money(payment.change_amount)}</small>`:''}</strong></div>`).join('');
       const returnRows=(sale.returns||[]).map(row=>`<div class="sales-detail-line"><div><strong>${esc(row.return_code||'Retur')}</strong><small>${dateTime(row.created_at)} · ${esc(row.reason||'')}</small>${(row.items||[]).map(item=>`<small>${esc(item.product_name||'Produk')} · ${isWeightUnit(item.unit)?esc(formatWeight(item.quantity,item.unit)):`${formatQuantity(item.quantity)} ${esc(item.unit||'pcs')}`} · ${item.condition==='damaged'?'Rusak (tidak masuk stok jual)':'Layak jual'}` ).join('')}</div><strong>${money(row.refund_amount||0)}<small>Pengembalian uang</small></strong></div>`).join('');
       const returnReady=(sale.items||[]).length>0&&(sale.items||[]).every(item=>!!item.id);
-      $('modalContent').innerHTML=`<div class="receipt-quick-actions"><button class="btn btn-primary" type="button" data-sale-print="${esc(sale.id)}">Cetak nota / PDF</button></div><div class="inventory-preview"><div class="inventory-preview-row"><span>Pelanggan</span><strong>${esc(sale.customer_name||'Pelanggan umum')}</strong></div><div class="inventory-preview-row"><span>Tanggal</span><strong>${dateTime(sale.created_at)}</strong></div><div class="inventory-preview-row"><span>Status</span><strong>${saleStatusLabel(sale.sale_status)} · ${salePaymentLabel(sale.payment_status)}</strong></div></div>
+      $('modalContent').innerHTML=`<div class="receipt-quick-actions"><button class="btn btn-primary" type="button" data-sale-print="${esc(sale.id)}">${nativePrinterAvailable()?'Cetak nota':'Cetak nota / PDF'}</button>${nativePrinterAvailable()?`<button class="btn btn-secondary" type="button" data-sale-print="${esc(sale.id)}" data-receipt-mode="pdf">PDF</button>`:''}</div><div class="inventory-preview"><div class="inventory-preview-row"><span>Pelanggan</span><strong>${esc(sale.customer_name||'Pelanggan umum')}</strong></div><div class="inventory-preview-row"><span>Tanggal</span><strong>${dateTime(sale.created_at)}</strong></div><div class="inventory-preview-row"><span>Status</span><strong>${saleStatusLabel(sale.sale_status)} · ${salePaymentLabel(sale.payment_status)}</strong></div></div>
         <div class="sales-detail-block"><h4>Barang dibeli</h4>${itemRows||'<p class="muted">Tidak ada rincian barang.</p>'}</div>
         <div class="sales-detail-block"><h4>Ringkasan pembayaran</h4><div class="sales-detail-line"><span>Total awal</span><strong>${money(sale.total_amount)}</strong></div>${returned?`<div class="sales-detail-line"><span>Nilai barang retur</span><strong>− ${money(returned)}</strong></div>`:''}<div class="sales-detail-line"><span>Total setelah retur</span><strong>${money(netTotal)}</strong></div><div class="sales-detail-line"><span>Total dibayar</span><strong>${money(saleNetPaid(sale))}</strong></div><div class="sales-detail-line"><span>Sisa tagihan</span><strong>${money(balance)}</strong></div></div>
         <div class="sales-detail-block"><h4>Riwayat pembayaran</h4>${paymentRows||'<p class="muted">Belum ada pembayaran.</p>'}</div>
@@ -6016,8 +6018,80 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       }catch(error){console.error('Pembatalan transaksi:',error);notify(error.message||'Periksa riwayat transaksi sebelum mengulang.','error');}
       }finally{cancellingSale=false;}
     }
-    async function printSaleReceipt(saleId){
+    function nativePrinterAvailable(){return IS_CAPACITOR&&typeof window.Capacitor?.Plugins?.NativePrinter?.printDirect==='function';}
+    async function refreshNativePrinterStatus(){
+      const row=$('nativePrinterSetting');if(!row)return;
+      row.classList.toggle('hidden',!nativePrinterAvailable());if(!nativePrinterAvailable())return;
+      try{const status=await window.Capacitor.Plugins.NativePrinter.getPrinterStatus();$('nativePrinterStatus').textContent=status.registered?`${status.name} · ${status.paper} mm · Tersimpan`:'Belum ada printer terdaftar';}
+      catch(_){$('nativePrinterStatus').textContent='Pengaturan printer tersedia';}
+    }
+    let directPrintBusy=false,receiptLogoCache=null;
+    async function configureNativePrinter(){
+      if(!nativePrinterAvailable()||directPrintBusy)return;
+      directPrintBusy=true;
+      try{const result=await window.Capacitor.Plugins.NativePrinter.configurePrinter();if(result?.status==='saved')notify('Printer '+result.name+' tersimpan.');}
+      catch(error){notify(error?.message||'Pengaturan printer belum selesai.','error');}
+      finally{directPrintBusy=false;refreshNativePrinterStatus();}
+    }
+    function makeDirectReceipt(sale,identity,logo=''){
+      const paid=saleNetPaid(sale),change=(sale.payments||[]).reduce((sum,row)=>sum+Number(row.change_amount||0),0);
+      const received=(sale.payments||[]).reduce((sum,row)=>sum+Number(row.amount_received??row.amount_applied??0),0);
+      const returned=saleReturnValue(sale),balance=saleBalance(sale);
+      const totals=[];
+      if(returned){totals.push({label:'Total awal',value:money(sale.total_amount)},{label:'Nilai retur',value:'- '+money(returned)});}
+      totals.push({label:'TOTAL',value:money(saleNetTotal(sale)),bold:true});
+      if((sale.payments||[]).length)totals.push({label:'Uang diterima',value:money(received)});
+      totals.push({label:'Dibayar bersih',value:money(paid)});
+      if(balance>0)totals.push({label:'Sisa tagihan',value:money(balance),bold:true});
+      if(change>0)totals.push({label:'Kembalian',value:money(change)});
+      return {business:identity.name?.trim()||'Kasir Toko',address:identity.address?.trim()||'',phone:identity.phone?.trim()||'',invoice:String(sale.invoice_number||''),date:dateTime(sale.created_at),customer:sale.customer_name||'Umum',logo,
+        items:(sale.items||[]).map(item=>({name:item.product_name||'Barang',description:`${formatQuantity(item.quantity)} ${item.unit||'pcs'} x ${money(item.sold_unit_price)}`,subtotal:money(item.line_total)})),totals};
+    }
+    async function getDirectReceiptLogo(identity){
+      const key=identity.logo_path||identity.logo_data_url||'';if(!key)return '';
+      if(receiptLogoCache?.key===key&&receiptLogoCache.until>Date.now())return receiptLogoCache.value;
+      let url=identity.logo_data_url||'';
+      try{
+        if(!LOCAL_PREVIEW&&identity.logo_path&&client){
+          const signed=await Promise.race([client.storage.from('product-photos').createSignedUrl(identity.logo_path,300),new Promise((_,reject)=>setTimeout(()=>reject(Error('Logo timeout')),3000))]);
+          if(!signed.error)url=signed.data?.signedUrl||'';
+        }
+        if(!url)return '';
+        let data=url;
+        if(!url.startsWith('data:image/')){
+          const response=await fetch(url,{signal:AbortSignal.timeout(3500)});if(!response.ok)throw Error('Logo');
+          const blob=await response.blob();if(blob.size>1200000)throw Error('Logo terlalu besar');
+          data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
+        }
+        if(typeof data!=='string'||data.length>1800000)return '';
+        receiptLogoCache={key,value:data,until:Date.now()+60000};return data;
+      }catch(_){return '';}
+    }
+    async function printDirectSaleReceipt(sale){
+      if(directPrintBusy)return;
+      directPrintBusy=true;
+      const button=document.querySelector('.receipt-quick-actions [data-sale-print]:not([data-receipt-mode])');
+      const previous=button?.textContent;
+      if(button){button.disabled=true;button.textContent='Menyiapkan nota…';}
+      try{
+        const plugin=window.Capacitor.Plugins.NativePrinter;
+        const status=await plugin.getPrinterStatus();
+        const identity=getStoreIdentity();
+        const logo=status.logo===false?'':await getDirectReceiptLogo(identity);
+        if(button)button.textContent='Menghubungkan…';
+        const result=await plugin.printDirect({receipt:makeDirectReceipt(sale,identity,logo)});
+        if(result?.status==='sent')notify('Nota dikirim ke '+result.name+'.');
+      }catch(error){
+        console.warn('Cetak Bluetooth:',error);
+        notify(error?.message||'Nota belum dapat dikirim. Periksa printer dan coba lagi.','error');
+      }finally{
+        directPrintBusy=false;if(button){button.disabled=false;button.textContent=previous||'Cetak nota';}
+        refreshNativePrinterStatus();
+      }
+    }
+    async function printSaleReceipt(saleId,mode='direct'){
       const sale=salesRecords.find(row=>row.id===saleId);if(!sale)return;
+      if(mode!=='pdf'&&nativePrinterAvailable())return printDirectSaleReceipt(sale);
       const rows=(sale.items||[]).map(item=>`<div class="receipt-item"><strong>${esc(item.product_name)}</strong><small>${formatQuantity(item.quantity)} ${esc(item.unit)} × ${money(item.sold_unit_price)}</small><div class="receipt-line"><span></span><strong>${money(item.line_total)}</strong></div></div>`).join('');
       const paid=saleNetPaid(sale),change=(sale.payments||[]).reduce((sum,row)=>sum+Number(row.change_amount||0),0);
       const totalReceived=(sale.payments||[]).reduce((sum,row)=>sum+Number(row.amount_received??row.amount_applied??0),0);
@@ -7546,7 +7620,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       if(detail)showSaleDetail(detail.dataset.saleDetail);
       else if(ret)openSaleReturnForm(ret.dataset.saleReturn);
       else if(cancel)cancelSaleTransaction(cancel.dataset.saleCancel);
-      else if(print)printSaleReceipt(print.dataset.salePrint).catch(error=>{console.error('Cetak nota:',error);notify('Nota belum dapat dicetak.','error');});
+      else if(print)printSaleReceipt(print.dataset.salePrint,print.dataset.receiptMode||'direct').catch(error=>{console.error('Cetak nota:',error);notify('Nota belum dapat dicetak.','error');});
     });
     $('modalContent').addEventListener('submit',async event=>{
       try{
@@ -7630,6 +7704,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     $('checkShopBackup').addEventListener('click',()=>$('shopBackupFile').click());
     $('shopBackupFile').addEventListener('change',checkShopBackup);
     $('openBusinessIdentity').addEventListener('click',()=>navigate('business-identity'));
+    $('openNativePrinter').addEventListener('click',configureNativePrinter);
     $('backToSettings').addEventListener('click',()=>navigate('settings'));
     $('storeBusinessLogo').addEventListener('change',event=>{
       const file=event.target.files?.[0];if(!file)return;
