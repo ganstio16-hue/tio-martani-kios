@@ -1,5 +1,5 @@
-# Kasir Android (Valentio Mart)
-Aplikasi Android Capacitor dengan kamera barcode/QR native CameraX dan ML Kit. Menggunakan data dan autentikasi yang sama dengan versi web, tanpa mengubah database. File web disalin dari index.html terbaru pada setiap build dan dependensi JavaScript disimpan lokal di APK.
+# ADN Cashier Android
+ADN Cashier adalah aplikasi Android Capacitor dengan kamera barcode/QR native CameraX dan ML Kit. Menggunakan data dan autentikasi yang sama dengan versi web, tanpa mengubah database. File web disalin dari index.html terbaru pada setiap build dan dependensi JavaScript disimpan lokal di APK.
 
 ## Build
 Node.js 22, JDK 21, Android SDK 35, Android Build Tools 35.0.0.

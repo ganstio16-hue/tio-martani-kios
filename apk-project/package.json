@@ -1,8 +1,8 @@
 {
-  "name": "valentio-mart-android",
-  "version": "2.6.0",
+  "name": "adn-cashier-android",
+  "version": "2.6.1",
   "private": true,
-  "description": "Kasir Toko Android via Capacitor and native barcode scanning",
+  "description": "ADN Cashier Android with native barcode scanning",
   "scripts": {
     "android:prepare": "node scripts/prepare-android.mjs",
     "android:add": "cap add android",
@@ -16,5 +16,7 @@
     "xlsx": "0.18.5",
     "html5-qrcode": "2.3.8"
   },
-  "devDependencies": {"@capacitor/cli": "7.6.11"}
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11"
+  }
 }

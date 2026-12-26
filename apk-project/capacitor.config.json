@@ -1,7 +1,12 @@
 {
-  "appId":"id.tiomartani.kios",
-  "appName":"Kasir Toko",
-  "webDir":"www",
-  "server":{"androidScheme":"https"},
-  "android":{"allowMixedContent":false,"webContentsDebuggingEnabled":false}
+  "appId": "id.tiomartani.kios",
+  "appName": "ADN Cashier",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
 }
