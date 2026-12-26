@@ -1,0 +1,44 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - sw.js
+      - apk-project/**
+      - .github/workflows/build-android.yml
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apk-project/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android project
+        working-directory: apk-project
+        run: |
+          npm ci
+          npm run android:prepare
+          npx cap add android
+          npm run android:sync
+      - name: Build and verify debug APK
+        working-directory: apk-project/android
+        run: |
+          ./gradlew assembleDebug --no-daemon
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../../Valentio-Mart-Android-v2.6.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: valentio-mart-apk
+          path: Valentio-Mart-Android-v2.6.0.apk

@@ -1,0 +1,7 @@
+{
+  "appId":"id.tiomartani.kios",
+  "appName":"Kasir Toko",
+  "webDir":"www",
+  "server":{"androidScheme":"https"},
+  "android":{"allowMixedContent":false,"webContentsDebuggingEnabled":false}
+}

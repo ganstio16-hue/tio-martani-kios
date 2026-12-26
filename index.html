@@ -1853,6 +1853,17 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
     .install-phone-content img{flex:0 0 auto;border:1px solid var(--line);border-radius:8px;max-width:148px}
     .install-phone-content p{font-size:12px;margin:0 0 8px;color:var(--muted)}
     @media(max-width:420px){.archive-actions{grid-column:2 / -1;justify-content:flex-start}.install-phone-content{align-items:flex-start;flex-direction:column}}
+
+/* Full-height mobile scanner; native camera fills a separate Android activity. */
+#scannerBackdrop #barcodeReader,#scannerBackdrop.sale-scanner #barcodeReader{max-height:none;min-height:0;height:auto}
+#scannerBackdrop #barcodeReader video,#scannerBackdrop.sale-scanner #barcodeReader video{width:100%!important;max-height:none!important;height:auto!important;object-fit:contain!important;display:block}
+#scannerBackdrop.native-scanner #barcodeReader{display:none}
+#webCameraControls,#nativeScanPanel{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#webCameraControls.hidden,#nativeScanPanel.hidden{display:none!important}
+@media(max-width:700px){
+ #scannerBackdrop:not(.hidden){padding:0;place-items:stretch;align-items:stretch}
+ #scannerBackdrop .scanner-modal{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;overflow:auto;padding:14px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
@@ -2255,7 +2266,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
 
   <dialog id="productPhotoDialog" aria-labelledby="productPhotoTitle"><div class="product-photo-dialog-head"><strong id="productPhotoTitle">Foto produk</strong><button type="button" id="productPhotoClose" class="icon-btn" aria-label="Tutup foto">✕</button></div><div id="productPhotoScroll"><img id="productPhotoLarge" alt="Foto produk"></div><button id="productPhotoZoom" class="btn btn-secondary" type="button">Perbesar foto</button><p id="productPhotoError" class="hint hidden">Foto belum dapat dibuka. Periksa koneksi atau unggah ulang foto.</p></dialog>
   <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modal-head"><h3 id="modalTitle">Riwayat Harga</h3><button id="closeModal" class="icon-btn" type="button" aria-label="Tutup">✕</button></div><div id="modalContent"></div></div></div>
-  <div id="scannerBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="modal scanner-modal"><div class="modal-head"><h3 id="scannerTitle">Pindai Barcode</h3><button id="closeScanner" class="icon-btn" type="button" aria-label="Tutup pemindai">✕</button></div><div id="repeatSaleScanPanel" class="hidden" role="group" aria-labelledby="repeatSaleScanTitle"><strong id="repeatSaleScanTitle">Barang sudah ada di keranjang</strong><p id="repeatSaleScanDetails"></p><div class="form-actions"><button class="btn btn-secondary btn-small" type="button" id="cancelRepeatSaleScan">Batal</button><button class="btn btn-primary btn-small" type="button" id="confirmRepeatSaleScan">Ya, tambah</button></div></div><div id="barcodeReader"></div><p id="scannerStatus" class="scanner-status" aria-live="polite">Arahkan barcode ke kamera.</p><div id="saleScanActions" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button id="finishSaleScan" type="button" class="btn btn-primary btn-small">Selesai</button><label id="saleScanSound"><input id="scanSoundEnabled" type="checkbox" checked> Bunyi</label></div><p id="saleScanHint" class="hidden">Jauhkan barcode dari kamera sebentar untuk scan barang yang sama lagi.</p><div class="scanner-manual"><label for="manualBarcodeCode">Atau ketik kode</label><div class="barcode-input-row"><input id="manualBarcodeCode" type="text" maxlength="80" inputmode="text" autocomplete="off" placeholder="Masukkan kode barcode"><button class="btn btn-primary btn-small" id="manualBarcodeSearch" type="button">Cari</button></div></div></div></div>
+  <div id="scannerBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="modal scanner-modal"><div class="modal-head"><h3 id="scannerTitle">Pindai Barcode</h3><button id="closeScanner" class="icon-btn" type="button" aria-label="Tutup pemindai">✕</button></div><div id="repeatSaleScanPanel" class="hidden" role="group" aria-labelledby="repeatSaleScanTitle"><strong id="repeatSaleScanTitle">Barang sudah ada di keranjang</strong><p id="repeatSaleScanDetails"></p><div class="form-actions"><button class="btn btn-secondary btn-small" type="button" id="cancelRepeatSaleScan">Batal</button><button class="btn btn-primary btn-small" type="button" id="confirmRepeatSaleScan">Ya, tambah</button></div></div><div id="barcodeReader"></div><div id="webCameraControls" class="hidden"><button type="button" class="btn btn-secondary btn-small" data-web-zoom="1">1×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="2">2×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="3">3×</button><button type="button" class="btn btn-secondary btn-small hidden" id="webTorch">Lampu</button></div><div id="nativeScanPanel" class="hidden"><button id="nativeScanAgain" class="btn btn-primary" type="button">Pindai berikutnya</button></div><p id="scannerStatus" class="scanner-status" aria-live="polite">Arahkan barcode ke kamera.</p><div id="saleScanActions" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button id="finishSaleScan" type="button" class="btn btn-primary btn-small">Selesai</button><label id="saleScanSound"><input id="scanSoundEnabled" type="checkbox" checked> Bunyi</label></div><p id="saleScanHint" class="hidden">Jauhkan barcode dari kamera sebentar untuk scan barang yang sama lagi.</p><div class="scanner-manual"><label for="manualBarcodeCode">Atau ketik kode</label><div class="barcode-input-row"><input id="manualBarcodeCode" type="text" maxlength="80" inputmode="text" autocomplete="off" placeholder="Masukkan kode barcode"><button class="btn btn-primary btn-small" id="manualBarcodeSearch" type="button">Cari</button></div></div></div></div>
   <input id="photoSearchGallery" type="file" accept="image/*" style="display:none" aria-label="Pilih foto barang dari galeri">
   <div id="photoSearchBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="photoSearchTitle"><div class="modal photo-search-modal"><div class="modal-head"><h3 id="photoSearchTitle">Cari dengan Foto</h3><button id="closePhotoSearch" class="icon-btn" type="button" aria-label="Tutup pencarian">✕</button></div><p id="photoSearchIntro" class="photo-search-intro">Pilih foto barang untuk mencocokkannya dengan produk toko.</p>
     <div id="photoSourceActions" class="photo-search-actions photo-source-actions"><button class="btn btn-primary" id="takePhotoSearch" type="button"><span class="quick-action-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Buka Kamera</span></span></button><button class="btn btn-secondary" id="choosePhotoSearch" type="button"><span class="quick-action-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 15l3-3 2.2 2.2 3.3-4.2L19 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/></svg><span>Pilih Foto</span></span></button></div>
@@ -6612,7 +6623,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     }
     async function startPhotoCamera(){
       if(photoSearchBusy)return;
-      if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      if(!nativeMode&&(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)){
         setPhotoSearchStatus('Kamera tidak tersedia. Buka lewat HTTPS atau pilih foto.','error');
         return;
       }
@@ -6929,10 +6940,40 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       const next=reset?{since:now,last:now,count:1}:{since:state.since,last:now,count:state.count+1};
       return {state:next,released:next.count>=8&&now-next.since>=1200};
     }
+    function nativeBarcodeAvailable(){return IS_CAPACITOR&&typeof window.Capacitor?.Plugins?.NativeBarcode?.scan==='function';}
+    let nativeScanInFlight=false,webTorchOn=false;
+    function resetBarcodeControls(){
+      $('webCameraControls').classList.add('hidden');$('webTorch').classList.add('hidden');webTorchOn=false;
+      $('webTorch').textContent='Lampu';$('nativeScanPanel').classList.add('hidden');
+      $('scannerBackdrop').classList.remove('native-scanner');
+    }
+    async function nativeScanOnce(generation=scannerSession,target=scannerTarget){
+      if(nativeScanInFlight||barcodeScanHandled||!saleScanIsOpen(generation)||repeatSaleScanPending||scannerWeightPending||target==='saleProductSearch'&&!$('modalBackdrop').classList.contains('hidden'))return;
+      nativeScanInFlight=true;
+      $('nativeScanAgain').disabled=true;initScanAudio();
+      try{
+        const result=await window.Capacitor.Plugins.NativeBarcode.scan();
+        if(!saleScanIsOpen(generation))return;
+        if(result?.cancelled){setBarcodeScannerStatus('Kamera ditutup. Pindai lagi atau ketik kode.','normal');return;}
+        const codeType=/QR/i.test(String(result?.format||''))?'qr':'barcode';
+        const code=normalizeProductCode(result?.code||'',codeType);
+        if(!code){setBarcodeScannerStatus('Kode belum terbaca. Coba lagi.','warning');return;}
+        if(target==='saleProductSearch')setSaleScanLock(code);
+        barcodeScanHandled=true;
+        setBarcodeScannerStatus('Kode terdeteksi. Mencari produk…','searching');
+        await handleBarcodeValue(code,target,false,codeType,generation);
+      }catch(error){
+        if(saleScanIsOpen(generation))setBarcodeScannerStatus(String(error?.message||'Kamera gagal dibuka. Periksa izin kamera di pengaturan HP.'),'warning');
+      }finally{
+        nativeScanInFlight=false;
+        if(generation===scannerSession)barcodeScanHandled=false;
+        $('nativeScanAgain').disabled=false;
+      }
+    }
     function setSaleScanLock(code){
       lastSaleCameraCode=code;
       saleScanRelease={since:null,last:null,count:0};
-      $('saleScanHint').textContent=code?'Untuk scan barang sama, jauhkan barcode hingga siap lagi.':'Siap memindai. Arahkan barcode ke kamera.';
+      $('saleScanHint').textContent=nativeBarcodeAvailable()?'Pilih Pindai berikutnya untuk memindai barang lagi.':code?'Untuk scan barang sama, jauhkan barcode hingga siap lagi.':'Siap memindai. Arahkan barcode ke kamera.';
     }
     function initScanAudio(){
       try{
@@ -7016,7 +7057,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     async function stopBarcodeScanner(closeModal=true){
       const generation=++scannerSession;
       const scanner=barcodeScanner;
-      barcodeScanner=null;
+      barcodeScanner=null;resetBarcodeControls();
       barcodeScanHandled=false;scannerWeightPending=null;clearRepeatSaleScan();
       if(closeModal)$('scannerBackdrop').classList.add('hidden');
       if(scanner){
@@ -7070,7 +7111,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       // Barcode 1D membutuhkan area horizontal lebar dan lebih pendek.
       // Tinggi minimum tetap cukup untuk QR kecil yang berada di tengah frame.
       const width=Math.max(1,Math.min(Math.floor(viewfinderWidth*0.90),520));
-      const height=Math.max(1,Math.min(Math.max(140,Math.floor(viewfinderHeight*0.44)),190,Math.floor(viewfinderHeight*0.78)));
+      const height=Math.max(1,Math.min(Math.floor(viewfinderHeight*0.74),Math.floor(width*0.75),360));
       return {width,height};
     }
     async function enableContinuousBarcodeFocus(scanner){
@@ -7085,32 +7126,27 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         console.debug('Mode fokus otomatis mengikuti pengaturan kamera:',error);
       }
     }
-    async function optimizeBarcodeCameraQuality(scanner){
-      // Minta resolusi yang lebih baik untuk garis barcode, tetapi jangan gagal jika kamera virtual/perangkat menolak.
+    function optimizeBarcodeCameraQuality(scanner){
       try{
-        const capabilities=typeof scanner.getRunningTrackCapabilities==='function'
-          ? scanner.getRunningTrackCapabilities()
-          : {};
-        const maxWidth=Number(capabilities?.width?.max)||1920;
-        const maxHeight=Number(capabilities?.height?.max)||1080;
-        if(typeof scanner.applyVideoConstraints==='function'){
-          await scanner.applyVideoConstraints({
-            width:{ideal:Math.min(1920,maxWidth)},
-            height:{ideal:Math.min(1080,maxHeight)},
-            frameRate:{ideal:30}
-          });
-        }
-      }catch(error){
-        console.debug('Resolusi kamera tetap menggunakan pengaturan bawaan perangkat:',error);
-      }
-      try{
-        const settings=typeof scanner.getRunningTrackSettings==='function'
-          ? scanner.getRunningTrackSettings()
-          : null;
+        const settings=scanner.getRunningTrackSettings?.();
         return settings?.width&&settings?.height?`${settings.width}×${settings.height}`:'';
-      }catch(_){
-        return '';
-      }
+      }catch(_){return '';}
+    }
+    function setupWebCameraControls(scanner){
+      try{
+        const c=scanner.getRunningTrackCapabilities?.()||{};
+        let visible=false;
+        document.querySelectorAll('[data-web-zoom]').forEach(btn=>{
+          const z=Number(btn.dataset.webZoom),enabled=!!c.zoom&&z>=Number(c.zoom.min)&&z<=Number(c.zoom.max);
+          btn.classList.toggle('hidden',!enabled);visible=visible||enabled;
+        });
+        $('webTorch').classList.toggle('hidden',!c.torch);
+        $('webCameraControls').classList.toggle('hidden',!(visible||c.torch));
+      }catch(_){}
+    }
+    async function changeWebCamera(advanced){
+      try{if(!barcodeScanner?.isScanning)return false;await barcodeScanner.applyVideoConstraints({advanced:[advanced]});return true;}
+      catch(_){notify('Pengaturan ini tidak didukung kamera.','error');return false;}
     }
     function handleBarcodeScanFailure(){
       if($('scannerBackdrop').classList.contains('hidden'))return;
@@ -7159,7 +7195,8 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       lastBarcodeAttemptAt=0;
       barcodeScanStartedAt=Date.now();
       barcodeLastFeedbackAt=0;
-      if(!window.Html5Qrcode){
+      const nativeMode=nativeBarcodeAvailable();
+      if(!nativeMode&&!window.Html5Qrcode){
         barcodeScanStarting=false;
         notify('Pemindai belum tersedia. Muat ulang aplikasi.','error');
         return;
@@ -7171,7 +7208,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       }
       try{
         if(barcodeScanner)await stopBarcodeScanner();
-        const generation=++scannerSession;
+        const generation=++scannerSession;resetBarcodeControls();
         setSaleScanLock('');barcodeScanHandled=false;clearRepeatSaleScan();scannerWeightPending=null;
         const saleMode=target==='saleProductSearch';
         $('scannerBackdrop').classList.toggle('sale-scanner',saleMode);
@@ -7182,6 +7219,12 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         $('scannerBackdrop').classList.remove('hidden');
         $('manualBarcodeCode').value='';
         setBarcodeScannerStatus('Meminta izin dan mencari kamera…','searching');
+        if(nativeMode){
+          $('scannerBackdrop').classList.add('native-scanner');
+          $('nativeScanPanel').classList.remove('hidden');
+          await nativeScanOnce(generation,target);
+          return;
+        }
 
         const formats=[
           Html5QrcodeSupportedFormats.EAN_13,
@@ -7194,7 +7237,6 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         const scannerConfig={
           fps:15,
           qrbox:responsiveBarcodeBox,
-          aspectRatio:1.3333,
           // Biarkan library mencoba orientasi normal dan mirror bila sumber kamera membalik gambar.
           disableFlip:false
         };
@@ -7232,6 +7274,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
 
         const scanner=new Html5Qrcode('barcodeReader',{verbose:false,formatsToSupport:formats});
         barcodeScanner=scanner;
+        scannerConfig.videoConstraints={deviceId:{exact:selectedCamera.id},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};
         await scanner.start(
           selectedCamera.id,
           scannerConfig,
@@ -7239,7 +7282,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
           ()=>{if(saleScanIsOpen(generation))handleBarcodeScanFailure();}
         );
         if(!saleScanIsOpen(generation)){try{if(scanner.isScanning)await scanner.stop();await scanner.clear();}catch(error){console.warn(error);}return;}
-        const actualResolution=await optimizeBarcodeCameraQuality(scanner);
+        const actualResolution=optimizeBarcodeCameraQuality(scanner);setupWebCameraControls(scanner);
         if(!saleScanIsOpen(generation))return;
         await enableContinuousBarcodeFocus(scanner);
         if(!saleScanIsOpen(generation)||lastSaleCameraCode)return;
@@ -7264,6 +7307,9 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       }
     }
 
+    $('nativeScanAgain').addEventListener('click',()=>nativeScanOnce());
+    document.querySelectorAll('[data-web-zoom]').forEach(btn=>btn.addEventListener('click',()=>changeWebCamera({zoom:Number(btn.dataset.webZoom)})));
+    $('webTorch').addEventListener('click',async()=>{if(await changeWebCamera({torch:!webTorchOn})){webTorchOn=!webTorchOn;$('webTorch').textContent=webTorchOn?'Matikan lampu':'Lampu';}});
     $('scanQuickSearch').addEventListener('click',()=>startBarcodeScanner('quickSearch'));
     $('scanProductsSearch').addEventListener('click',()=>startBarcodeScanner('searchInput'));
     $('photoSearchDashboard').addEventListener('click',openPhotoSearch);
@@ -7676,7 +7722,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       });
     }
     init();
-    if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(error=>console.info('Service worker belum aktif:',error?.message||error));
+    if(!IS_CAPACITOR&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(error=>console.info('Service worker belum aktif:',error?.message||error));
 </script>
 </body>
 </html>

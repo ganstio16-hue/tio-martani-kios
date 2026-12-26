@@ -1,0 +1,20 @@
+{
+  "name": "valentio-mart-android",
+  "version": "2.6.0",
+  "private": true,
+  "description": "Kasir Toko Android via Capacitor and native barcode scanning",
+  "scripts": {
+    "android:prepare": "node scripts/prepare-android.mjs",
+    "android:add": "cap add android",
+    "android:sync": "npm run android:prepare && cap sync android && node scripts/configure-android.mjs",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "@supabase/supabase-js": "2.121.0",
+    "xlsx": "0.18.5",
+    "html5-qrcode": "2.3.8"
+  },
+  "devDependencies": {"@capacitor/cli": "7.6.11"}
+}
