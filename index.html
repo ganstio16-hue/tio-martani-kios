@@ -1755,6 +1755,24 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
 #dashboardFinanceTrend{margin-top:10px;padding-top:10px}
 @media(max-width:550px){#dashboardFinanceStats .dashboard-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-debt{grid-column:1/-1}.dashboard-kpi strong{font-size:16px}}
 @media(min-width:1050px){#dashboardOpenCashier{display:none}}
+.finance-compare .shop-chart-grid{margin-top:22px}
+.finance-compare .end-guide{position:absolute;inset-block:0;border-left:1px dashed #147858;pointer-events:none}
+.end-guide b{position:absolute;top:-23px;right:-20px;background:#e3f5ed;color:#075e43;border-radius:6px;padding:3px 6px;font-size:11px;white-space:nowrap}
+.finance-compare .finance-compare-x .end-label{transform:translateX(-50%);color:#076346;font-weight:700}
+.finance-compare :is([data-symbol=hpp],[data-dot=hpp]){border-radius:1px}
+.finance-compare :is([data-symbol=profit],[data-dot=profit]){border-radius:1px;rotate:45deg}
+.finance-compare [data-dot=profit]{rotate:none;transform:translate(-50%,-50%) rotate(45deg)}
+.finance-compare :is([data-symbol=expenses],[data-dot=expenses]){border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.finance-compare :is([data-symbol=stockLoss],[data-dot=stockLoss]){border-radius:30%}
+.finance-compare .shop-dot{border-width:1px;box-shadow:0 0 0 1px #fff}
+.finance-compare [hidden]{display:none!important}
+.finance-compare .shop-chart-touch{isolation:isolate}
+.finance-compare .finance-compare-x{container-type:inline-size}
+@container (max-width:205px){.finance-compare-x span:nth-child(2):not(:last-child){display:none}}
+.ops{margin:12px 0;padding:12px;border:1px solid #dce6df;border-radius:10px;background:white;font-size:14px}
+.ops summary{font-weight:650;cursor:pointer;color:#105c40}
+.ops-row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:9px;overflow-wrap:anywhere}
+.ops input,.ops select{max-width:100%;padding:8px;border:1px solid #cddbd5;border-radius:7px}
 </style>
 </head>
 <body>
@@ -1817,6 +1835,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         <div class="page-head"><div><div class="eyebrow">Katalog toko</div><h2>Daftar Produk</h2><p>Cari produk dan lihat detailnya.</p></div><button class="btn btn-primary" id="addFromProducts" type="button">＋ Tambah</button></div>
         <section class="panel"><div class="panel-body">
           <div class="toolbar"><div class="product-search-group"><input id="searchInput" type="search" placeholder="Cari nama, kategori, barcode, atau kode…" autocomplete="off"><button class="btn btn-secondary btn-small" id="scanProductsSearch" type="button"><span class="quick-action-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Scan</span></span></button><button class="btn btn-primary btn-small" id="photoSearchProducts" type="button"><span class="quick-action-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Foto</span></span></button><button class="btn btn-secondary btn-small" id="descriptionSearchProducts" type="button"><span class="quick-action-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6.5h12M6 12h12M6 17.5h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Deskripsi</span></span></button></div></div>
+          <details class="ops" id="opsDirectory"><summary>Kontak dan arsip produk</summary><div id="directoryBody"></div></details>
           <div class="quick-filter-bar"><button class="btn btn-secondary btn-small" id="productFilterToggle" type="button" aria-expanded="false" aria-controls="productFilterPanel">⚙ Filter <span id="productFilterCount" class="filter-count hidden">0</span></button><button class="btn btn-ghost btn-small hidden" id="productFilterReset" type="button">Reset filter</button></div>
           <div id="productFilterPanel" class="quick-filter-panel hidden">
             <div class="quick-filter-grid">
@@ -1872,7 +1891,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
               <span id="inventoryListCount" class="muted">0 barang</span>
               <button class="btn btn-ghost btn-small" id="openInventoryHistory" type="button"><span aria-hidden="true">◷</span> Riwayat Stok</button>
             </div>
-            <div id="inventoryList" class="inventory-list">
+            <div class="muted" id="stockCapital"></div><details class="ops"><summary id="shopSummary">Daftar belanja</summary><div id="shopList"></div></details><div id="inventoryList" class="inventory-list">
               <div class="empty"><b>Belum ada stok yang dipantau</b>Lengkapi stok produk lama melalui Pengaturan stok.</div>
             </div>
           </div>
@@ -2071,7 +2090,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
           </div><div class="form-actions"><button class="btn btn-primary" id="saveExpense" type="submit">Simpan pengeluaran</button></div></form></div></details>
 <div id="ledgerReports">
 <details id="financeBreakdownPanel" class="ledger-fold" open><summary>Rincian laba rugi</summary><div class="ledger-body" id="ledgerBreakdown"></div></details>
-<details id="financeTrendPanel" class="ledger-fold" open><summary>Tren keuangan</summary><div class="ledger-body"><div id="financeTrendChart"></div></div></details>
+<details class="ops" id="opsFlow"><summary>Arus kas dan tutup kas</summary><div id="flowBody"></div></details><details id="financeTrendPanel" class="ledger-fold" open><summary>Tren keuangan</summary><div class="ledger-body"><div id="financeTrendChart"></div></div></details>
 <details class="ledger-fold"><summary>Laba kotor per produk</summary><div class="ledger-body"><div id="financeProfitProducts" class="finance-profit-list"></div></div></details>
 <details id="expenseHistory" class="ledger-fold"><summary>Riwayat pengeluaran</summary><div class="ledger-body"><div id="financeExpenseChart"></div><div id="financeExpenseList"></div></div></details>
 </div></section>
@@ -2514,7 +2533,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       if(busy){button.dataset.oldLabel=button.textContent;button.textContent=label||'Memproses…';}
       else if(button.dataset.oldLabel){button.textContent=button.dataset.oldLabel;delete button.dataset.oldLabel;}
     }
-    function showLogin(message=''){document.title='Kasir Toko';financeDashboardRequest++;financeRequest++;salesReportRequest++;$('dashboardFinanceStats').replaceChildren();$('dashboardFinanceTrend').replaceChildren();
+    function showLogin(message=''){clearOps();document.title='Kasir Toko';financeDashboardRequest++;financeRequest++;salesReportRequest++;$('dashboardFinanceStats').replaceChildren();$('dashboardFinanceTrend').replaceChildren();
       photoCache.clear();catalogLoadPromise=null;catalogLoadOwner=null;
       saleCart=[];saleCartDraftOwner=null;salesRecords=[];financeLastData=null;editingId=null;pendingImportRows=[];
       if(barcodeScanner||barcodeScanStarting||!$('scannerBackdrop').classList.contains('hidden'))stopBarcodeScanner();
@@ -2585,7 +2604,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         <div class="row-actions">
           <button class="icon-btn" type="button" title="Riwayat harga" aria-label="Riwayat harga ${esc(product.name)}" data-history="${esc(product.id)}">↗</button>
           <button class="icon-btn" type="button" title="Edit produk" aria-label="Edit ${esc(product.name)}" data-edit="${esc(product.id)}">✎</button>
-          <button class="icon-btn danger" type="button" title="Hapus produk" aria-label="Hapus ${esc(product.name)}" data-delete="${esc(product.id)}">×</button>
+          <button class="icon-btn danger" type="button" title="Arsipkan produk" aria-label="Arsipkan ${esc(product.name)}" data-delete="${esc(product.id)}">↓</button>
         </div>
       </article>`;
     }
@@ -2622,7 +2641,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       const owner=currentUser?.id;
       let loadStage='mengambil daftar produk';
       try{
-        let loaded=await fetchAllSalesReportRows(()=>client.from('products').select('*').order('updated_at',{ascending:false}).order('id'));
+        let loaded=await fetchAllSalesReportRows(()=>client.from('products').select('*').is('archived_at',null).order('updated_at',{ascending:false}).order('id'));
         if(!owner||currentUser?.id!==owner)return;
         productCodesTableAvailable=false;
         let codeRows=[];
@@ -3112,22 +3131,120 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         notify(error.message||'Gagal menyimpan produk.', 'error');
       }finally{setBusy(button,false);}
     }
+const methodNames={cash:'Tunai',transfer:'Transfer',qris:'QRIS'};
+function methodField(k){
+ return '<label class="field">Metode pembayaran<select id="'+k+'Method"><option value="cash">Tunai</option><option value="transfer">Transfer</option><option value="qris">QRIS</option></select></label>';
+}
+function confirmMethod(k,amount,total){
+ const method=$(k+'Method').value;
+ if(method!=='cash'){
+  if(!(amount>0&&amount<=total))throw Error('Nominal nontunai harus sesuai jumlah yang dibayar, tanpa kembalian.');
+  if(!window.confirm('Sudah menerima '+money(amount)+' melalui '+methodNames[method]+'? Periksa mutasi rekening sebelum menyimpan.'))throw Error('Pembayaran belum dikonfirmasi.');
+ }
+ return method;
+}
+function clearOps(){
+ $('flowBody').dataset.request='';for(const id of ['opsDirectory','opsFlow'])$(id).open=false;
+ for(const id of ['flowBody','directoryBody','shopList','stockCapital'])$(id).replaceChildren();
+}
+async function archiveProduct(id,archive){
+ if(LOCAL_PREVIEW)return notify('Arsip tersedia saat terhubung ke toko.');
+ const owner=currentUser.id;
+ const {error,data}=await client.from('products').update({archived_at:archive?new Date().toISOString():null}).eq('owner_id',owner).eq('id',id).select('id');
+ if(currentUser?.id!==owner)return;
+ if(error||!data?.length)return notify('Arsip gagal diperbarui. Periksa stok dan koneksi.','error');
+ await loadProducts();if($('opsDirectory').open)loadDirectory();notify(archive?'Produk diarsipkan.':'Produk dipulihkan.');
+}
+const contacts=()=>fetchAllSalesReportRows(()=>client.from('shop_contacts').select('id,name,phone,kind').order('name').order('id'));
+async function contactLookup(id,kind){
+ const input=$(id);if(LOCAL_PREVIEW||!input)return;
+ try{
+ const rows=(await contacts()).filter(c=>c.kind===kind);
+ if(!rows.length||input!==$(id))return;
+ const select=document.createElement('select');select.setAttribute('aria-label','Pilih kontak tersimpan');
+ select.add(new Option('Pilih kontak atau ketik nama',''));
+ rows.forEach(c=>select.add(new Option(c.name+(c.phone?' · '+c.phone:''),c.id)));
+ input.before(select);select.onchange=()=>{input.value=rows.find(c=>c.id===select.value)?.name||'';input.dataset.contact=select.value;if(id==='saleCustomerName')updateSaleCheckoutPreview()};
+ input.addEventListener('input',()=>{select.value='';delete input.dataset.contact});
+ }catch{input.placeholder='Kontak gagal dimuat. Ketik nama.'}
+}
+function contactId(id){return $(id)?.dataset.contact||null}
+$('opsDirectory').ontoggle=()=>{if($('opsDirectory').open)loadDirectory()};
+async function loadDirectory(){
+ const host=$('directoryBody'),owner=currentUser?.id;
+ host.textContent='Memuat…';
+ if(LOCAL_PREVIEW)return host.textContent='Kontak dan arsip tersedia saat terhubung ke toko.';
+ try{
+ const [rows,archive]=await Promise.all([contacts(),fetchAllSalesReportRows(()=>client.from('products').select('id,name').not('archived_at','is',null).order('id'))]);
+ if(currentUser?.id!==owner)return;
+ host.innerHTML='<form class="ops-row"><select aria-label="Jenis kontak" name="kind"><option value="customer">Pelanggan</option><option value="supplier">Pemasok</option></select><input aria-label="Nama" placeholder="Nama" name="person" required maxlength="120"><input aria-label="Nomor HP" placeholder="Nomor HP (opsional)" name="phone" maxlength="40"><button class="btn btn-primary btn-small">Tambah kontak</button></form>'+
+ rows.map(c=>'<div class="ops-row"><span>'+esc(c.name)+' · '+(c.kind==='supplier'?'Pemasok':'Pelanggan')+'</span>'+esc(c.phone)+'</div>').join('')+
+ '<h4>Arsip produk</h4>'+(archive.map(p=>'<div class="ops-row">'+esc(p.name)+'<button class="btn btn-secondary btn-small" data-restore="'+esc(p.id)+'">Pulihkan</button></div>').join('')||'Arsip kosong.');
+ host.onclick=e=>{if(e.target.dataset.restore)archiveProduct(e.target.dataset.restore,false)};
+ host.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();const f=e.target,b=f.querySelector('button');if(b.disabled||!f.person.value.trim())return;b.disabled=true;
+ try{const {error}=await client.from('shop_contacts').insert({kind:f.kind.value,name:f.person.value.trim(),phone:f.phone.value.trim(),owner_id:owner});if(error)throw error;await loadDirectory()}catch{notify('Kontak gagal disimpan.','error')}finally{b.disabled=false}
+ };
+ }catch{host.textContent='Kontak dan arsip gagal dimuat. Tutup lalu buka kembali.'}
+}
+function summarizeFlow([payments,returns,expenses,purchases]){
+ const result={cash:0,qris:0,transfer:0,other:0,received:0,refund:0,expense:0,purchase:0,unknown:0};
+ function add(method,amount,key,sign){
+  const n=Number(amount);if(amount==null||!Number.isFinite(n))throw Error('Nominal tidak lengkap');
+  result[key]+=n;result[Object.hasOwn(methodNames,method)?method:'other']+=sign*n;
+ }
+ payments.forEach(p=>add(p.payment_method,p.amount_applied,'received',1));
+ returns.forEach(p=>add(p.refund_method,p.refund_amount,'refund',-1));
+ expenses.filter(p=>!p.voided_at).forEach(p=>add(p.payment_method,p.amount,'expense',-1));
+ purchases.filter(p=>p.batch_type==='purchase').forEach(p=>{if(p.purchase_method)add(p.purchase_method,p.total_cost,'purchase',-1);else result.unknown++});
+ return result;
+}
+async function readFlow(range){
+ const get=(table,key,day=false)=>fetchAllSalesReportRows(()=>{
+  const q=client.from(table).select('*').gte(key,day?range.from:range.start);
+  return (day?q.lte(key,range.to):q.lt(key,range.end)).order('id')
+ });
+ return summarizeFlow(await Promise.all([get('sale_payments','received_at'),get('sale_returns','created_at'),get('operating_expenses','expense_date',true),get('inventory_batches','purchase_date',true)]));
+}
+$('opsFlow').ontoggle=()=>{if($('opsFlow').open)showFlow()};
+async function showFlow(){
+ const host=$('flowBody'),range=getFinanceRange(),owner=currentUser?.id,stamp=crypto.randomUUID();host.dataset.request=stamp;
+ host.textContent='Memuat arus kas…';
+ if(LOCAL_PREVIEW)return host.textContent='Arus kas tersedia saat terhubung ke toko.';
+ try{
+ const v=await readFlow(range);
+ if(currentUser?.id!==owner||host.dataset.request!==stamp)return;
+ const line=(label,n)=>'<div class="ops-row"><span>'+esc(label)+'</span><b>'+money(roundSaleMoney(n))+'</b></div>';
+ host.innerHTML='<p>'+esc(range.label)+'</p>'+line('Penerimaan termasuk pelunasan',v.received)+line('Pengembalian uang',-v.refund)+line('Belanja stok tercatat',-v.purchase)+line('Operasional',-v.expense)+'<hr>'+line('Arus bersih tercatat',v.received-v.refund-v.purchase-v.expense)+line('Tunai',v.cash)+line('QRIS',v.qris)+line('Transfer',v.transfer)+(v.other?line('Lainnya',v.other):'')+(v.unknown?'<p>'+v.unknown+' pembelian tanpa metode pembayaran belum dihitung.</p>':'')+'<button class="btn btn-secondary btn-small" type="button">Perbarui</button>';
+ host.querySelector('button').onclick=showFlow;
+ if(range.from!==range.to){host.insertAdjacentHTML('beforeend','<p>Pilih satu hari untuk tutup kas.</p>');return}
+ const history=await fetchAllSalesReportRows(()=>client.from('cash_counts').select('*').eq('business_day',range.from).order('created_at',{ascending:false}).order('id'));
+ if(currentUser?.id!==owner||host.dataset.request!==stamp)return;
+ host.insertAdjacentHTML('beforeend','<h4>Tutup kas tunai</h4>'+history.map(h=>line('Selisih · '+dateTime(h.created_at),h.actual-h.expected)+'<small>'+esc(h.note)+'</small>').join('')+
+ '<form><label class="ops-row">Kas awal<input name="startCash" type="number" min="0" required step="0.01"></label><label class="ops-row">Uang fisik<input name="actual" type="number" min="0" required step="0.01"></label><label class="ops-row">Catatan<input name="note" maxlength="300"></label><output></output><button class="btn btn-primary btn-small">Simpan hitungan kas</button></form>');
+ const f=host.querySelector('form'),expected=()=>roundSaleMoney(Number(f.startCash.value)+v.cash);
+ f.oninput=()=>f.querySelector('output').innerHTML=line('Kas seharusnya',expected())+(f.actual.value?line('Selisih',Number(f.actual.value)-expected()):'');
+ const id=crypto.randomUUID();
+ f.onsubmit=async e=>{
+ e.preventDefault();const b=f.querySelector('button');if(b.disabled)return;
+ if(!confirm('Simpan hitungan kas '+range.from+'?'+(history.length?' Catatan sebelumnya tetap tersimpan.':'')+(v.unknown?' Ada pembelian yang belum dihitung.':'')))return;
+ b.disabled=true;
+ try{
+ const record={id,owner_id:owner,business_day:range.from,opening:Number(f.startCash.value),expected:expected(),actual:Number(f.actual.value),note:f.note.value.trim()};
+ if(JSON.stringify(await readFlow(range))!==JSON.stringify(v)){notify('Transaksi berubah. Periksa ulang kas.','error');return showFlow()}
+ const {error}=await client.from('cash_counts').insert(record);if(error)throw error;
+ notify('Hitungan kas disimpan.');showFlow();
+ }catch{notify('Periksa riwayat tutup kas sebelum mencoba lagi.','error')}finally{b.disabled=false}
+ };
+ }catch{if(host.dataset.request===stamp)host.textContent='Arus kas gagal dimuat. Tutup lalu buka kembali.'}
+}
+
     async function deleteProduct(id){
       const product=products.find(p=>p.id===id);
       if(!product)return;
-      if(!await appConfirm({title:'Hapus produk?',message:`Apakah Anda yakin ingin menghapus ${product.name}?`,details:'Tindakan ini tidak dapat dibatalkan.',confirmLabel:'Hapus produk',danger:true}))return;
-      try{
-        if(LOCAL_PREVIEW){
-          const state=readLocalPreviewState();state.deletedIds=state.deletedIds||[];
-          if(String(id).startsWith('local-'))state.newProducts=(state.newProducts||[]).filter(item=>item.id!==id);
-          else state.deletedIds=[...new Set([...state.deletedIds,id])];
-          if(state.overrides)delete state.overrides[id];writeLocalPreviewState(state);
-          await loadProducts();notify('Produk disembunyikan dari tampilan uji lokal. Database toko tidak diubah.');return;
-        }
-        const {error}=await client.from('products').delete().eq('id',id);if(error)throw error;
-        if(product.photo_path){const {error:photoError}=await client.storage.from('product-photos').remove([product.photo_path]);if(photoError)console.warn('Produk terhapus, tetapi foto lama belum terhapus:',photoError.message);}
-        await loadProducts();notify('Produk berhasil dihapus.');
-      }catch(error){notify(error.message||'Gagal menghapus produk.','error');}
+      if(Number(product.inventory?.current_quantity)>0)return notify('Stok masih tersedia. Produk belum bisa diarsipkan.','error');
+      if(!await appConfirm({title:'Arsipkan produk?',message:product.name,details:'Produk dapat dipulihkan dari Arsip. Foto dan riwayat tetap tersimpan.',confirmLabel:'Arsipkan'}))return;
+      await archiveProduct(id,true);
     }
 
     function inventoryLocalStorageKey(){return `tio-martani-inventory-v1.6:${currentUser?.id||'guest'}`;}
@@ -3654,6 +3771,12 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       const low=tracked.filter(product=>inventoryStatus(product)==='low');
       const empty=tracked.filter(product=>inventoryStatus(product)==='zero');
       $('inventoryTrackedCount').textContent=products.length;
+      const shopping=[...empty,...low];
+      const capital=tracked.reduce((sum,p)=>sum+getProductFifoBatches(p).reduce((n,b)=>n+(batchCostKnown(b)?Number(b.remaining_quantity)*Number(b.base_unit_cost):0),0),0);
+      $('shopSummary').textContent='Daftar belanja ('+shopping.length+')';
+      $('shopList').innerHTML=shopping.map(p=>'<div class="ops-row"><span>'+esc(p.name)+' · '+formatQuantity(p.inventory.current_quantity)+' '+esc(p.unit)+'</span><button type="button" class="btn btn-secondary btn-small" data-restock="'+esc(p.id)+'">Barang masuk</button></div>').join('')||'Stok mencukupi.';
+      $('shopList').onclick=e=>{if(e.target.dataset.restock)openPurchaseForm(e.target.dataset.restock)};
+      $('stockCapital').textContent='Modal persediaan '+(incomplete.length?'tercatat ':'')+money(capital);
       $('inventoryLowCount').textContent=low.length;
       $('inventoryEmptyCount').textContent=empty.length;
       $('inventoryLowCount').style.color=low.length?'var(--amber)':'';
@@ -3864,7 +3987,10 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
         <form id="inventoryPurchaseForm">
           <input type="hidden" id="purchaseProduct" value="${esc(product.id)}">
           <div class="selected-inventory-product"><span class="muted">Nama barang</span><strong>${esc(product.name)}</strong><small>Stok saat ini: ${formatQuantity(product.inventory?.current_quantity||0)} ${esc(unit)}</small></div>
-          <div class="field"><label for="purchaseQuantity">Jumlah dibeli (${esc(unit)}) *</label><input id="purchaseQuantity" type="text" inputmode="decimal" value="1" placeholder="Contoh: 25 kg atau 25000 gram" required><span class="hint">Jumlah bebas. Harga beli dan harga jual di bawah dihitung per ${esc(unit)} (satuan dasar produk).</span></div>
+          ${methodField('purchase')}
+          <div class="field"><label for="packUnit">Kemasan pembelian</label><select id="packUnit"><option value="">Per ${esc(unit)}</option><option value="dus">Dus</option><option value="karton">Karton</option></select></div>
+          <div class="field hidden" id="packField"><label for="packSize">Isi per kemasan (${esc(unit)})</label><input type="number" id="packSize" min="2" max="1000000" step="1" disabled></div>
+          <div class="field"><label for="purchaseQuantity">Jumlah dibeli (${esc(unit)}) *</label><input id="purchaseQuantity" type="text" inputmode="decimal" value="1" placeholder="Contoh: 25 kg atau 25000 gram" required><span class="hint">Harga jual tetap per ${esc(unit)}.</span></div>
           <div class="field"><label for="purchaseUnitCost">Harga beli per ${esc(unit)} (Rp) *</label><input id="purchaseUnitCost" type="number" min="0" step="1" inputmode="numeric" placeholder="Contoh: 7000" required></div>
           <div class="field"><label for="purchaseSellingPrice">Harga jual per ${esc(unit)} (Rp) *</label><input id="purchaseSellingPrice" type="number" min="0" step="1" inputmode="numeric" value="${Number(product.selling_price||0)}" required><span class="hint">Harga jual untuk barang yang baru dibeli.</span></div>
           <div class="inventory-preview" id="purchasePreview"></div>
@@ -3878,6 +4004,11 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
           <p id="purchaseSaveStatus" class="operation-pending-note hidden" role="status" aria-live="polite"></p>
           <div class="form-actions"><button class="btn btn-ghost" type="button" id="cancelPurchase">Batal</button><button class="btn btn-primary" type="submit">Simpan Barang Masuk</button></div>
         </form>`;
+      contactLookup('purchaseSupplier','supplier');
+      $('packUnit').onchange=()=>{const packed=!!$('packUnit').value;
+        $('packField').classList.toggle('hidden',!packed);$('packSize').disabled=!packed;$('packSize').required=packed;
+        $('purchaseQuantity').value='1';$('purchaseUnitCost').value='';updatePurchasePreview()};
+      $('packSize').oninput=updatePurchasePreview;
       updatePurchasePreview();
       $('cancelPurchase').addEventListener('click',()=>showInventoryProductActions(product.id));
       $('modalBackdrop').classList.remove('hidden');
@@ -3886,12 +4017,15 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
     function updatePurchasePreview(){
       const product=selectedPurchaseProduct(),quantityRaw=String($('purchaseQuantity')?.value??''),unitCostRaw=String($('purchaseUnitCost')?.value??'').trim(),hasUnitCost=unitCostRaw!=='',unitCost=hasUnitCost?Number(unitCostRaw):null;let quantity=0;try{if(product&&quantityRaw.trim())quantity=parseQuantityInput(quantityRaw,product.unit);}catch(error){quantity=0;}
       if(!product||!$('purchasePreview'))return;
+      const pack=$('packUnit').value,factor=pack?Number($('packSize').value):1;
+      if(pack)quantity=Number(quantityRaw);
+      $('purchaseQuantity').previousElementSibling.textContent='Jumlah dibeli ('+(pack||product.unit)+') *';
       const unitLabel=$('purchaseQuantityUnit');if(unitLabel)unitLabel.textContent=product.unit||'pcs';
-      const costLabel=$('purchaseUnitCost')?.previousElementSibling;if(costLabel)costLabel.textContent=`Harga beli per ${product.unit||'pcs'} (Rp) *`;
+      const costLabel=$('purchaseUnitCost')?.previousElementSibling;if(costLabel)costLabel.textContent=`Harga beli per ${pack||product.unit||'pcs'} (Rp) *`;
       const sellingLabel=$('purchaseSellingPrice')?.previousElementSibling;if(sellingLabel)sellingLabel.textContent=`Harga jual per ${product.unit||'pcs'} (Rp) *`;
       const total=hasUnitCost&&Number.isFinite(unitCost)&&quantity>0?quantity*unitCost:null;
       const totalDisplay=total===null?'—':money(total);
-      const unitPriceDisplay=hasUnitCost&&Number.isFinite(unitCost)?money(unitCost):'—';
+      const unitPriceDisplay=hasUnitCost&&Number.isFinite(unitCost)&&factor>0?money(unitCost/factor):'—';quantity*=factor;
       const sellingRaw=String($('purchaseSellingPrice')?.value??'').trim(),sellingValue=sellingRaw===''?null:Number(sellingRaw);
       const sellingDisplay=sellingValue!==null&&Number.isFinite(sellingValue)?money(sellingValue):'—';
       $('purchasePreview').innerHTML=`<div class="inventory-preview-row"><span>Stok sebelum → sesudah</span><strong>${formatQuantity(product.inventory.current_quantity)} → ${formatQuantity(Number(product.inventory.current_quantity)+quantity)} ${esc(product.unit||'pcs')}</strong></div><div class="inventory-preview-row"><span>Harga beli per ${esc(product.unit||'unit')}</span><strong>${unitPriceDisplay}</strong></div><div class="inventory-preview-row"><span>Total modal pembelian</span><strong>${totalDisplay}</strong></div><div class="inventory-preview-row"><span>Harga jual per ${esc(product.unit||'unit')}</span><strong>${sellingDisplay}</strong></div>`;
@@ -3907,7 +4041,10 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
       setBusy(button,true,'Memeriksa…');
       let slowSaveTimer=null;
       try{
-        const product=selectedPurchaseProduct(),quantity=product?parseQuantityInput($('purchaseQuantity').value,product.unit):NaN,unitCost=Number($('purchaseUnitCost').value),sellingPrice=Number($('purchaseSellingPrice').value);
+        const pack=$('packUnit').value,factor=pack?Number($('packSize').value):1,packPrice=Number($('purchaseUnitCost').value);
+        const product=selectedPurchaseProduct(),packCount=pack?Number($('purchaseQuantity').value):parseQuantityInput($('purchaseQuantity').value,product.unit);
+        if(pack&&(!Number.isSafeInteger(packCount)||!Number.isInteger(factor)||factor<2||factor>1000000))throw Error('Periksa jumlah dan isi kemasan.');
+        const quantity=packCount*factor,unitCost=packPrice/factor,sellingPrice=Number($('purchaseSellingPrice').value);
         if(!product||!inventoryEnabled(product))throw new Error('Pilih produk yang pengelolaan stoknya aktif.');
         if(!$('purchaseUnitCost').value.trim()||!$('purchaseSellingPrice').value.trim()||sellingPrice<=0)throw Error('Isi harga beli dan harga jual. Harga jual harus lebih dari nol.');
         if((unitCost===0||sellingPrice<unitCost)&&!await appConfirm({title:'Periksa harga pembelian',message:product.name+' · Beli '+money(unitCost)+' · Jual '+money(sellingPrice),details:unitCost===0?'Harga beli tercatat nol.':'Harga jual di bawah modal.',confirmLabel:'Harga sudah benar'}))return;
@@ -3941,7 +4078,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
           syncExistingPrices=decision==='sync';
         }
         if(syncExistingPrices&&!LOCAL_PREVIEW&&!inventoryBatchPriceHistoryAvailable)throw new Error('Untuk menyamakan harga stok lama dan menyimpan riwayatnya, pasang migrasi V2.3.0 terlebih dahulu. Pembelian belum disimpan.');
-        const payload={product_id:product.id,purchase_quantity:quantity,purchase_unit:product.unit||'pcs',conversion_factor:1,unit_cost:unitCost,selling_unit_price:sellingPrice,sync_existing_prices:syncExistingPrices,purchase_date:$('purchaseDate').value,supplier_name:$('purchaseSupplier').value.trim(),notes:$('purchaseNotes').value.trim(),allow_fraction:allowFraction};
+        const payload={product_id:product.id,purchase_quantity:packCount,purchase_unit:product.unit||'pcs',pack_unit:pack||null,conversion_factor:factor,unit_cost:packPrice,purchase_method:$('purchaseMethod').value,supplier_id:contactId('purchaseSupplier'),selling_unit_price:sellingPrice,sync_existing_prices:syncExistingPrices,purchase_date:$('purchaseDate').value,supplier_name:$('purchaseSupplier').value.trim(),notes:$('purchaseNotes').value.trim(),allow_fraction:allowFraction};
         if(button)button.textContent='Menyimpan…';
         // Timer hanya berjalan setelah pengguna memilih tindakan dan aplikasi benar-benar mulai menyimpan.
         slowSaveTimer=setTimeout(()=>{
@@ -3961,7 +4098,7 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
               return {...batch,selling_unit_price:sellingPrice};
             });
           }
-          state.batches.push({id:batchId,product_id:product.id,purchase_date:payload.purchase_date,purchase_quantity:quantity,purchase_unit:payload.purchase_unit,conversion_factor:1,base_quantity:quantity,base_unit:product.unit||'pcs',unit_cost:unitCost,total_cost:totalCost,base_unit_cost:baseUnitCost,supplier_name:payload.supplier_name,notes:payload.notes,remaining_quantity:quantity,selling_unit_price:sellingPrice,cost_known:true,batch_type:'purchase',created_at:now});
+          state.batches.push({id:batchId,product_id:product.id,purchase_date:payload.purchase_date,purchase_quantity:packCount,purchase_unit:pack||payload.purchase_unit,conversion_factor:factor,base_quantity:quantity,base_unit:product.unit||'pcs',unit_cost:packPrice,purchase_method:payload.purchase_method,total_cost:totalCost,base_unit_cost:baseUnitCost,supplier_name:payload.supplier_name,notes:payload.notes,remaining_quantity:quantity,selling_unit_price:sellingPrice,cost_known:true,batch_type:'purchase',created_at:now});
           state.movements.unshift({id:`${batchId}-movement`,product_id:product.id,batch_id:batchId,movement_type:'purchase',quantity_delta:quantity,quantity_before:before,quantity_after:after,entered_quantity:quantity,entered_unit:payload.purchase_unit,conversion_factor:1,note:payload.notes||'Pembelian barang',created_at:now});
           inv.current_quantity=after;inv.updated_at=now;inv.last_purchase_unit_cost=Number(baseUnitCost.toFixed(4));inv.last_purchase_at=now;inv.cost_basis_complete=sortFifoBatches(state.batches.filter(b=>b.product_id===product.id)).every(batchCostKnown);
           writeInventoryLocalState(state);
@@ -5023,7 +5160,7 @@ function buildFinanceComparePoints(daily,range,mode='daily'){
   const t=Date.parse(d.date);if(!Number.isFinite(t)||t<first||t>last)continue;
   const row=rows.get(key(t));if(!row)continue;row.active=true;
   row.partialHpp ||= !!d.hppIncomplete;
-  row.partialProfit ||= d.profit==null||!!d.incomplete;
+  row.partialProfit ||= d.profit==null||!!d.incomplete||!!d.hppIncomplete;
   for(const k of ['revenue','hpp','expenses','stockLoss']){
    const value=Number(d[k]??0);if(Number.isFinite(value))row[k]+=value;
   }
@@ -5053,15 +5190,18 @@ function drawFinanceComparison(host,data,range,{compact=false}={}){
  const state={mode,visible:new Set(compact?['profit']:old?.visible||['revenue','hpp','profit']),rangeKey,key:old?.rangeKey===rangeKey?old.key:null};
  host._comparisonState=state;
  let selected=points.findIndex(p=>p.key===state.key);
- if(selected<0){selected=points.length-1;if(!cumulative)while(selected>0&&!points[selected].active)selected--;}
+ if(selected<0)selected=points.length-1;
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta'}).format(new Date());
+ const endpoint=range.to===today?'Hari ini':'Akhir periode';
+ const dash={hpp:'8 5',expenses:'1 5',stockLoss:'8 4 1 4'};
  function paint(){
   const active=series.filter(s=>state.visible.has(s.id)),values=points.flatMap(p=>active.map(s=>p[s.id])).filter(v=>v!==null);
   let low=Math.min(0,...values),high=Math.max(0,...values);if(low===high)high=1;
   const raw=(high-low)/4,pow=10**Math.floor(Math.log10(raw)),step=Math.max(1,([1,2,2.5,5,10].find(n=>n>=raw/pow)||10)*pow);
   low=Math.floor(low/step)*step;high=Math.ceil(high/step)*step;
-  const x=i=>points.length===1?200:8+384*i/(points.length-1),y=v=>9+132*(high-v)/(high-low);
+  const x=i=>points.length===1?200:10+342*i/(points.length-1),y=v=>9+132*(high-v)/(high-low);
   const ticks=[];for(let v=low;v<=high+step/100&&ticks.length<12;v+=step)ticks.push(Math.abs(v)<step/100?0:v);
-  const paths=active.map(s=>{
+  const paths=[...active].sort((a,b)=>Number(!!dash[a.id])-Number(!!dash[b.id])).map(s=>{
    let path='',prev=null,dots='';
    for(let i=0;i<points.length;i++){
     const value=points[i][s.id];if(value===null){prev=null;continue;}
@@ -5070,28 +5210,31 @@ function drawFinanceComparison(host,data,range,{compact=false}={}){
     if(points.length===1||(!prev&&points[i+1]?.[s.id]==null))dots+='<path d="M'+p.x+','+p.y+' h0.001" stroke="'+s.color+'" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
     prev=p;
    }
-   const provisional=cumulative&&(s.id==='hpp'&&points.some(p=>p.partialHpp)||s.id==='profit'&&incomplete);
-   return '<path class="compare-path" d="'+path+'" stroke="'+s.color+'" stroke-width="2.3" '+(provisional?'stroke-dasharray="6 4" ':'')+'stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/>'+dots;
+   return '<path class="compare-path" d="'+path+'" stroke="'+s.color+'" stroke-width="'+(s.id==='revenue'?4:2.3)+'" stroke-dasharray="'+(dash[s.id]||'none')+'" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/>'+dots;
   }).join('');
   const axis=ticks.map(v=>'<span style="top:'+y(v)*100/150+'%">'+esc(compactMoney(v))+'</span>').join('');
   const grids=ticks.map(v=>'<path d="M0,'+y(v)+' H400" stroke="'+(v===0?'#a8bcb1':'#dce6df')+'" '+(v===0?'':'stroke-dasharray="3 5"')+' vector-effect="non-scaling-stroke"/>').join('');
-  const labelIndices=[...new Set([0,Math.round((points.length-1)/3),Math.round((points.length-1)*2/3),points.length-1])];
-  const labels=labelIndices.map((i,j)=>'<span style="left:'+(labelIndices.length===1?50:j===0?0:j===labelIndices.length-1?100:x(i)/4)+'%">'+esc(points[i].short)+'</span>').join('');
+  const endX=x(points.length-1)/4;
+  const labels=(points.length>1?'<span style="left:0">'+esc(points[0].short)+'</span>':'')+(points.length>3?'<span style="left:'+x(Math.floor((points.length-1)/2))/4+'%">'+esc(points[Math.floor((points.length-1)/2)].short)+'</span>':'')+'<span class="end-label" style="left:'+endX+'%">'+esc(points.at(-1).endLabel)+'</span>';
   const modes=compact?'<b class="finance-mode-title">Hasil usaha bulan ini</b>':'<div class="finance-mode-toggle" aria-label="Jenis tren"><button type="button" data-trend-mode="cumulative" aria-pressed="'+cumulative+'">Akumulasi</button><button type="button" data-trend-mode="daily" aria-pressed="'+!cumulative+'">'+(points.length&&Date.parse(range.to)-Date.parse(range.from)>30*86400000?'Per periode':'Per hari')+'</button></div>';
   const modeNote=compact?'Akumulasi sejak awal bulan.':cumulative?'Jumlah berjalan sejak awal periode. Hasil akhir mengikuti ringkasan di atas.':'Nilai setiap hari atau kelompok tanggal, bukan total periode.';
-  host.innerHTML='<div class="finance-compare'+(compact?' compact-compare':'')+'">'+modes+'<p class="finance-mode-note">'+modeNote+'</p>'+(compact?'':'<div class="finance-compare-key" aria-label="Pilih garis grafik">'+series.map(s=>'<button type="button" data-series="'+s.id+'" aria-pressed="'+state.visible.has(s.id)+'"><i class="finance-compare-swatch" style="--series:'+s.color+'"></i>'+s.label+'</button>').join('')+'</div>')+'<div class="shop-chart-grid"><div class="shop-chart-axis">'+axis+'</div><div class="shop-chart-touch" tabindex="0" role="slider" aria-label="Pilih tanggal grafik" aria-valuemin="1" aria-valuemax="'+points.length+'"><svg viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">'+grids+paths+'</svg><i class="shop-marker"></i>'+active.map(s=>'<i class="shop-dot" data-dot="'+s.id+'" style="background:'+s.color+'"></i>').join('')+'</div></div><div class="finance-compare-x">'+labels+'</div><div class="finance-compare-detail"><div class="finance-compare-date"></div><div class="finance-compare-values"></div></div>'+(incomplete?'<p class="finance-compare-note">'+(cumulative?'Garis putus-putus memakai modal dan kerugian yang sudah tercatat; hasil belum final.':'Garis HPP atau laba terputus saat modal/kerugian stok belum lengkap. Bukan Rp0.')+'</p>':'')+'</div>';
+  host.innerHTML='<div class="finance-compare'+(compact?' compact-compare':'')+'">'+modes+'<p class="finance-mode-note">'+modeNote+'</p>'+(compact?'':'<div class="finance-compare-key" aria-label="Pilih garis grafik">'+series.map(s=>'<button type="button" data-series="'+s.id+'" aria-pressed="'+state.visible.has(s.id)+'"><i class="finance-compare-swatch" data-symbol="'+s.id+'" style="--series:'+s.color+'"></i>'+s.label+'</button>').join('')+'</div>')+'<div class="shop-chart-grid"><div class="shop-chart-axis">'+axis+'</div><div class="shop-chart-touch" tabindex="0" role="slider" aria-label="Pilih tanggal grafik" aria-valuemin="1" aria-valuemax="'+points.length+'"><svg viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">'+grids+paths+'</svg><span class="end-guide" style="left:'+endX+'%"><b>'+endpoint+'</b></span><i class="shop-marker"></i>'+active.map(s=>'<i class="shop-dot" data-dot="'+s.id+'" style="background:'+s.color+'"></i>').join('')+'</div></div><div class="finance-compare-x">'+labels+'</div><div class="finance-compare-detail"><div class="finance-compare-date"></div><div class="finance-compare-values"></div></div>'+(incomplete?'<p class="finance-compare-note">'+(cumulative?'HPP dan laba sementara mengikuti modal serta kerugian yang sudah tercatat.':'Garis terputus saat data modal atau kerugian belum lengkap.')+'</p>':'')+'</div>';
   const touch=host.querySelector('.shop-chart-touch'),marker=host.querySelector('.shop-marker'),date=host.querySelector('.finance-compare-date'),detail=host.querySelector('.finance-compare-values');
   function select(i){
    selected=Math.max(0,Math.min(points.length-1,i));const p=points[selected];state.key=p.key;
-   date.textContent=(cumulative?'Sampai '+p.endLabel:p.label)+(!cumulative&&!p.active?' · Tidak ada aktivitas':'');
+   date.textContent=(selected===points.length-1?endpoint+' · ':'')+(cumulative?'Sampai '+p.endLabel:p.label)+(!cumulative&&!p.active?' · Tidak ada aktivitas':'');
    const detailLabel=s=>s.id==='profit'&&cumulative&&p.partialProfit?(p.profit<0?'Rugi sementara':'Laba sementara'):s.id==='hpp'&&cumulative&&p.partialHpp?'HPP tercatat':s.detail;
-   const detailSeries=active.some(s=>s.id==='stockLoss')||!state.visible.has('profit')||p.stockLoss===0?active:[...active,series.find(s=>s.id==='stockLoss')];
-   detail.innerHTML=detailSeries.map(s=>'<div class="finance-compare-value"><span><i class="finance-compare-swatch" style="--series:'+s.color+'"></i>'+detailLabel(s)+'</span><b class="'+(s.id==='profit'&&p.profit<0?'loss-amount':'')+'">'+esc(p[s.id]===null?'Belum lengkap':money(roundSaleMoney(p[s.id])))+'</b></div>').join('')+(state.visible.has('profit')&&p.profit!==null&&!p.partialProfit&&p.revenue>0&&!compact?'<div class="finance-compare-value"><span>Margin laba bersih</span><b>'+esc((p.profit/p.revenue*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%')+'</b></div>':'');
-   marker.style.left=x(selected)/4+'%';
-   for(const s of active){const dot=host.querySelector('[data-dot="'+s.id+'"]');dot.hidden=p[s.id]===null;dot.style.left=x(selected)/4+'%';if(p[s.id]!==null)dot.style.top=y(p[s.id])*100/150+'%';}
-   touch.setAttribute('aria-valuenow',selected+1);touch.setAttribute('aria-valuetext',p.label+' '+active.map(s=>s.label+' '+(p[s.id]===null?'belum lengkap':money(roundSaleMoney(p[s.id])))).join(', '));
+   const detailSeries=series;
+   detail.innerHTML=detailSeries.map(s=>'<div class="finance-compare-value"><span><i class="finance-compare-swatch" data-symbol="'+s.id+'" style="--series:'+s.color+'"></i>'+detailLabel(s)+'</span><b class="'+(s.id==='profit'&&p.profit<0?'loss-amount':'')+'">'+esc(p[s.id]===null?'Belum lengkap':money(roundSaleMoney(p[s.id])))+'</b></div>').join('')+(state.visible.has('profit')&&p.profit!==null&&!p.partialProfit&&p.revenue>0&&!compact?'<div class="finance-compare-value"><span>Margin laba bersih</span><b>'+esc((p.profit/p.revenue*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%')+'</b></div>':'');
+   marker.hidden=selected===points.length-1;marker.style.left=x(selected)/4+'%';
+   for(const s of active){const dot=host.querySelector('[data-dot="'+s.id+'"]');dot.hidden=p[s.id]===null;
+    const stack=active.filter(t=>p[t.id]!=null&&Math.abs(y(p[t.id])-y(p[s.id]))<6);
+    const rank=stack.indexOf(s),size=10+5*(stack.length-rank-1);
+    dot.style.width=dot.style.height=size+'px';dot.style.zIndex=String(rank+2);
+    dot.style.left=x(selected)/4+'%';if(p[s.id]!==null)dot.style.top=y(p[s.id])*100/150+'%';}
+   touch.setAttribute('aria-valuenow',selected+1);touch.setAttribute('aria-valuetext',p.label+' '+detailSeries.map(s=>s.label+' '+(p[s.id]===null?'belum lengkap':money(roundSaleMoney(p[s.id])))).join(', '));
   }
-  const pointer=e=>{const box=touch.getBoundingClientRect();if(box.width>0)select(Math.round(((e.clientX-box.left)/box.width*400-8)/384*(points.length-1)));};
+  const pointer=e=>{const box=touch.getBoundingClientRect();if(box.width>0)select(Math.round(((e.clientX-box.left)/box.width*400-10)/342*(points.length-1)));};
   touch.onpointerdown=pointer;touch.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)pointer(e);};
   touch.onkeydown=e=>{if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();select(e.key==='Home'?0:e.key==='End'?points.length-1:selected+(e.key==='ArrowRight'?1:-1));}};
   for(const button of host.querySelectorAll('[data-trend-mode]'))button.onclick=()=>{state.mode=button.dataset.trendMode;state.key=null;drawFinanceComparison(host,data,range,{compact});host.querySelector('[data-trend-mode="'+state.mode+'"]').focus({preventScroll:true});};
@@ -5103,6 +5246,7 @@ function drawFinanceComparison(host,data,range,{compact=false}={}){
 function renderLedgerTrend(data,range){drawFinanceComparison($('financeTrendChart'),data,range);}
 
 function renderFinancePage(data,range){
+ if($('opsFlow').dataset.range!==range.from+range.to){$('opsFlow').open=false;$('flowBody').dataset.request='';$('flowBody').replaceChildren();$('opsFlow').dataset.range=range.from+range.to;}
  financeLastData=data;$('financeRangeLabel').textContent=range.label;
  $('financeSummary').innerHTML=financeOverview(data);
  $('financeNotice').classList.add('hidden');
@@ -5252,16 +5396,16 @@ function renderFinancePage(data,range){
       $('modalTitle').textContent='Pembayaran transaksi';
       $('modalContent').innerHTML=`<form id="saleCheckoutForm">
         <div class="inventory-preview"><div class="inventory-preview-row"><span>Total belanja</span><strong>${money(total)}</strong></div><div class="inventory-preview-row"><span>Jumlah jenis barang</span><strong>${saleCart.length}</strong></div></div>
-        <div class="field"><label>Status pembayaran tunai</label><div class="sales-payment-modes" role="group" aria-label="Status pembayaran"><button class="sales-payment-mode active" type="button" data-sale-payment-mode="paid">Lunas<small>Bayar penuh</small></button><button class="sales-payment-mode" type="button" data-sale-payment-mode="partial">Sebagian<small>Cicilan</small></button><button class="sales-payment-mode" type="button" data-sale-payment-mode="credit">Utang<small>Belum bayar</small></button></div><input id="salePaymentMode" type="hidden" value="paid"></div>
+        <div class="field"><label>Status pembayaran</label><div class="sales-payment-modes" role="group" aria-label="Status pembayaran"><button class="sales-payment-mode active" type="button" data-sale-payment-mode="paid">Lunas<small>Bayar penuh</small></button><button class="sales-payment-mode" type="button" data-sale-payment-mode="partial">Sebagian<small>Cicilan</small></button><button class="sales-payment-mode" type="button" data-sale-payment-mode="credit">Utang<small>Belum bayar</small></button></div><input id="salePaymentMode" type="hidden" value="paid"></div>
         <div id="saleCustomerField" class="field sales-checkout-field hidden"><label for="saleCustomerName">Nama pelanggan *</label><input id="saleCustomerName" maxlength="120" placeholder="Contoh: Pak Budi"><span class="hint">Nama ini akan muncul di daftar Piutang.</span></div>
         <div id="salePartialPaymentField" class="field sales-checkout-field"><label for="saleCashReceived">Uang diterima (Rp) *</label><div class="payment-amount-entry"><input id="saleCashReceived" type="text" inputmode="decimal" autocomplete="off" placeholder="Contoh: 50000" maxlength="20" aria-describedby="saleCashHint saleCheckoutError"><button type="button" class="btn btn-secondary" id="saleExactCash">Uang pas</button></div><span class="hint" id="saleCashHint">Isi uang yang benar-benar diterima.</span></div>
-        <p id="saleCheckoutError" class="payment-field-error" aria-live="polite"></p>
+        ${methodField('checkout')}<p id="saleCheckoutError" class="payment-field-error" aria-live="polite"></p>
         <div id="saleCheckoutPreview" class="sales-payment-preview"></div>
         <details class="inventory-extra-details"><summary>Catatan tambahan (opsional)</summary><div class="field"><label for="saleNotes">Catatan transaksi</label><textarea id="saleNotes" rows="2" maxlength="500" placeholder="Catatan jika diperlukan"></textarea></div></details>
         <p id="saleSaveStatus" class="operation-pending-note hidden" role="status" aria-live="polite"></p>
         <div class="form-actions"><button class="btn btn-ghost" type="button" id="cancelSaleCheckout">Kembali</button><button class="btn btn-primary" type="submit" id="saveSaleCheckout" disabled>Simpan transaksi</button></div>
       </form>`;
-      setSalePaymentMode('paid');
+      contactLookup('saleCustomerName','customer');setSalePaymentMode('paid');
       $('saleCashReceived').addEventListener('input',updateSaleCheckoutPreview);
       $('saleCustomerName').addEventListener('input',updateSaleCheckoutPreview);
       $('saleExactCash').addEventListener('click',()=>{if(savingOrder)return;$('saleCashReceived').value=paymentInputValue(getSaleCartTotal());updateSaleCheckoutPreview();});
@@ -5273,6 +5417,7 @@ function renderFinancePage(data,range){
       const selected=['paid','partial','credit'].includes(mode)?mode:'paid';
       const hidden=$('salePaymentMode');if(!hidden)return;
       const previous=hidden.value;hidden.value=selected;
+      $('checkoutMethod').parentElement.hidden=selected==='credit';
       document.querySelectorAll('[data-sale-payment-mode]').forEach(button=>button.classList.toggle('active',button.dataset.salePaymentMode===selected));
       const customerField=$('saleCustomerField'),cashField=$('salePartialPaymentField'),customerInput=$('saleCustomerName'),cashInput=$('saleCashReceived');
       const needsCustomer=selected!=='paid',needsCash=selected!=='credit';
@@ -5297,7 +5442,7 @@ function renderFinancePage(data,range){
         save.disabled=savingOrder;
       }catch(e){error.textContent=e.message;}
     }
-    function localCreateSale(customerName,cashReceived,notes){
+    function localCreateSale(customerName,cashReceived,notes,paymentMethod){
       if(saleCart.some(i=>!inventoryEnabled(products.find(p=>p.id===i.product_id))))throw Error('Lengkapi stok sebelum menjual.');
       const inventoryState=readInventoryLocalState(),invoiceNumber=saleInvoiceNumber(),saleItems=[];
       let total=0;
@@ -5330,7 +5475,7 @@ function renderFinancePage(data,range){
       const {applied,change,balance}=paymentAmounts(total,cashReceived);
       if(balance>0&&!customerName.trim())throw new Error('Nama pelanggan wajib diisi jika transaksi belum lunas.');
       const sale={id:makeLocalId('local-sale'),invoice_number:invoiceNumber,customer_name:customerName.trim()||null,subtotal:total,total_amount:total,paid_amount:applied,refunded_amount:0,payment_status:balance===0?'paid':applied>0?'partial':'unpaid',sale_status:'completed',notes:notes||null,created_at:new Date().toISOString(),items:saleItems,payments:[],returns:[]};
-      if(applied>0)sale.payments.push({id:makeLocalId('local-payment'),amount_received:cashReceived,amount_applied:applied,change_amount:change,payment_method:'cash',received_at:new Date().toISOString(),notes:null});
+      if(applied>0)sale.payments.push({id:makeLocalId('local-payment'),amount_received:cashReceived,amount_applied:applied,change_amount:change,payment_method:paymentMethod,received_at:new Date().toISOString(),notes:null});
       const state=readLocalSalesState();state.sales.unshift(sale);
       commitLocalSalesAndInventory(state,saleCart.some(item=>inventoryEnabled(item.product))?inventoryState:null);
       return {sale,change_amount:change,balance_due:balance};
@@ -5348,7 +5493,7 @@ function renderFinancePage(data,range){
           items.push({id:null,product_id:item.product_id,product_name:product.name||'Produk',category:product.category||'',quantity:allocation.quantity,unit:product.unit||'pcs',standard_unit_price:Number(product.selling_price||0),sold_unit_price:allocation.unit_price,unit_cost_snapshot:allocation.cost_known?allocation.unit_cost:null,batch_id:allocation.batch_id||null,line_total:Math.round(allocation.quantity*allocation.unit_price*100)/100});
         });
       });
-      const payments=paid>0?[{id:null,amount_received:cashReceived,amount_applied:paid,change_amount:Number(result.change_amount||0),payment_method:'cash',received_at:now,notes:null}]:[];
+      const payments=paid>0?[{id:null,amount_received:cashReceived,amount_applied:paid,change_amount:Number(result.change_amount||0),payment_method:result.payment_method||'cash',received_at:now,notes:null}]:[];
       return {id:result.sale_id,invoice_number:result.invoice_number||'Transaksi baru',customer_name:customerName||null,subtotal:total,total_amount:total,paid_amount:paid,refunded_amount:0,payment_status:result.payment_status||(balance<=0?'paid':paid>0?'partial':'unpaid'),sale_status:'completed',notes:notes||null,created_at:now,items,payments,returns:[]};
     }
     async function loadSaleItemsForReturn(saleId){
@@ -5427,6 +5572,7 @@ function renderFinancePage(data,range){
       const mode=$('salePaymentMode').value,customerName=mode==='paid'?'':$('saleCustomerName').value.trim(),notes=$('saleNotes')?.value.trim()||'';
       const total=getSaleCartTotal();
       const cashReceived=checkoutAmounts(total,mode,$('saleCashReceived').value).received;
+      const paymentMethod=mode==='credit'?'cash':confirmMethod('checkout',cashReceived,total);
       if(saleCart.some(item=>!getSaleItemPricing(item).complete))throw new Error('Rincian batch stok belum lengkap. Muat ulang stok sebelum transaksi.');
       if(mode!=='paid'&&!customerName)throw new Error('Nama pelanggan wajib diisi untuk pembayaran sebagian atau utang.');
       requireSaleCostAndStock();
@@ -5464,14 +5610,14 @@ function renderFinancePage(data,range){
       let committed=false;
       try{
         let result;
-        if(LOCAL_PREVIEW)result=localCreateSale(customerName,cashReceived,notes);
+        if(LOCAL_PREVIEW)result=localCreateSale(customerName,cashReceived,notes,paymentMethod);
         else{
           const key=pendingKey(),id=crypto.randomUUID();
           localStorage.setItem(key,id);
           renderPending();
           const {data,error}=await client.rpc('tmk_checkout',{p_id:id,p_order:{
             items:cartSnapshot.map(item=>({product_id:item.product_id,quantity:item.quantity,unit_price:Number(item.product.selling_price||0)})),
-            customer:customerName||null,cash:cashReceived,mode,notes:notes||null,total}});
+            customer:customerName||null,customer_id:customerName?contactId("saleCustomerName"):null,payment_method:paymentMethod,cash:cashReceived,mode,notes:notes||null,total}});
           if(!currentUser||pendingKey()!==key)return;
           if(error?.code==='P0001'){localStorage.removeItem(key);renderPending();throw error;}
           if(error||!data?.sale_id)throw Error('Status belum pasti. Periksa transaksi tertunda di Kasir.');
@@ -5541,7 +5687,7 @@ function renderFinancePage(data,range){
         const returnedQty=saleReturnedQuantity(sale,item.id),available=Math.max(0,Number(item.quantity)-returnedQty);
         return `<div class="sales-detail-line"><div><strong>${esc(item.product_name)}</strong><small>${formatQuantity(item.quantity)} ${esc(item.unit)} · Harga jual ${money(item.sold_unit_price)}${returnedQty?` · Kembali ${formatQuantity(returnedQty)} ${esc(item.unit)}`:''}</small></div><strong>${money(Number(item.line_total||0))}</strong></div>`;
       }).join('');
-      const paymentRows=(sale.payments||[]).map(payment=>`<div class="sales-detail-line"><div><strong>Pembayaran tunai</strong><small>${dateTime(payment.received_at||payment.created_at)} · Diterima ${money(payment.amount_received??payment.amount_applied)}${payment.notes?` · ${esc(payment.notes)}`:''}</small></div><strong>${money(payment.amount_applied)}${Number(payment.change_amount||0)>0?`<small>Kembalian ${money(payment.change_amount)}</small>`:''}</strong></div>`).join('');
+      const paymentRows=(sale.payments||[]).map(payment=>`<div class="sales-detail-line"><div><strong>${esc(methodNames[payment.payment_method]||'Pembayaran')}</strong><small>${dateTime(payment.received_at||payment.created_at)} · Diterima ${money(payment.amount_received??payment.amount_applied)}${payment.notes?` · ${esc(payment.notes)}`:''}</small></div><strong>${money(payment.amount_applied)}${Number(payment.change_amount||0)>0?`<small>Kembalian ${money(payment.change_amount)}</small>`:''}</strong></div>`).join('');
       const returnRows=(sale.returns||[]).map(row=>`<div class="sales-detail-line"><div><strong>${esc(row.return_code||'Retur')}</strong><small>${dateTime(row.created_at)} · ${esc(row.reason||'')}</small>${(row.items||[]).map(item=>`<small>${esc(item.product_name||'Produk')} · ${isWeightUnit(item.unit)?esc(formatWeight(item.quantity,item.unit)):`${formatQuantity(item.quantity)} ${esc(item.unit||'pcs')}`} · ${item.condition==='damaged'?'Rusak (tidak masuk stok jual)':'Layak jual'}` ).join('')}</div><strong>${money(row.refund_amount||0)}<small>Pengembalian uang</small></strong></div>`).join('');
       const returnReady=(sale.items||[]).length>0&&(sale.items||[]).every(item=>!!item.id);
       $('modalContent').innerHTML=`<div class="inventory-preview"><div class="inventory-preview-row"><span>Pelanggan</span><strong>${esc(sale.customer_name||'Pelanggan umum')}</strong></div><div class="inventory-preview-row"><span>Tanggal</span><strong>${dateTime(sale.created_at)}</strong></div><div class="inventory-preview-row"><span>Status</span><strong>${saleStatusLabel(sale.sale_status)} · ${salePaymentLabel(sale.payment_status)}</strong></div></div>
@@ -5603,8 +5749,8 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       $('modalTitle').textContent='Catat pembayaran utang';
       $('modalContent').innerHTML=`<form id="salePaymentForm" data-sale-id="${esc(sale.id)}" data-balance="${balance}">
         <div class="inventory-preview"><div class="inventory-preview-row"><span>Pelanggan</span><strong>${esc(sale.customer_name||'—')}</strong></div><div class="inventory-preview-row"><span>Sisa tagihan</span><strong>${money(balance)}</strong></div></div>
-        <div class="field"><label for="salePaymentCash">Uang diterima (Rp)</label><div class="payment-amount-entry"><input id="salePaymentCash" type="text" inputmode="decimal" maxlength="20" placeholder="Contoh: 50000" autocomplete="off" required><button type="button" class="btn btn-secondary" id="debtExactCash">Bayar pas</button></div><span class="hint">Isi uang tunai yang benar-benar diterima.</span></div>
-        <p class="payment-field-error" id="saleDebtError" aria-live="polite"></p><div id="salePaymentPreview" class="sales-payment-preview"></div><div class="field"><label for="salePaymentNotes">Catatan (opsional)</label><input id="salePaymentNotes" maxlength="300" placeholder="Contoh: cicilan kedua"></div>
+        <div class="field"><label for="salePaymentCash">Uang diterima (Rp)</label><div class="payment-amount-entry"><input id="salePaymentCash" type="text" inputmode="decimal" maxlength="20" placeholder="Contoh: 50000" autocomplete="off" required><button type="button" class="btn btn-secondary" id="debtExactCash">Bayar pas</button></div><span class="hint">Isi uang yang benar-benar diterima.</span></div>
+        ${methodField('debt')}<p class="payment-field-error" id="saleDebtError" aria-live="polite"></p><div id="salePaymentPreview" class="sales-payment-preview"></div><div class="field"><label for="salePaymentNotes">Catatan (opsional)</label><input id="salePaymentNotes" maxlength="300" placeholder="Contoh: cicilan kedua"></div>
         <div class="form-actions"><button class="btn btn-ghost" type="button" id="cancelSalePayment">Batal</button><button class="btn btn-primary" type="submit" id="saveDebtPayment" disabled>Simpan pembayaran</button></div></form>`;
       $('salePaymentCash').addEventListener('input',updateSalePaymentPreview);
       $('debtExactCash').addEventListener('click',()=>{if(savingDebtPayment)return;$('salePaymentCash').value=paymentInputValue(balance);updateSalePaymentPreview();});
@@ -5623,7 +5769,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         save.disabled=savingDebtPayment;
       }catch(e){error.textContent=e.message;}
     }
-    function applyLocalDebtPayment(saleId,received,notes,expectedBalance){
+    function applyLocalDebtPayment(saleId,received,notes,expectedBalance,paymentMethod){
       const state=readLocalSalesState(),sale=state.sales.find(row=>row.id===saleId);
       if(!sale||['returned','cancelled'].includes(sale.sale_status))throw new Error('Transaksi tidak tersedia.');
       const balance=saleBalance(sale);
@@ -5641,16 +5787,17 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       const saleId=form.dataset.saleId,expectedBalance=Number(form.dataset.balance),received=parsePaymentAmount($('salePaymentCash').value),notes=$('salePaymentNotes').value.trim();
       if(received<=0)throw new Error('Jumlah pembayaran harus lebih dari nol.');
       paymentAmounts(expectedBalance,received);
+      const paymentMethod=confirmMethod('debt',received,expectedBalance);
       if(!LOCAL_PREVIEW&&localStorage.getItem(debtPendingKey())){renderPending();$('modalBackdrop').classList.add('hidden');throw Error('Periksa pembayaran tertunda di menu Piutang.');}
       const button=event.submitter||form.querySelector('[type="submit"]');
       savingDebtPayment=true;form.dataset.submitting='1';setBusy(button,true,'Menyimpan…');
       let result;
       try{
-        if(LOCAL_PREVIEW)result=applyLocalDebtPayment(saleId,received,notes,expectedBalance);
+        if(LOCAL_PREVIEW)result=applyLocalDebtPayment(saleId,received,notes,expectedBalance,paymentMethod);
         else{
           const key=debtPendingKey(),id=crypto.randomUUID();
           localStorage.setItem(key,id);renderPending();
-          const {data,error}=await client.rpc('tmk_debt_payment',{p_id:id,p_payment:{sale_id:saleId,cash:received,expected_balance:expectedBalance,notes:notes||null}});
+          const {data,error}=await client.rpc('tmk_debt_payment',{p_id:id,p_payment:{payment_method:paymentMethod,sale_id:saleId,cash:received,expected_balance:expectedBalance,notes:notes||null}});
           if(!currentUser||debtPendingKey()!==key)return;
           if(error?.code==='P0001'){localStorage.removeItem(key);renderPending();throw error;}
           if(error||!data?.sale_id)throw Error('Status pembayaran belum pasti. Pilih Periksa pembayaran tertunda di menu Piutang. Jangan catat ulang.');
@@ -5690,7 +5837,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       resetSaleCartModalState();
       $('modalBackdrop').classList.add('sale-return-modal-backdrop');
       $('modalTitle').textContent='Retur / batalkan barang';
-      $('modalContent').innerHTML=`<form id="saleReturnForm" data-sale-id="${esc(sale.id)}"><p class="sales-help">Masukkan jumlah barang yang dikembalikan. Barang layak jual masuk kembali ke stok jika stok produk diaktifkan. Barang rusak dicatat sebagai retur rusak dan tidak masuk stok jual. Untuk barang timbang, masukkan angka gram.</p><div id="saleReturnRows">${rows||'<div class="empty">Semua barang sudah dikembalikan.</div>'}</div><button class="btn btn-secondary btn-small" type="button" id="fillAllReturn">Pilih semua sisa barang</button><div class="field" style="margin-top:12px"><label for="saleReturnReason">Alasan retur *</label><input id="saleReturnReason" maxlength="180" required placeholder="Contoh: pembeli berubah pikiran"></div><div class="field"><label for="saleReturnNotes">Catatan (opsional)</label><textarea id="saleReturnNotes" rows="2" maxlength="500" placeholder="Keterangan tambahan"></textarea></div><div id="saleReturnPreview" class="sales-payment-preview"></div><div class="form-actions"><button class="btn btn-ghost" type="button" id="cancelSaleReturn">Batal</button><button class="btn btn-primary" type="submit">Simpan retur</button></div></form>`;
+      $('modalContent').innerHTML=`<form id="saleReturnForm" data-sale-id="${esc(sale.id)}"><p class="sales-help">Masukkan jumlah barang yang dikembalikan. Barang layak jual masuk kembali ke stok jika stok produk diaktifkan. Barang rusak dicatat sebagai retur rusak dan tidak masuk stok jual. Untuk barang timbang, masukkan angka gram.</p><div id="saleReturnRows">${rows||'<div class="empty">Semua barang sudah dikembalikan.</div>'}</div><button class="btn btn-secondary btn-small" type="button" id="fillAllReturn">Pilih semua sisa barang</button>${methodField('refund').replace('Metode pembayaran','Metode pengembalian uang')}<div class="field" style="margin-top:12px"><label for="saleReturnReason">Alasan retur *</label><input id="saleReturnReason" maxlength="180" required placeholder="Contoh: pembeli berubah pikiran"></div><div class="field"><label for="saleReturnNotes">Catatan (opsional)</label><textarea id="saleReturnNotes" rows="2" maxlength="500" placeholder="Keterangan tambahan"></textarea></div><div id="saleReturnPreview" class="sales-payment-preview"></div><div class="form-actions"><button class="btn btn-ghost" type="button" id="cancelSaleReturn">Batal</button><button class="btn btn-primary" type="submit">Simpan retur</button></div></form>`;
       $('modalContent').querySelectorAll('[data-return-quantity]').forEach(input=>input.addEventListener('input',updateSaleReturnPreview));
       $('fillAllReturn').addEventListener('click',()=>{$('modalContent').querySelectorAll('[data-return-quantity]').forEach(input=>{const item=salesRecords.find(row=>row.id===$('saleReturnForm')?.dataset.saleId)?.items.find(row=>row.id===input.dataset.returnQuantity);const available=item?Math.max(0,Number(item.quantity)-saleReturnedQuantity(salesRecords.find(row=>row.id===$('saleReturnForm').dataset.saleId),item.id)):0;input.value=item&&isWeightUnit(item.unit)?weightInputValue(available,item.unit):formatQuantity(available);});updateSaleReturnPreview();});
       $('cancelSaleReturn').addEventListener('click',()=>{resetSaleCartModalState();$('modalBackdrop').classList.add('hidden');});
@@ -5751,7 +5898,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       try{
         let result;
         if(LOCAL_PREVIEW)result=localProcessSaleReturn(saleId,items,reason,notes);
-        else result=await runProtectedOperation(returnOperationPayload(sale,items,reason,notes||null));
+        else result=await runProtectedOperation({...returnOperationPayload(sale,items,reason,notes||null),refund_method:$('refundMethod').value});
         form.dataset.committed='1';resetSaleCartModalState();$('modalBackdrop').classList.add('hidden');notify('Retur tercatat.');
         const affectedProductIds=[...new Set(items.map(item=>sale.items.find(row=>row.id===item.sale_item_id)?.product_id).filter(Boolean))];
         if(LOCAL_PREVIEW){const localInventory=readInventoryLocalState();affectedProductIds.forEach(id=>syncInventoryProductFromLocalState(id,localInventory));}
