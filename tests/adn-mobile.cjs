@@ -6,7 +6,7 @@ await p.route('**/*',r=>r.request().url()==='http://localhost/'?r.fulfill({conte
 await p.goto('http://localhost/');
 console.log(errors)
 const output=(await p.evaluate(async()=>{
-currentUser={id:'demo',user_metadata:{}};showCategories();const d=document.querySelector('dialog');d.querySelector('input').value='   Teh   Hijau  ';d.querySelector('button').click();let cat=$('productCategory').value;
+currentUser={id:'demo',user_metadata:{}};showCategories();const d=document.querySelector('dialog.category-dialog');d.querySelector('input').value='   Teh   Hijau  ';d.querySelector('button').click();let cat=$('productCategory').value;
 const host=document.createElement('div');document.body.append(host);
 drawFinanceComparison(host,{daily:[{date:'2026-12-01',revenue:100,hpp:80,profit:20},{date:'2026-12-02',revenue:10,hpp:50,profit:-40}]},{from:'2026-12-01',to:'2026-12-02'});
 const result=[cat,categoryNames().includes('Teh Hijau'),host.querySelector('[data-dot="profit"]').style.background,host.querySelectorAll('.compare-path').length,host.querySelector('linearGradient')?.id,host.querySelector('.compare-path').getAttribute('stroke-width'),['1e3','1,234.56','Rp10abc','Rp 12.345,67','2.000'].map(parseImportedPrice)];
