@@ -21,10 +21,10 @@ const elements=new Map();
 function $(id){if(!elements.has(id)){elements.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,events:{},classList:{add(){},remove(){},toggle(){}},addEventListener(event,fn){this.events[event]=fn},focus(){},select(){},replaceChildren(){this.innerHTML=''}});}return elements.get(id)}
 const batch={id:'batch1',product_id:'weight',remaining_quantity:2,base_unit_cost:10000,selling_unit_price:20000,cost_known:true,batch_type:'opening',created_at:'2026-12-16T00:00:00Z'};
 const inv={stock_enabled:true,current_quantity:2,minimum_quantity:0,allow_fraction:true,batches:[batch],fifo_consistent:true};
-let inventoryState={inventory:{weight:inv},batches:[batch],movements:[]},salesState={sales:[]};
+let inventoryState={inventory:{weight:inv},batches:[batch,{...batch,id:'unitbatch',product_id:'unit',base_unit_cost:3000,selling_unit_price:5000}],movements:[]},salesState={sales:[]};
 const ctx=vm.createContext({
  console,$,Intl,Date,Math,Number,Map,Set,JSON,LOCAL_PREVIEW:true,
- products:[{id:'weight',name:'Beras Uji',unit:'kg',category:'Sembako',selling_price:20000,cost_price:10000,inventory:inv},{id:'unit',name:'Sabun Uji',unit:'pcs',selling_price:5000,cost_price:3000}],
+ businessDateKey:()=>new Date().toISOString().slice(0,10),products:[{id:'weight',name:'Beras Uji',unit:'kg',category:'Sembako',selling_price:20000,cost_price:10000,inventory:inv},{id:'unit',name:'Sabun Uji',unit:'pcs',selling_price:5000,cost_price:3000}],
  saleCart:[],salesRecords:[],inventoryFifoAvailable:true,saleCartModalOpen:false,
  esc:String,money:n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n),
  dateTime:String,notify(){},renderSaleProductResults(){},renderSaleCart(){},resetSaleCartModalState(){ctx.saleCartModalOpen=false},openSaleCartModal(){ctx.saleCartModalOpen=true},
@@ -56,7 +56,7 @@ for(const reason of ['Barang rusak','Barang hilang','Barang kedaluwarsa','Lainny
 assert.equal(ctx.stockPlan(emptyStock,'Hitung fisik','250').after,.25);
 assert.throws(()=>ctx.stockPlan(emptyStock,'Hitung fisik','0'),/sudah sesuai/);
 for(const reason of ['Barang kedaluwarsa','Barang rusak','Barang hilang']){
- const p=ctx.stockPlan(rice,reason,'250');assert.equal(p.after,1.75);assert.match(p.valuation,/2\.500/);
+ const p=ctx.stockPlan(rice,reason,'250','batch1');assert.equal(p.after,1.75);assert.match(p.valuation,/2\.500/);
 }
 assert.equal(ctx.stockPlan(rice,'Hitung fisik','0').after,0);
 assert.equal(ctx.stockPlan(rice,'Hitung fisik','1250').quantity,.75);

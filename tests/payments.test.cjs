@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const script=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').split('<script>').pop().split('</script>')[0];
 new Function(script);
 const section=(a,b)=>{const i=script.indexOf(a),j=script.indexOf(b,i+1);assert.ok(i>=0&&j>i,a);return script.slice(i,j);};
-const source=[
+const source=[section('function methodField(','let financeTab='),
  section('    function saleReturnValue(','    function salePaymentLabel('),
  section('    function saleCartDraftKey(','    function renderSaleCart('),
  section('    function requireSaleCostAndStock(','    function localCreateSale('),
@@ -10,10 +10,10 @@ const source=[
  section('    function openSalePaymentForm(','    function openSaleReturnForm('),
 ].join('\n');
 const els=new Map(),storage=new Map();
-function $(id){if(!els.has(id)){els.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,dataset:{},events:{},classList:{add(){},remove(){},toggle(){}},addEventListener(event,fn){this.events[event]=fn},querySelector(){return $('saveDebtPayment')},replaceChildren(){this.innerHTML=''}});}return els.get(id)}
+function $(id){if(!els.has(id)){els.set(id,{id,parentElement:{},value:'',textContent:'',innerHTML:'',disabled:false,dataset:{},events:{},classList:{add(){},remove(){},toggle(){}},addEventListener(event,fn){this.events[event]=fn},querySelector(){return $('saveDebtPayment')},replaceChildren(){this.innerHTML=''}});}return els.get(id)}
 const messages=[];
 let currentTotal=35000,salesState={sales:[{id:'sale1',customer_name:'Pelanggan uji',total_amount:35000,paid_amount:0,refunded_amount:0,sale_status:'completed',payment_status:'unpaid',returns:[],payments:[]}]};
-const ctx=vm.createContext({console:{...console,error(){},warn(){}},$,Intl,Date,Math,Number,Map,JSON,LOCAL_PREVIEW:true,currentUser:{id:'owner-test'},
+const ctx=vm.createContext({console:{...console,error(){},warn(){}},$,Intl,Date,Math,Number,Map,JSON,contactLookup(){},LOCAL_PREVIEW:true,currentUser:{id:'owner-test'},
   saleCart:[{product_id:'test',product:{id:'test',name:'Sabun',selling_price:35000,unit:'pcs',inventory:{stock_enabled:true,current_quantity:10}},quantity:1}],saleCartDraftOwner:'owner-test',isFractionalUnit:u=>u==='kg',products:[{id:'test',name:'Sabun',selling_price:35000,unit:'pcs',inventory:{stock_enabled:true,current_quantity:10}}],getSaleItemPricing:()=>({complete:true,allocations:[{batch_id:'batch-test',cost_known:true,unit_cost:20000,unit_price:35000}]}),getSaleCartTotal:()=>currentTotal,
   salesRecords:structuredClone(salesState.sales),
   document:{querySelectorAll:()=>[]},esc:String,money:v=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:2,minimumFractionDigits:0}).format(v),
@@ -38,7 +38,7 @@ eq(ctx.checkoutAmounts(10000.25,'paid','10000,25'),{total:10000.25,received:1000
 assert.equal(ctx.checkoutAmounts(10000.25,'paid','11000').change,999.75);
 for(const [mode,raw] of [['paid','20000'],['paid',''],['partial',''],['partial','0'],['partial','35000'],['partial','50000']])assert.throws(()=>ctx.checkoutAmounts(35000,mode,raw));
 // Checkout modal: initially blank; paid amount and customer only when explicitly entered.
-$('salePaymentMode').value='paid';
+$('checkoutMethod').value=$('debtMethod').value='cash';$('salePaymentMode').value='paid';
 run("openSaleCheckout()");
 assert.equal($('saleCashReceived').value,'');assert.equal($('saveSaleCheckout').disabled,true);
 $('saleExactCash').events.click();assert.equal($('saleCashReceived').value,'35000');assert.equal($('saveSaleCheckout').disabled,false);
@@ -59,7 +59,7 @@ eq({balance:result.balance_due,change:result.change_amount,paid:salesState.sales
 assert.throws(()=>ctx.applyLocalDebtPayment('sale1',10000,'Ulang',0));
 (async()=>{
   // Checkout uses actual tender, and a post-commit render failure cannot keep the cart for resubmission.
-  currentTotal=35000;$('salePaymentMode').value='paid';$('saleCashReceived').value='20000';$('saleNotes').value='';
+  currentTotal=35000;$('checkoutMethod').value=$('debtMethod').value='cash';$('salePaymentMode').value='paid';$('saleCashReceived').value='20000';$('saleNotes').value='';
   const checkoutForm=$('saleCheckoutForm');checkoutForm.dataset={};
   const checkoutEvent={target:checkoutForm,preventDefault(){},submitter:$('saveSaleCheckout')};
   await assert.rejects(ctx.submitSaleCheckout(checkoutEvent),/Uang kurang/);
