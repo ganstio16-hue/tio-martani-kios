@@ -72,7 +72,7 @@ public class NativeBarcodePlugin extends Plugin {
         if(result.getResultCode()!=Activity.RESULT_OK||result.getData()==null||result.getData().getData()==null){call.resolve();return;}
         android.net.Uri uri=result.getData().getData();
         new Thread(()->{
-            try(android.graphics.pdf.PdfDocument pdf=new android.graphics.pdf.PdfDocument();
+            android.graphics.pdf.PdfDocument pdf=new android.graphics.pdf.PdfDocument();try(
                 java.io.OutputStream out=getContext().getContentResolver().openOutputStream(uri,"w")){
                 android.text.TextPaint paint=new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
                 paint.setTextSize(10);paint.setTypeface(android.graphics.Typeface.MONOSPACE);
@@ -85,7 +85,7 @@ public class NativeBarcodePlugin extends Plugin {
                     canvas.clipRect(12,12,214,height+12);canvas.translate(12,12-top);layout.draw(canvas);pdf.finishPage(page);
                 }
                 pdf.writeTo(out);out.flush();
-            }catch(Exception e){call.reject("Gagal menyimpan nota.",e);return;}
+            }catch(Exception e){call.reject("Gagal menyimpan nota.",e);return;}finally{pdf.close();}
             JSObject ok=new JSObject();ok.put("saved",true);call.resolve(ok);
         }).start();
     }
