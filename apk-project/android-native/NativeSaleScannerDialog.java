@@ -108,7 +108,7 @@ final class NativeSaleScannerDialog extends Dialog {
           w.setLayout(width,height);WindowCompat.setDecorFitsSystemWindows(w,true);}
         setOnDismissListener(d->cleanup());
         setOnCancelListener(d->{closeReason="done";});
-        if(sound){try{tone=new ToneGenerator(AudioManager.STREAM_MUSIC,75);}catch(Exception ignored){}}
+        if(sound){try{tone=new ToneGenerator(AudioManager.STREAM_MUSIC,100);}catch(Exception ignored){}}
         if(ContextCompat.checkSelfPermission(host,Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){setStatus("Izin kamera belum diberikan. Izinkan kamera di pengaturan HP.","error");return;}
         bindCamera();
     }
@@ -156,12 +156,12 @@ final class NativeSaleScannerDialog extends Dialog {
     private void setStatus(String value,String type){
         if(ended)return;int bg=0xFFEAF4EE,fg=INK;
         if("success".equals(type)){bg=0xFFDBF1E3;fg=0xFF11653D;}else if("error".equals(type)){bg=0xFFFFE8E8;fg=0xFFA32428;}else if("warning".equals(type)){bg=0xFFFFF1D3;fg=0xFF81540C;}
-        statusPanel.setBackground(shape(bg,12));status.setText(value);status.setTextColor(fg);
+        statusPanel.setBackground(shape(bg,12));status.setText(value);status.setTextColor(fg);if("success".equals(type)){status.setAlpha(.45f);status.animate().alpha(1f).setDuration(200).start();}
     }
     void feedback(int id,String message,String type,String cartTotal,String cartCount,String action,String confirmText){
         if(ended||!awaiting||id!=eventId)return;
         total.setText(cartTotal);count.setText(cartCount);feedbackAt=SystemClock.elapsedRealtime();setStatus(message,type);
-        if(tone!=null){try{if("success".equals(type))tone.startTone(ToneGenerator.TONE_PROP_BEEP,120);else if("error".equals(type))tone.startTone(ToneGenerator.TONE_PROP_NACK,160);else if("confirm".equals(action))tone.startTone(ToneGenerator.TONE_PROP_ACK,100);}catch(Exception ignored){}}
+        if(tone!=null){try{if("success".equals(type))tone.startTone(ToneGenerator.TONE_PROP_BEEP,180);else if("error".equals(type))tone.startTone(ToneGenerator.TONE_PROP_NACK,160);else if("confirm".equals(action))tone.startTone(ToneGenerator.TONE_PROP_ACK,100);}catch(Exception ignored){}}
         if("weight".equals(action)){finish("weight");return;}
         if("confirm".equals(action)){confirming=true;confirmButton.setText(confirmText);confirmRow.setVisibility(View.VISIBLE);instruction.setText("Konfirmasi jumlah sebelum melanjutkan.");return;}
         confirming=false;confirmRow.setVisibility(View.GONE);instruction.setText("Sentuh kode untuk fokus. Jauhkan barang setelah terbaca.");awaiting=false;done.setEnabled(true);

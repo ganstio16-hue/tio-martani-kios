@@ -9,7 +9,7 @@ for (const asset of ['manifest.webmanifest','icons','sw.js']) {
 }
 let html=await readFile(resolve(root,'index.html'),'utf8');
 for(const [url,file,dest] of [
-  ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','@supabase/supabase-js/dist/umd/supabase.js','supabase.js'],
+  ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js','@supabase/supabase-js/dist/umd/supabase.js','supabase.js'],
   ['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','xlsx/dist/xlsx.full.min.js','xlsx.full.min.js'],
   ['https://unpkg.com/html5-qrcode@2.3.8','html5-qrcode/html5-qrcode.min.js','html5-qrcode.min.js'],
 ]){

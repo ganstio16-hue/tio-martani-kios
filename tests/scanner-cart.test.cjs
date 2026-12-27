@@ -15,7 +15,7 @@ const source=[
 const store=new Map(),elements=new Map();
 function $(id){if(!elements.has(id)){const state=new Set();elements.set(id,{value:'',disabled:false,textContent:'',classList:{contains:c=>state.has(c),add:c=>state.add(c),remove:c=>state.delete(c),toggle:(c,v)=>v?state.add(c):state.delete(c)},focus(){},blur(){}});}return elements.get(id);}
 let notices=[],catalog=[{id:'a',name:'Sabun',unit:'pcs',selling_price:5000},{id:'b',name:'Beras',unit:'kg',selling_price:20000}];
-const ctx=vm.createContext({$,console,Map,Set,Number,JSON,LOCAL_PREVIEW:true,currentUser:{id:'owner'},products:catalog,saleCart:[],saleCartDraftOwner:null,
+const ctx=vm.createContext({$,console,Map,Set,Number,JSON,IS_CAPACITOR:false,LOCAL_PREVIEW:true,currentUser:{id:'owner'},products:catalog,saleCart:[],saleCartDraftOwner:null,
  scannerSession:1,lastSaleCameraCode:'',saleScanRelease:{since:null,last:null,count:0},scannerWeightPending:null,repeatSaleScanPending:null,scanAudioContext:null,navigator:{},scannerTarget:'saleProductSearch',scannerTargetInputId:'productCode',scannerTargetTypeId:'productCodeType',quantityStepForUnit:()=>1,barcodeScanHandled:false,lastBarcodeAttemptCode:'',
  isFractionalUnit:u=>u==='kg',isWeightUnit:u=>u==='kg',formatQuantity:String,formatWeight:String,money:String,getSaleItemPricing:item=>({total:item.quantity*item.product.selling_price,complete:true}),inventoryEnabled:p=>!!p.inventory,inventoryFifoAvailable:true,parseQuantityInput:(raw)=>{const q=Number(raw);if(!Number.isInteger(q)||q<0)throw Error('invalid');return q;},renderSaleCart(){},renderSaleProductResults(){},
  saleScanIsOpen:g=>g===ctx.scannerSession&&!$('scannerBackdrop').classList.contains('hidden'),

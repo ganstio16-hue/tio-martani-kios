@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tio-martani-v30-native-scanner';
+const CACHE_NAME = 'tio-martani-v31-adn270';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
