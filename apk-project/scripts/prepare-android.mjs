@@ -9,7 +9,7 @@ for (const asset of ['manifest.webmanifest','icons','sw.js']) {
 }
 let html=await readFile(resolve(root,'index.html'),'utf8');
 for(const [url,file,dest] of [
-  ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','@supabase/supabase-js/dist/umd/supabase.js','supabase.js'],
+  ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js','@supabase/supabase-js/dist/umd/supabase.js','supabase.js'],
   ['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','xlsx/dist/xlsx.full.min.js','xlsx.full.min.js'],
   ['https://unpkg.com/html5-qrcode@2.3.8','html5-qrcode/html5-qrcode.min.js','html5-qrcode.min.js'],
 ]){
@@ -17,4 +17,6 @@ for(const [url,file,dest] of [
   html=html.replace(url,'./vendor/'+dest);
   await cp(resolve(base,'node_modules',file),resolve(web,'vendor',dest));
 }
-await writeFile(resolve(web,'index.html'),html);
+await cp(resolve(base,'scripts/ota.js'),resolve(web,'ota.js'));
+await writeFile(resolve(web,'bundled.html'),html.replace('</head>','<script src="./ota.js"></script></head>'));
+await writeFile(resolve(web,'index.html'),'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ADN Cashier</title><body><script src="./ota.js"></script></body>');
