@@ -60,6 +60,36 @@ public class NativeBarcodePlugin extends Plugin {
         getActivity().runOnUiThread(()->{if(saleDialog!=null&&saleSession==call.getInt("session",-1))saleDialog.finish("done");call.resolve();});
     }
 
+    @PluginMethod public void saveReceipt(PluginCall call){
+        String text=call.getString("text","");
+        if(text.isEmpty()||text.length()>250000){call.reject("Ukuran nota tidak sesuai.");return;}
+        Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf");
+        intent.putExtra(Intent.EXTRA_TITLE,call.getString("name","Nota.pdf"));
+        startActivityForResult(call,intent,"saveReceiptResult");
+    }
+    @ActivityCallback private void saveReceiptResult(PluginCall call,ActivityResult result){
+        if(call==null)return;
+        if(result.getResultCode()!=Activity.RESULT_OK||result.getData()==null||result.getData().getData()==null){call.resolve();return;}
+        android.net.Uri uri=result.getData().getData();
+        new Thread(()->{
+            android.graphics.pdf.PdfDocument pdf=new android.graphics.pdf.PdfDocument();try(
+                java.io.OutputStream out=getContext().getContentResolver().openOutputStream(uri,"w")){
+                android.text.TextPaint paint=new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                paint.setTextSize(10);paint.setTypeface(android.graphics.Typeface.MONOSPACE);
+                String text=call.getString("text","");
+                android.text.StaticLayout layout=android.text.StaticLayout.Builder.obtain(text,0,text.length(),paint,202).setIncludePad(false).setLineSpacing(2,1).build();
+                for(int i=0,pageNumber=1;i<layout.getLineCount();i+=52,pageNumber++){
+                    int top=layout.getLineTop(i),height=layout.getLineTop(Math.min(i+52,layout.getLineCount()))-top;
+                    android.graphics.pdf.PdfDocument.Page page=pdf.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(226,height+24,pageNumber).create());
+                    android.graphics.Canvas canvas=page.getCanvas();
+                    canvas.clipRect(12,12,214,height+12);canvas.translate(12,12-top);layout.draw(canvas);pdf.finishPage(page);
+                }
+                pdf.writeTo(out);out.flush();
+            }catch(Exception e){call.reject("Gagal menyimpan nota.",e);return;}finally{pdf.close();}
+            JSObject ok=new JSObject();ok.put("saved",true);call.resolve(ok);
+        }).start();
+    }
+
     @PluginMethod public void printReceipt(PluginCall call){
         String html=call.getString("html","");String job=call.getString("name","Nota penjualan");
         if(html.isEmpty()||html.length()>3500000){call.reject("Isi nota tidak tersedia atau terlalu besar.");return;}

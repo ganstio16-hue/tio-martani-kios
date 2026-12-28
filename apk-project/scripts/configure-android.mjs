@@ -9,8 +9,8 @@ const gradle=resolve(app,'build.gradle');
 let g=await readFile(gradle,'utf8');
 const deps=["androidx.camera:camera-camera2:1.4.2","androidx.camera:camera-lifecycle:1.4.2","androidx.camera:camera-view:1.4.2","com.google.mlkit:barcode-scanning:17.3.0"];
 for(const dep of deps) if(!g.includes(dep))g=g.replace(/dependencies\s*\{/,m=>m+"\n    implementation '"+dep+"'");
-g=g.replace(/namespace\s+"[^"]+"/,'namespace "id.tiomartani.kios"').replace(/applicationId\s+"[^"]+"/,'applicationId "id.adncashier.pos"');
-g=g.replace(/versionCode\s+\d+/,'versionCode 29').replace(/versionName\s+"[^"]+"/,'versionName "2.6.3"');
+g=g.replace(/namespace\s+"[^"]+"/,'namespace "id.tiomartani.kios"').replace(/applicationId\s+"[^"]+"/,'applicationId "id.adncashier.pos.preview"');
+g=g.replace(/versionCode\s+\d+/,'versionCode 30').replace(/versionName\s+"[^"]+"/,'versionName "2.7.0"');
 if(!g.includes('ADN_DEBUG_KEYSTORE'))g=g.replace('    buildTypes {', '    signingConfigs { debug { if (System.getenv("ADN_DEBUG_KEYSTORE")) storeFile file(System.getenv("ADN_DEBUG_KEYSTORE")) } }\n    buildTypes {');
 await writeFile(gradle,g);
 const manifest=resolve(app,'src/main/AndroidManifest.xml');
@@ -27,7 +27,7 @@ await cp(resolve(base,'icons/adn-launcher.png'),resolve(drawable,'kasir_launcher
 
 const strings=resolve(app,'src/main/res/values/strings.xml');
 let labels=await readFile(strings,'utf8');
-labels=labels.replace(/(<string name="app_name">)[^<]*(<\/string>)/,'$1ADN Cashier$2')
-  .replace(/(<string name="title_activity_main">)[^<]*(<\/string>)/,'$1ADN Cashier$2');
-labels=labels.replace(/(<string name="package_name">)[^<]*(<\/string>)/,'$1id.adncashier.pos$2').replace(/(<string name="custom_url_scheme">)[^<]*(<\/string>)/,'$1id.adncashier.pos$2');
+labels=labels.replace(/(<string name="app_name">)[^<]*(<\/string>)/,'$1ADN Cashier Uji$2')
+  .replace(/(<string name="title_activity_main">)[^<]*(<\/string>)/,'$1ADN Cashier Uji$2');
+labels=labels.replace(/(<string name="package_name">)[^<]*(<\/string>)/,'$1id.adncashier.pos.preview$2').replace(/(<string name="custom_url_scheme">)[^<]*(<\/string>)/,'$1id.adncashier.pos.preview$2');
 await writeFile(strings,labels);

@@ -1,0 +1,12 @@
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {sign} from 'node:crypto';
+import {resolve} from 'node:path';
+const [pem,version,id]=process.argv.slice(2),build=Number(id);
+if(!pem||!/^\d+\.\d+\.\d+$/.test(version)||!Number.isSafeInteger(build)||build<=27000)throw Error('Expected external PEM path, version, build above 27000');
+const root=resolve(import.meta.dirname,'..','..');
+const html=(await readFile(resolve(root,'apk-project/www/bundled.html'),'utf8')).replace('<script src="./ota.js"></script>','');
+if(!html.includes('window.adnOTA')||!html.includes('ADN Cashier · '+version))throw Error('Rebuild bundled.html for this version');
+const payload=JSON.stringify({app:'adn.cashier.preview',native:30,version,build,html});
+const signature=sign('sha256',Buffer.from(payload),{key:await readFile(pem),dsaEncoding:'ieee-p1363'}).toString('base64');
+await mkdir(resolve(root,'ota'),{recursive:true});
+await writeFile(resolve(root,'ota/30.json'),JSON.stringify({signature,payload}));

@@ -1,0 +1,55 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [adn-270-ready]
+    paths:
+      - index.html
+      - sw.js
+      - apk-project/**
+      - .github/workflows/build-android.yml
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apk-project/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android project
+        working-directory: apk-project
+        run: |
+          npm ci
+          npm run android:prepare
+          npx cap add android
+          npm run android:sync
+      - name: Build and verify debug APK
+        working-directory: apk-project/android
+        run: |
+          ./gradlew assembleDebug --no-daemon
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../../ADN-Cashier-v2.7.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adn-cashier-apk
+          path: ADN-Cashier-v2.7.0.apk
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/check" --ignore-scripts playwright-core@1.56.1
+      - run: |
+          sed -i "s/require('playwright')/require('playwright-core')/" tests/adn-mobile.cjs
+          NODE_PATH="$RUNNER_TEMP/check/node_modules" node tests/adn-mobile.cjs
