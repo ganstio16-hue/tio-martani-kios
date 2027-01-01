@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f4f7f4">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Kasir Toko">
+  <meta name="apple-mobile-web-app-title" content="ADN Cashier">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
   <meta name="description" content="Aplikasi internal untuk mengelola produk, persediaan, dan transaksi Kasir Toko.">
@@ -1869,6 +1869,13 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
 html.native-app,html.native-app body,html.native-app body *{-webkit-tap-highlight-color:transparent}
 html.native-app body,html.native-app body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.native-app input,html.native-app textarea,html.native-app [contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* Standalone iPhone PWA: keep editing and accessible keyboard focus. */
+html.pwa-app,html.pwa-app body,html.pwa-app body *{-webkit-tap-highlight-color:transparent}
+html.pwa-app body,html.pwa-app body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.pwa-app input,html.pwa-app textarea,html.pwa-app [contenteditable]:not([contenteditable="false"]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+html.pwa-app body{padding-top:env(safe-area-inset-top,0px)}
+html.pwa-app .topbar{top:env(safe-area-inset-top,0px)}
+@media(max-width:700px){html.pwa-app input,html.pwa-app textarea,html.pwa-app select{font-size:16px!important}}
 html.native-app #scannerBackdrop.native-live-scanner:not(.hidden){visibility:hidden;pointer-events:none}
 .receipt-quick-actions{display:flex;gap:8px;position:sticky;top:0;background:var(--surface,#fff);padding:8px 0;z-index:2}
 .receipt-quick-actions .btn{flex:1}
@@ -2321,8 +2328,10 @@ html.native-app #scannerBackdrop.native-live-scanner:not(.hidden){visibility:hid
     let photoSearchTarget='catalog';
     let activeHistoryRows = [], activeHistoryProduct = null, historyFilterType = 'all', historySortOrder = 'newest';
     const IS_CAPACITOR = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform==='function' && window.Capacitor.isNativePlatform()) || location.protocol==='capacitor:' || location.protocol==='ionic:';
-    if(IS_CAPACITOR){
-      document.documentElement.classList.add('native-app');
+    const IS_STANDALONE_PWA=!IS_CAPACITOR&&(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true);
+    if(IS_STANDALONE_PWA)document.documentElement.classList.add('pwa-app');
+    if(IS_CAPACITOR||IS_STANDALONE_PWA){
+      if(IS_CAPACITOR)document.documentElement.classList.add('native-app');
       document.addEventListener('contextmenu',event=>{if(!event.target?.closest?.('input,textarea,[contenteditable="true"]'))event.preventDefault();});
       document.addEventListener('selectstart',event=>{if(!event.target?.closest?.('input,textarea,[contenteditable="true"]'))event.preventDefault();});
     }
@@ -8004,6 +8013,25 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
           const ok=await showAppDialog({title:'ADN Cashier '+update.version,message:'Aplikasi akan dibuka ulang.',buttons:[{label:'Nanti saja',value:false,autofocus:true},{label:'Perbarui sekarang',kind:'primary',value:true}]});
           if(ok&&safe()&&currentUser.id===owner)update.apply();
         }catch(err){notify(err.message||'Pembaruan belum bisa diperiksa.','error');}
+        finally{btn.disabled=false;}
+      };
+    }
+    if(IS_STANDALONE_PWA&&'serviceWorker' in navigator){
+      const btn=$('checkOta');
+      btn.textContent='Muat versi terbaru';
+      btn.classList.remove('hidden');
+      const safe=()=>currentUser&&currentView==='settings'&&!saleCart.length&&!directPrintBusy&&!paymentModalBusy()&&!localStorage.getItem(pendingKey())&&!localStorage.getItem(debtPendingKey())&&!readPendingMutation()&&!document.querySelector('dialog[open],.modal-backdrop:not(.hidden),.app-dialog-backdrop');
+      btn.onclick=async()=>{
+        if(!safe())return notify('Selesaikan transaksi atau tutup formulir dahulu.');
+        if(!navigator.onLine)return notify('Hubungkan internet untuk memperbarui aplikasi.','error');
+        const owner=currentUser.id;btn.disabled=true;
+        try{
+          const ok=await showAppDialog({title:'Muat versi terbaru?',message:'Aplikasi akan dibuka ulang. Pastikan tidak ada perubahan yang belum disimpan.',buttons:[{label:'Nanti saja',value:false,autofocus:true},{label:'Muat ulang',kind:'primary',value:true}]});
+          if(!ok||!safe()||currentUser.id!==owner)return;
+          const registration=await navigator.serviceWorker.getRegistration();
+          if(registration)await registration.update();
+          if(safe()&&currentUser.id===owner)location.reload();
+        }catch(err){notify('Pembaruan gagal diperiksa. Coba lagi saat internet stabil.','error');}
         finally{btn.disabled=false;}
       };
     }
