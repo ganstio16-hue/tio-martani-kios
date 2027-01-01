@@ -1,54 +1,42 @@
-const CACHE_NAME = 'tio-martani-v31-adn270';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE_NAME = 'tio-martani-v32-adn-pwa';
+const shell = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+const allowed = new Set(shell.map(path=>new URL(path,self.registration.scope).href));
+const index = new URL('./index.html',self.registration.scope).href;
+const home = new URL('./',self.registration.scope).href;
 
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(APP_SHELL);
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE_NAME);
+    await cache.addAll(shell.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})));
     await self.skipWaiting();
   })());
 });
-
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith('tio-martani-') && key !== CACHE_NAME).map(key => caches.delete(key)));
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    for(const key of await caches.keys()){
+      if(key.startsWith('tio-martani-')&&key!==CACHE_NAME)await caches.delete(key);
+    }
     await self.clients.claim();
   })());
 });
-
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  if (request.mode === 'navigate') {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request);
-        if (response && response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          cache.put('./index.html', response.clone());
-        }
-        return response;
-      } catch {
-        return (await caches.match('./index.html')) || (await caches.match('./'));
-      }
-    })());
-    return;
-  }
-  event.respondWith((async () => {
-    const cached = await caches.match(request);
-    if (cached) return cached;
-    try {
-      const response = await fetch(request);
-      if (response && response.ok && url.pathname.includes('/icons/')) {
-        const cache = await caches.open(CACHE_NAME);
-        cache.put(request, response.clone());
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  if(request.method!=='GET')return;
+  const url=new URL(request.url);
+  // Only cache static app shell, never API responses or arbitrary paths.
+  const clean=new URL(url);clean.search='';clean.hash='';
+  if(!allowed.has(clean.href))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE_NAME);
+    const key=request.mode==='navigate'&&(clean.href===home||clean.href===index)?index:clean.href;
+    try{
+      const response=await fetch(request,{cache:'no-store'});
+      if(response.ok){
+        try{await cache.put(key,response.clone());}catch(_){}
       }
       return response;
-    } catch {
-      return cached || Response.error();
+    }catch(_){
+      return (await cache.match(key)) || Response.error();
     }
   })());
 });
