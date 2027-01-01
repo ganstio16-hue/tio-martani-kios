@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Kasir Toko",
-  "short_name": "Kasir Toko",
+  "name": "ADN Cashier",
+  "short_name": "ADN Cashier",
   "description": "Aplikasi kasir, persediaan, dan keuangan toko.",
   "start_url": "./",
   "scope": "./",
