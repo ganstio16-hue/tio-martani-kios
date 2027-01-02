@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="adn-release" content="pwa-r35">
+  <meta name="adn-release" content="pwa-r36">
   <meta name="theme-color" content="#f4f7f4">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1885,28 +1885,56 @@ html.native-app #scannerBackdrop.native-live-scanner:not(.hidden){visibility:hid
 /* Web cashier: scanner is a non-modal panel in the product workspace. */
 #saleScannerHost:empty{display:none}
 #saleScannerHost{margin:8px 0 10px;min-width:0}
-#scannerBackdrop.inline-scanner:not(.hidden){position:static;inset:auto;display:block;z-index:auto;background:none;overflow:visible;width:100%;padding:0;pointer-events:auto}
-#scannerBackdrop.inline-scanner .scanner-modal{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:6px;width:100%;max-width:none;height:auto;max-height:none;overflow:visible;border:1px solid var(--line);border-radius:12px;padding:9px;margin:0;box-shadow:none;background:var(--surface,#fff)}
-#scannerBackdrop.inline-scanner .modal-head{grid-column:1/-1;grid-row:1;margin:0}
-#scannerBackdrop.inline-scanner .modal-head h3{font-size:14px}
-#scannerBackdrop.inline-scanner #closeScanner{width:34px;height:34px;min-height:34px}
-#scannerBackdrop.inline-scanner #repeatSaleScanPanel{grid-column:1/-1;grid-row:2;margin:0;padding:8px}
-#scannerBackdrop.inline-scanner .scanner-frame{grid-column:1/-1;grid-row:3;display:flex;align-items:center;justify-content:center;height:clamp(144px,22vh,180px);height:clamp(144px,22svh,180px);max-height:180px;min-height:0;width:100%;overflow:hidden;background:#101812;border-radius:9px;position:relative;box-sizing:border-box}
-#scannerBackdrop.inline-scanner #barcodeReader{display:block;position:relative;flex:0 0 100%;width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;border:0!important;border-radius:0!important;box-sizing:border-box}
-#scannerBackdrop.inline-scanner #barcodeReader video{display:block;width:100%!important;height:auto!important;max-width:100%!important;max-height:none!important;object-fit:contain!important;border-radius:0!important;margin:0!important}
-#scannerBackdrop.inline-scanner #webCameraControls{grid-column:1;grid-row:4;display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:0}
+/* Compact web cashier camera: edge-to-edge video, subdued controls and one feedback row. */
+#saleScannerHost #scannerBackdrop.inline-scanner:not(.hidden){position:static;inset:auto;display:block;z-index:auto;background:none;overflow:visible;width:100%;max-width:560px;margin:0 auto;padding:0;pointer-events:auto}
+#scannerBackdrop.inline-scanner.sale-scanner .scanner-modal{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:9px;row-gap:5px;width:100%;max-width:none;height:auto;min-height:0;max-height:none;overflow:visible;border:0;border-radius:0;padding:0;margin:0;box-shadow:none;background:transparent}
+#scannerBackdrop.inline-scanner .modal-head{position:absolute;top:7px;right:7px;z-index:3;display:flex;align-items:center;margin:0;padding:0;width:auto;min-height:0;background:none;border:0}
+#scannerBackdrop.inline-scanner .modal-head h3{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#scannerBackdrop.inline-scanner #closeScanner{width:32px;height:32px;min-height:32px;padding:0;display:grid;place-items:center;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(16,24,20,.68);color:white;font-size:15px;box-shadow:0 1px 4px #0003;backdrop-filter:blur(6px)}
+#scannerBackdrop.inline-scanner.sale-scanner .scanner-frame{grid-column:1/-1;grid-row:1;display:flex;align-items:center;justify-content:center;width:100%;height:clamp(142px,18vh,164px);height:clamp(142px,18svh,164px);max-height:164px;min-height:0;overflow:hidden;background:#17201b;border-radius:12px;position:relative;box-sizing:border-box;isolation:isolate}
+/* Higher specificity than the older mobile modal rules. Preserve the video aspect, clip only the center. */
+#scannerBackdrop.inline-scanner.sale-scanner .scanner-frame #barcodeReader{display:block!important;position:relative;flex:0 0 100%;width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;border:0!important;border-radius:0!important;box-sizing:border-box;background:transparent}
+#scannerBackdrop.inline-scanner.sale-scanner .scanner-frame #barcodeReader video{display:block!important;width:100%!important;height:auto!important;max-width:none!important;max-height:none!important;object-fit:contain!important;border-radius:0!important;margin:0!important;flex:none;background:transparent}
+#scannerBackdrop.inline-scanner #qr-shaded-region{border-color:rgba(0,0,0,.15)!important;pointer-events:none}
+#scannerBackdrop.inline-scanner #qr-shaded-region>div{background:#fff!important;box-shadow:0 1px 3px #0006;border-radius:2px}
+#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(-n+4){width:18px!important;height:2px!important}
+#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(n+5){width:2px!important;height:18px!important}
+#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(1),#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(2),#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(5),#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(7){top:-2px!important}
+#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(3),#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(4),#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(6),#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(8){bottom:-2px!important}
+#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(5),#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(6){left:-2px!important}
+#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(7),#scannerBackdrop.inline-scanner #qr-shaded-region>div:nth-child(8){right:-2px!important}
+#scannerBackdrop.inline-scanner #webCameraControls{position:absolute;left:7px;right:7px;top:calc(clamp(142px,18vh,164px) - 37px);top:calc(clamp(142px,18svh,164px) - 37px);z-index:3;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;margin:0;width:max-content;max-width:calc(100% - 14px);pointer-events:none}
 #scannerBackdrop.inline-scanner #webCameraControls.hidden{display:none!important}
-#scannerBackdrop.inline-scanner #webCameraControls .btn{min-height:30px;padding:5px 9px;font-size:12px}
-#scannerBackdrop.inline-scanner #saleScanActions{grid-column:2;grid-row:4;justify-content:flex-end;align-self:center;margin:0!important}
+#scannerBackdrop.inline-scanner #webCameraControls .btn{height:30px;min-height:30px;padding:4px 9px;font-size:11px;font-weight:650;border:1px solid rgba(255,255,255,.25);border-radius:18px;background:rgba(16,24,20,.68);color:white;backdrop-filter:blur(6px);pointer-events:auto;white-space:nowrap}
+#scannerBackdrop.inline-scanner #saleScanActions{position:absolute;z-index:3;top:7px;left:7px;display:flex;align-items:center;margin:0!important;padding:0}
 #scannerBackdrop.inline-scanner #finishSaleScan{display:none}
-#scannerBackdrop.inline-scanner #saleScanSound{min-height:30px;white-space:nowrap}
-#scannerBackdrop.inline-scanner #scannerStatus{grid-column:1/-1;grid-row:5;margin:0;padding:7px 9px;font-size:12px;line-height:1.35}
-#scannerBackdrop.inline-scanner #saleScanHint{grid-column:1/-1;grid-row:6;margin:0;font-size:11px;line-height:1.3}
-#scannerBackdrop.inline-scanner .scanner-manual{grid-column:1/-1;grid-row:7;margin:0;padding:5px 0 0;border-top:1px solid var(--line)}
-#scannerManualDetails summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--green);padding:4px 0}
-#scannerManualDetails[open] summary{margin-bottom:6px}
+#scannerBackdrop.inline-scanner #saleScanSound{height:32px;min-height:32px;display:flex;align-items:center;gap:5px;padding:0 9px;margin:0;white-space:nowrap;font-size:11px;font-weight:600;color:white;background:rgba(16,24,20,.68);border:1px solid rgba(255,255,255,.25);border-radius:18px;backdrop-filter:blur(6px)}
+#scannerBackdrop.inline-scanner #scanSoundEnabled{width:14px;height:14px;min-width:14px;margin:0;accent-color:#37b879}
+#scannerBackdrop.inline-scanner #scannerStatus{grid-column:1;grid-row:2;display:flex;align-items:flex-start;gap:6px;min-width:0;min-height:28px;margin:0;padding:6px 0;font-size:12px;line-height:1.35;overflow-wrap:anywhere;background:transparent;border:0;box-shadow:none;color:var(--muted)}
+#scannerBackdrop.inline-scanner #scannerStatus::before{content:'';width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#8a9690;margin-top:5px}
+#scannerBackdrop.inline-scanner #scannerStatus.is-searching::before{background:#2a9e66}
+#scannerBackdrop.inline-scanner #scannerStatus.is-success{color:#14734b;font-weight:700}
+#scannerBackdrop.inline-scanner #scannerStatus.is-success::before{background:#159659}
+#scannerBackdrop.inline-scanner #scannerStatus.is-warning{color:#9a6500;font-weight:650}
+#scannerBackdrop.inline-scanner #scannerStatus.is-warning::before{background:#d49a24}
+#scannerBackdrop.inline-scanner #scannerStatus.is-error{color:#ac2930;font-weight:650}
+#scannerBackdrop.inline-scanner #scannerStatus.is-error::before{background:#c83a3a}
+#scannerBackdrop.inline-scanner .scanner-manual{grid-column:2;grid-row:2;align-self:start;margin:0;padding:0;border:0;min-width:0}
+#scannerBackdrop.inline-scanner .scanner-manual[open]{grid-column:1/-1;grid-row:3}
+#scannerBackdrop.inline-scanner #scannerManualDetails summary{cursor:pointer;list-style:none;min-height:28px;display:flex;align-items:center;justify-content:flex-end;gap:4px;padding:4px 2px;color:var(--green);font-size:12px;font-weight:650;white-space:nowrap}
+#scannerBackdrop.inline-scanner #scannerManualDetails summary::-webkit-details-marker{display:none}
+#scannerBackdrop.inline-scanner #scannerManualDetails summary::after{content:'›';font-size:15px;line-height:1;transform:rotate(90deg)}
+#scannerBackdrop.inline-scanner #scannerManualDetails[open] summary::after{transform:rotate(-90deg)}
+#scannerBackdrop.inline-scanner #scannerManualDetails[open] summary{margin-bottom:3px}
 #scannerBackdrop.inline-scanner #manualBarcodeCode{font-size:16px;min-height:36px;padding:6px 9px}
 #scannerBackdrop.inline-scanner #manualBarcodeSearch{min-height:36px}
+#scannerBackdrop.inline-scanner #repeatSaleScanPanel{grid-column:1/-1;grid-row:4;margin:0;padding:8px}
+#scannerBackdrop.inline-scanner #saleScanHint{display:none;grid-column:1/-1;grid-row:5;margin:0;color:var(--muted);font-size:11px;line-height:1.25}
+#scannerBackdrop.inline-scanner #saleScanHint.is-rescan-hint:not(.hidden){display:block}
+#saleScanButton[aria-expanded="true"]{background:var(--green);color:#fff;border-color:var(--green)}
+#saleScanButton[aria-expanded="true"]+#salePhotoSearchButton{background:var(--green-soft);color:var(--green);border-color:transparent}
+#scannerManualDetails summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--green);padding:4px 0}
+#scannerManualDetails[open] summary{margin-bottom:6px}
 
 .receipt-quick-actions{display:flex;gap:8px;position:sticky;top:0;background:var(--surface,#fff);padding:8px 0;z-index:2}
 .receipt-quick-actions .btn{flex:1}
@@ -2315,7 +2343,7 @@ html.native-app #scannerBackdrop.native-live-scanner:not(.hidden){visibility:hid
   <dialog id="productPhotoDialog" aria-labelledby="productPhotoTitle"><div class="product-photo-dialog-head"><strong id="productPhotoTitle">Foto produk</strong><button type="button" id="productPhotoClose" class="icon-btn" aria-label="Tutup foto">✕</button></div><div id="productPhotoScroll"><img id="productPhotoLarge" alt="Foto produk"></div><button id="productPhotoZoom" class="btn btn-secondary" type="button">Perbesar foto</button><p id="productPhotoError" class="hint hidden">Foto belum dapat dibuka. Periksa koneksi atau unggah ulang foto.</p></dialog>
   <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modal-head"><h3 id="modalTitle">Riwayat Harga</h3><button id="closeModal" class="icon-btn" type="button" aria-label="Tutup">✕</button></div><div id="modalContent"></div></div></div>
   <span id="barcodeScannerHome" hidden></span>
-  <div id="scannerBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="modal scanner-modal"><div class="modal-head"><h3 id="scannerTitle">Pindai Barcode</h3><button id="closeScanner" class="icon-btn" type="button" aria-label="Tutup pemindai">✕</button></div><div id="repeatSaleScanPanel" class="hidden" role="group" aria-labelledby="repeatSaleScanTitle"><strong id="repeatSaleScanTitle">Barang sudah ada di keranjang</strong><p id="repeatSaleScanDetails"></p><div class="form-actions"><button class="btn btn-secondary btn-small" type="button" id="cancelRepeatSaleScan">Batal</button><button class="btn btn-primary btn-small" type="button" id="confirmRepeatSaleScan">Ya, tambah</button></div></div><div class="scanner-frame"><div id="barcodeReader"></div></div><div id="webCameraControls" class="hidden"><button type="button" class="btn btn-secondary btn-small" data-web-zoom="1">1×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="2">2×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="3">3×</button><button type="button" class="btn btn-secondary btn-small hidden" id="webTorch">Lampu</button></div><div id="nativeScanPanel" class="hidden"><button id="nativeScanAgain" class="btn btn-primary" type="button">Pindai berikutnya</button></div><p id="scannerStatus" class="scanner-status" aria-live="polite">Arahkan barcode ke kamera.</p><div id="saleScanActions" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button id="finishSaleScan" type="button" class="btn btn-primary btn-small">Selesai</button><label id="saleScanSound"><input id="scanSoundEnabled" type="checkbox" checked> Bunyi</label></div><p id="saleScanHint" class="hidden">Jauhkan barcode dari kamera sebentar untuk scan barang yang sama lagi.</p><details class="scanner-manual" id="scannerManualDetails" open><summary>Ketik kode manual</summary><label for="manualBarcodeCode" class="hidden">Kode barcode</label><div class="barcode-input-row"><input id="manualBarcodeCode" type="text" maxlength="80" inputmode="text" autocomplete="off" placeholder="Masukkan kode barcode"><button class="btn btn-primary btn-small" id="manualBarcodeSearch" type="button">Cari</button></div></details></div></div>
+  <div id="scannerBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="modal scanner-modal"><div class="modal-head"><h3 id="scannerTitle">Pindai Barcode</h3><button id="closeScanner" class="icon-btn" type="button" aria-label="Tutup pemindai">✕</button></div><div id="repeatSaleScanPanel" class="hidden" role="group" aria-labelledby="repeatSaleScanTitle"><strong id="repeatSaleScanTitle">Barang sudah ada di keranjang</strong><p id="repeatSaleScanDetails"></p><div class="form-actions"><button class="btn btn-secondary btn-small" type="button" id="cancelRepeatSaleScan">Batal</button><button class="btn btn-primary btn-small" type="button" id="confirmRepeatSaleScan">Ya, tambah</button></div></div><div class="scanner-frame"><div id="barcodeReader"></div></div><div id="webCameraControls" class="hidden"><button type="button" class="btn btn-secondary btn-small" data-web-zoom="1">1×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="2">2×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="3">3×</button><button type="button" class="btn btn-secondary btn-small hidden" id="webTorch">Lampu</button></div><div id="nativeScanPanel" class="hidden"><button id="nativeScanAgain" class="btn btn-primary" type="button">Pindai berikutnya</button></div><p id="scannerStatus" class="scanner-status" aria-live="polite">Arahkan barcode ke kamera.</p><div id="saleScanActions" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button id="finishSaleScan" type="button" class="btn btn-primary btn-small">Selesai</button><label id="saleScanSound"><input id="scanSoundEnabled" type="checkbox" checked> Bunyi</label></div><p id="saleScanHint" class="hidden">Jauhkan barcode dari kamera sebentar untuk scan barang yang sama lagi.</p><details class="scanner-manual" id="scannerManualDetails" open><summary>Ketik kode</summary><label for="manualBarcodeCode" class="hidden">Kode barcode</label><div class="barcode-input-row"><input id="manualBarcodeCode" type="text" maxlength="80" inputmode="text" autocomplete="off" placeholder="Masukkan kode barcode"><button class="btn btn-primary btn-small" id="manualBarcodeSearch" type="button">Cari</button></div></details></div></div>
   <input id="photoSearchGallery" type="file" accept="image/*" style="display:none" aria-label="Pilih foto barang dari galeri">
   <input id="cameraStill" type="file" accept="image/*" capture="environment" hidden aria-label="Ambil foto barang">
   <div id="photoSearchBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="photoSearchTitle"><div class="modal photo-search-modal"><div class="modal-head"><h3 id="photoSearchTitle">Cari dengan Foto</h3><button id="closePhotoSearch" class="icon-btn" type="button" aria-label="Tutup pencarian">✕</button></div><p id="photoSearchIntro" class="photo-search-intro">Pilih foto barang untuk mencocokkannya dengan produk toko.</p>
@@ -7177,6 +7205,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     }
     function setSaleScanLock(code){
       lastSaleCameraCode=code;
+      $('saleScanHint').classList.toggle('is-rescan-hint',!!code);
       saleScanRelease={since:null,last:null,count:0};
       $('saleScanHint').textContent=nativeContinuousAvailable()?'Arahkan barcode berikutnya. Jauhkan barang yang sama sebelum memindai ulang.':nativeBarcodeAvailable()?'Pilih Pindai berikutnya untuk memindai barang lagi.':code?'Untuk scan barang sama, jauhkan barcode hingga siap lagi.':'Siap memindai. Arahkan barcode ke kamera.';
     }
@@ -7261,6 +7290,12 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       if(nativeSaleResume)scheduleNativeWeightResume(pending.generation);
     }
     let scannerStopTask=null;
+    function updateSaleScanToggle(active){
+      const button=$('saleScanButton');
+      button.setAttribute('aria-expanded',String(active));
+      button.setAttribute('aria-label',active?'Tutup kamera':'Scan barcode');
+      const label=button.querySelector('span');if(label)label.textContent=active?'Tutup kamera':'Scan barcode';
+    }
     function setScannerPlacement(inline){
       const backdrop=$('scannerBackdrop'),host=$('saleScannerHost'),home=$('barcodeScannerHome');
       if(!backdrop||!host||!home)return;
@@ -7270,7 +7305,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       backdrop.setAttribute('role',inline?'region':'dialog');
       if(inline)backdrop.removeAttribute('aria-modal');else backdrop.setAttribute('aria-modal','true');
       $('scannerManualDetails').open=!inline;
-      $('saleScanButton').setAttribute('aria-expanded',String(inline&&!backdrop.classList.contains('hidden')));
+      updateSaleScanToggle(inline&&!backdrop.classList.contains('hidden'));
     }
     function closeInlineSaleScanner(){
       const panel=$('scannerBackdrop');
@@ -7284,7 +7319,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       const scanner=barcodeScanner;
       barcodeScanner=null;resetBarcodeControls();
       barcodeScanHandled=false;scannerWeightPending=null;clearRepeatSaleScan();
-      if(closeModal){$('scannerBackdrop').classList.add('hidden');$('saleScanButton').setAttribute('aria-expanded','false');}
+      if(closeModal){$('scannerBackdrop').classList.add('hidden');updateSaleScanToggle(false);}
       if(scanner){
         try{if(scanner.isScanning)await scanner.stop();}catch(error){console.warn('Pemindai kamera berhenti:',error);}
         try{await scanner.clear();}catch(error){console.warn('Pemindai kamera dibersihkan:',error);}
@@ -7338,8 +7373,8 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     function inlineSaleBarcodeBox(viewfinderWidth,viewfinderHeight){
       const frame=$('scannerBackdrop').querySelector('.scanner-frame');
       const visibleHeight=Math.min(viewfinderHeight,frame?.clientHeight||160);
-      const width=Math.max(1,Math.min(Math.floor(viewfinderWidth*0.88),520));
-      const height=Math.max(1,Math.min(Math.floor(visibleHeight*0.78),Math.floor(width*0.7),360));
+      const width=Math.max(1,Math.min(Math.floor(viewfinderWidth*0.78),460));
+      const height=Math.max(1,Math.min(Math.floor(visibleHeight*0.59),Math.floor(width*0.7),116));
       return {width,height};
     }
     function responsiveBarcodeBox(viewfinderWidth,viewfinderHeight){
@@ -7456,7 +7491,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         try{$('scanSoundEnabled').checked=localStorage.getItem('tmk.scan.sound')!=='off';}catch(_){}
         $('scannerTitle').textContent=target==='saleProductSearch'?'Pindai barang kasir':'Pindai Barcode';
         $('scannerBackdrop').classList.remove('hidden');
-        $('saleScanButton').setAttribute('aria-expanded',String(inlineSale));
+        updateSaleScanToggle(inlineSale);
         $('manualBarcodeCode').value='';
         setBarcodeScannerStatus('Meminta izin dan mencari kamera…','searching');
         if(nativeMode){
@@ -7511,7 +7546,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         }
         const rearCamera=cameras.find(c=>/back|rear|environment|belakang/i.test(c.label||'')&&!/ultra|tele|macro|0[.,]5/i.test(c.label||''))||cameras.find(camera=>/back|rear|environment|belakang/i.test(camera.label||''));
         const selectedCamera=rearCamera||cameras[0];
-        setBarcodeScannerStatus(`Menyalakan kamera${selectedCamera.label?' '+selectedCamera.label:''}…`,'searching');
+        setBarcodeScannerStatus(inlineSale?'Menyalakan kamera…':`Menyalakan kamera${selectedCamera.label?' '+selectedCamera.label:''}…`,'searching');
 
         const scanner=new Html5Qrcode('barcodeReader',{verbose:false,formatsToSupport:formats});
         barcodeScanner=scanner;
@@ -7529,7 +7564,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         if(!saleScanIsOpen(generation)||lastSaleCameraCode)return;
         barcodeScanStartedAt=Date.now();
         setBarcodeScannerStatus(
-          inlineSale?'Arahkan barcode ke bingkai.':`Kamera aktif${actualResolution?' · '+actualResolution:''}. Mencari QR/barcode…`,
+          inlineSale?'Arahkan barcode ke bingkai':`Kamera aktif${actualResolution?' · '+actualResolution:''}. Mencari QR/barcode…`,
           'searching'
         );
       }catch(error){
@@ -7957,7 +7992,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         if(safetyNote)safetyNote.textContent='Mode uji lokal: perubahan produk, stok, transaksi, pembayaran, dan retur hanya disimpan di browser ini. Data Supabase toko tidak diubah.';
       }else{
         modePill.classList.add('hidden');
-        if(versionNote)versionNote.textContent=IS_CAPACITOR?'Versi 2.5':'Web/PWA · r35';
+        if(versionNote)versionNote.textContent=IS_CAPACITOR?'Versi 2.5':'Web/PWA · r36';
         if(safetyNote)safetyNote.classList.add('hidden');
       }
       if(location.protocol!=='https:'&&!LOCAL_PREVIEW){
