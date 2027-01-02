@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="adn-release" content="pwa-r34">
   <meta name="theme-color" content="#f4f7f4">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Kasir Toko">
+  <meta name="apple-mobile-web-app-title" content="ADN Cashier">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="apple-touch-icon" href="./icons/adn-launcher.png">
   <meta name="description" content="Aplikasi internal untuk mengelola produk, persediaan, dan transaksi Kasir Toko.">
   <meta name="robots" content="noindex, nofollow">
-  <title>Kasir Toko | Kasir dan Manajemen Toko</title>
+  <title>ADN Cashier | Manajemen Toko</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1856,7 +1857,17 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
 
 /* Full-height mobile scanner; native camera fills a separate Android activity. */
 #scannerBackdrop #barcodeReader,#scannerBackdrop.sale-scanner #barcodeReader{max-height:none;min-height:0;height:auto}
+#contactForm .directory-form{grid-template-columns:minmax(130px,1fr) 2fr 2fr}
+@media(max-width:680px){#contactForm .directory-form{grid-template-columns:1fr}}
+#directoryBody .contact-type{display:block;color:var(--green);font-weight:700;margin:3px 0}
 #scannerBackdrop #barcodeReader video,#scannerBackdrop.sale-scanner #barcodeReader video{width:100%!important;max-height:none!important;height:auto!important;object-fit:contain!important;display:block}
+/* Fixed web camera frame: no expansion when WebKit reports portrait video dimensions. */
+@media(max-width:700px){
+ #scannerBackdrop .scanner-frame{height:clamp(160px,32vh,260px);height:clamp(160px,32svh,260px);max-height:260px;overflow:hidden;background:#101812;border-radius:14px;position:relative;flex:none;box-sizing:border-box}
+ #scannerBackdrop .scanner-frame #barcodeReader,#scannerBackdrop.sale-scanner .scanner-frame #barcodeReader{height:100%!important;max-height:100%!important;min-height:0!important;width:100%!important;overflow:hidden!important;display:flex;align-items:center;justify-content:center;border:0!important;box-sizing:border-box}
+ #scannerBackdrop .scanner-frame #barcodeReader video,#scannerBackdrop.sale-scanner .scanner-frame #barcodeReader video{width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;display:block;object-fit:contain!important;flex:0 1 auto;margin:0 auto}
+}
+#scannerBackdrop.native-scanner .scanner-frame{display:none!important}
 #scannerBackdrop.native-scanner #barcodeReader{display:none}
 #webCameraControls,#nativeScanPanel{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #webCameraControls.hidden,#nativeScanPanel.hidden{display:none!important}
@@ -1877,8 +1888,8 @@ html.native-app #scannerBackdrop.native-live-scanner:not(.hidden){visibility:hid
 <body>
   <section id="loginScreen" class="login-wrap">
     <form id="loginForm" class="login-card">
-      <div class="brand-mark">▦</div>
-      <div class="eyebrow">Kasir Toko</div>
+      <img class="brand-mark" src="./icons/adn-launcher.png" alt="">
+      <div class="eyebrow">ADN Cashier</div>
       <h1>Manajemen Toko</h1>
       <p class="sub">Masuk untuk melihat dan mengelola daftar produk serta harga toko.</p>
       <div class="field"><label for="email">Email pemilik</label><input id="email" type="email" autocomplete="username" placeholder="nama@email.com" required></div>
@@ -2032,9 +2043,9 @@ html.native-app #scannerBackdrop.native-live-scanner:not(.hidden){visibility:hid
 
       <section id="view-contacts" class="view hidden">
  <div class="page-head"><div><h2>Kontak</h2><p>Nomor HP pelanggan dan pemasok toko.</p></div><button id="contactRefresh" class="btn btn-secondary btn-small" type="button">Muat ulang</button></div>
- <div class="finance-tabs contact-tabs" role="group" aria-label="Jenis kontak"><button class="active" data-contact-kind="customer" aria-pressed="true" type="button">Pelanggan</button><button data-contact-kind="supplier" aria-pressed="false" type="button">Pemasok</button></div>
- <section class="finance-card"><h3 id="contactEditorTitle">Tambah kontak</h3><form id="contactForm"><div class="directory-form"><label class="field" for="contactName">Nama *<input id="contactName" maxlength="120" required placeholder="Nama kontak"></label><label class="field" for="contactPhone">Nomor HP (opsional)<input id="contactPhone" type="tel" maxlength="40" placeholder="08…"></label></div><div class="form-actions"><button type="button" id="contactCancelEdit" class="btn btn-ghost hidden">Batal</button><button class="btn btn-primary" id="contactSave" type="submit">Simpan kontak</button></div></form></section>
- <section class="finance-card"><div class="finance-section-head"><h3>Daftar kontak</h3><small class="muted" id="contactListCount"></small></div><input id="contactSearch" type="search" placeholder="Cari nama atau nomor HP" aria-label="Cari kontak"><div id="directoryBody"></div></section>
+
+ <section class="finance-card"><h3 id="contactEditorTitle">Tambah kontak</h3><form id="contactForm"><div class="directory-form"><label class="field" for="contactType">Tipe kontak<select id="contactType" required><option value="customer">Pelanggan</option><option value="supplier">Pemasok</option></select></label><label class="field" for="contactName">Nama *<input id="contactName" maxlength="120" required placeholder="Nama kontak"></label><label class="field" for="contactPhone">Nomor HP (opsional)<input id="contactPhone" type="tel" maxlength="40" placeholder="08…"></label></div><div class="form-actions"><button type="button" id="contactCancelEdit" class="btn btn-ghost hidden">Batal</button><button class="btn btn-primary" id="contactSave" type="submit">Simpan kontak</button></div></form></section>
+ <section class="finance-card"><div class="finance-section-head"><h3>Daftar kontak</h3><small class="muted" id="contactListCount"></small></div><input id="contactSearch" type="search" placeholder="Cari nama, nomor HP, atau tipe" aria-label="Cari kontak"><div id="directoryBody"></div></section>
  </section>
  <section id="view-settings" class="view hidden">
         <div class="page-head"><div><div class="eyebrow">Preferensi</div><h2>Pengaturan</h2><p>Akun pemilik dan salinan data produk.</p></div></div>
@@ -2275,8 +2286,9 @@ html.native-app #scannerBackdrop.native-live-scanner:not(.hidden){visibility:hid
 
   <dialog id="productPhotoDialog" aria-labelledby="productPhotoTitle"><div class="product-photo-dialog-head"><strong id="productPhotoTitle">Foto produk</strong><button type="button" id="productPhotoClose" class="icon-btn" aria-label="Tutup foto">✕</button></div><div id="productPhotoScroll"><img id="productPhotoLarge" alt="Foto produk"></div><button id="productPhotoZoom" class="btn btn-secondary" type="button">Perbesar foto</button><p id="productPhotoError" class="hint hidden">Foto belum dapat dibuka. Periksa koneksi atau unggah ulang foto.</p></dialog>
   <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modal-head"><h3 id="modalTitle">Riwayat Harga</h3><button id="closeModal" class="icon-btn" type="button" aria-label="Tutup">✕</button></div><div id="modalContent"></div></div></div>
-  <div id="scannerBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="modal scanner-modal"><div class="modal-head"><h3 id="scannerTitle">Pindai Barcode</h3><button id="closeScanner" class="icon-btn" type="button" aria-label="Tutup pemindai">✕</button></div><div id="repeatSaleScanPanel" class="hidden" role="group" aria-labelledby="repeatSaleScanTitle"><strong id="repeatSaleScanTitle">Barang sudah ada di keranjang</strong><p id="repeatSaleScanDetails"></p><div class="form-actions"><button class="btn btn-secondary btn-small" type="button" id="cancelRepeatSaleScan">Batal</button><button class="btn btn-primary btn-small" type="button" id="confirmRepeatSaleScan">Ya, tambah</button></div></div><div id="barcodeReader"></div><div id="webCameraControls" class="hidden"><button type="button" class="btn btn-secondary btn-small" data-web-zoom="1">1×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="2">2×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="3">3×</button><button type="button" class="btn btn-secondary btn-small hidden" id="webTorch">Lampu</button></div><div id="nativeScanPanel" class="hidden"><button id="nativeScanAgain" class="btn btn-primary" type="button">Pindai berikutnya</button></div><p id="scannerStatus" class="scanner-status" aria-live="polite">Arahkan barcode ke kamera.</p><div id="saleScanActions" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button id="finishSaleScan" type="button" class="btn btn-primary btn-small">Selesai</button><label id="saleScanSound"><input id="scanSoundEnabled" type="checkbox" checked> Bunyi</label></div><p id="saleScanHint" class="hidden">Jauhkan barcode dari kamera sebentar untuk scan barang yang sama lagi.</p><div class="scanner-manual"><label for="manualBarcodeCode">Atau ketik kode</label><div class="barcode-input-row"><input id="manualBarcodeCode" type="text" maxlength="80" inputmode="text" autocomplete="off" placeholder="Masukkan kode barcode"><button class="btn btn-primary btn-small" id="manualBarcodeSearch" type="button">Cari</button></div></div></div></div>
+  <div id="scannerBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="modal scanner-modal"><div class="modal-head"><h3 id="scannerTitle">Pindai Barcode</h3><button id="closeScanner" class="icon-btn" type="button" aria-label="Tutup pemindai">✕</button></div><div id="repeatSaleScanPanel" class="hidden" role="group" aria-labelledby="repeatSaleScanTitle"><strong id="repeatSaleScanTitle">Barang sudah ada di keranjang</strong><p id="repeatSaleScanDetails"></p><div class="form-actions"><button class="btn btn-secondary btn-small" type="button" id="cancelRepeatSaleScan">Batal</button><button class="btn btn-primary btn-small" type="button" id="confirmRepeatSaleScan">Ya, tambah</button></div></div><div class="scanner-frame"><div id="barcodeReader"></div></div><div id="webCameraControls" class="hidden"><button type="button" class="btn btn-secondary btn-small" data-web-zoom="1">1×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="2">2×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="3">3×</button><button type="button" class="btn btn-secondary btn-small hidden" id="webTorch">Lampu</button></div><div id="nativeScanPanel" class="hidden"><button id="nativeScanAgain" class="btn btn-primary" type="button">Pindai berikutnya</button></div><p id="scannerStatus" class="scanner-status" aria-live="polite">Arahkan barcode ke kamera.</p><div id="saleScanActions" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button id="finishSaleScan" type="button" class="btn btn-primary btn-small">Selesai</button><label id="saleScanSound"><input id="scanSoundEnabled" type="checkbox" checked> Bunyi</label></div><p id="saleScanHint" class="hidden">Jauhkan barcode dari kamera sebentar untuk scan barang yang sama lagi.</p><div class="scanner-manual"><label for="manualBarcodeCode">Atau ketik kode</label><div class="barcode-input-row"><input id="manualBarcodeCode" type="text" maxlength="80" inputmode="text" autocomplete="off" placeholder="Masukkan kode barcode"><button class="btn btn-primary btn-small" id="manualBarcodeSearch" type="button">Cari</button></div></div></div></div>
   <input id="photoSearchGallery" type="file" accept="image/*" style="display:none" aria-label="Pilih foto barang dari galeri">
+  <input id="cameraStill" type="file" accept="image/*" capture="environment" hidden aria-label="Ambil foto barang">
   <div id="photoSearchBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="photoSearchTitle"><div class="modal photo-search-modal"><div class="modal-head"><h3 id="photoSearchTitle">Cari dengan Foto</h3><button id="closePhotoSearch" class="icon-btn" type="button" aria-label="Tutup pencarian">✕</button></div><p id="photoSearchIntro" class="photo-search-intro">Pilih foto barang untuk mencocokkannya dengan produk toko.</p>
     <div id="photoSourceActions" class="photo-search-actions photo-source-actions"><button class="btn btn-primary" id="takePhotoSearch" type="button"><span class="quick-action-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Buka Kamera</span></span></button><button class="btn btn-secondary" id="choosePhotoSearch" type="button"><span class="quick-action-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 15l3-3 2.2 2.2 3.3-4.2L19 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/></svg><span>Pilih Foto</span></span></button></div>
     <div id="photoCameraWrap" class="photo-camera-wrap hidden"><video id="photoCameraPreview" autoplay playsinline muted aria-label="Pratinjau kamera"></video><div class="photo-camera-controls"><button class="btn btn-primary" id="capturePhotoSearch" type="button">📸 Jepret</button><button class="btn btn-secondary" id="stopPhotoCamera" type="button">Tutup Kamera</button></div></div>
@@ -3293,12 +3305,12 @@ function confirmMethod(k,amount,total){
  }
  return method;
 }
-let financeTab='profit',contactKind='customer',contactRows=[],directoryRequest=0,archiveRequest=0;
+let financeTab='profit',contactRows=[],directoryRequest=0,archiveRequest=0;
 function clearOps(){
  directoryRequest++;archiveRequest++;contactRows=[];
  for(const id of ['directoryBody','archiveBody','stockCapital'])$(id)?.replaceChildren();
  $('opsArchive').open=false;$('contactSearch').value='';$('contactForm').reset();resetContactEditor();
- financeTab='profit';contactKind='customer';reportCache=null;reportFingerprint='';backgroundRenderPending=false;
+ financeTab='profit';reportCache=null;reportFingerprint='';backgroundRenderPending=false;
 }
 async function archiveProduct(id,archive){
  if(LOCAL_PREVIEW)return notify('Arsip tersedia saat terhubung ke toko.');
@@ -3355,10 +3367,10 @@ function resetContactEditor(){
 }
 function renderContacts(){
  const query=$('contactSearch').value.trim().toLocaleLowerCase('id-ID');
- document.querySelectorAll('[data-contact-kind]').forEach(b=>{b.classList.toggle('active',b.dataset.contactKind===contactKind);b.setAttribute('aria-pressed',String(b.dataset.contactKind===contactKind))});
- const rows=contactRows.filter(c=>c.kind===contactKind&&(!query||[c.name,c.phone].join(' ').toLocaleLowerCase('id-ID').includes(query)));
+
+ const rows=contactRows.filter(c=>!query||[c.name,c.phone,c.kind==='customer'?'Pelanggan':'Pemasok'].join(' ').toLocaleLowerCase('id-ID').includes(query));
  $('contactListCount').textContent=rows.length+' kontak';
- $('directoryBody').innerHTML=rows.length?rows.map(c=>'<article class="directory-row"><div class="directory-info"><strong>'+esc(c.name)+'</strong><small>'+esc(c.phone||'Nomor HP belum diisi')+'</small></div><div class="directory-actions"><button type="button" class="btn btn-secondary btn-small" data-contact-edit="'+esc(c.id)+'">Ubah</button>'+(c.phone?'<button type="button" class="btn btn-ghost btn-small" data-contact-phone="'+esc(c.id)+'">Hapus nomor</button>':'')+'<button type="button" class="btn btn-danger btn-small" data-contact-delete="'+esc(c.id)+'">Hapus kontak</button></div></article>').join(''):'<div class="empty">Belum ada '+(contactKind==='customer'?'pelanggan':'pemasok')+' yang sesuai.</div>';
+ $('directoryBody').innerHTML=rows.length?rows.map(c=>'<article class="directory-row"><div class="directory-info"><strong>'+esc(c.name)+'</strong><small class="contact-type">'+(c.kind==='customer'?'Pelanggan':'Pemasok')+'</small><small>'+esc(c.phone||'Nomor HP belum diisi')+'</small></div><div class="directory-actions"><button type="button" class="btn btn-secondary btn-small" data-contact-edit="'+esc(c.id)+'">Ubah</button>'+(c.phone?'<button type="button" class="btn btn-ghost btn-small" data-contact-phone="'+esc(c.id)+'">Hapus nomor</button>':'')+'<button type="button" class="btn btn-danger btn-small" data-contact-delete="'+esc(c.id)+'">Hapus kontak</button></div></article>').join(''):'<div class="empty">Tidak ada kontak yang sesuai.</div>';
 }
 async function loadDirectory(){
  const owner=currentUser?.id,req=++directoryRequest,host=$('directoryBody');if(!owner)return;
@@ -3370,16 +3382,16 @@ async function loadDirectory(){
 $('contactSearch').oninput=renderContacts;
 $('contactRefresh').onclick=loadDirectory;
 $('contactCancelEdit').onclick=resetContactEditor;
-document.querySelectorAll('[data-contact-kind]').forEach(b=>b.onclick=()=>{contactKind=b.dataset.contactKind;resetContactEditor();renderContacts()});
+
 $('contactForm').onsubmit=async e=>{
- e.preventDefault();const f=e.target,b=$('contactSave'),owner=currentUser?.id,name=$('contactName').value.trim(),phone=$('contactPhone').value.trim(),edit=f.dataset.editId;
+ e.preventDefault();const f=e.target,b=$('contactSave'),owner=currentUser?.id,name=$('contactName').value.trim(),phone=$('contactPhone').value.trim(),edit=f.dataset.editId,kind=$('contactType').value;
  if(!owner||b.disabled||!name)return;
  if(LOCAL_PREVIEW)return notify('Kontak dapat disimpan saat terhubung ke toko.');
  b.disabled=true;
  try{
  let result;
- if(edit)result=await client.from('shop_contacts').update({name,phone}).eq('owner_id',owner).eq('id',edit).is('archived_at',null).select('id');
- else result=await client.from('shop_contacts').insert({kind:contactKind,name,phone,owner_id:owner}).select('id');
+ if(edit)result=await client.from('shop_contacts').update({name,phone,kind}).eq('owner_id',owner).eq('id',edit).is('archived_at',null).select('id');
+ else result=await client.from('shop_contacts').insert({kind,name,phone,owner_id:owner}).select('id');
  if(result.error||!result.data?.length)throw Error('Kontak belum tersimpan. Periksa koneksi dan muat ulang.');
  if(owner!==currentUser?.id)return;
  resetContactEditor();await loadDirectory();notify('Kontak disimpan.');
@@ -3388,7 +3400,7 @@ $('contactForm').onsubmit=async e=>{
 $('directoryBody').onclick=async e=>{
  const b=e.target.closest('[data-contact-edit],[data-contact-phone],[data-contact-delete]');if(!b||b.disabled)return;
  const row=contactRows.find(c=>c.id===(b.dataset.contactEdit||b.dataset.contactPhone||b.dataset.contactDelete)),owner=currentUser?.id;if(!row||!owner)return;
- if(b.dataset.contactEdit){$('contactForm').dataset.editId=row.id;$('contactName').value=row.name;$('contactPhone').value=row.phone;$('contactEditorTitle').textContent='Ubah kontak';$('contactCancelEdit').classList.remove('hidden');$('contactSave').textContent='Simpan perubahan';$('contactName').focus();return}
+ if(b.dataset.contactEdit){$('contactForm').dataset.editId=row.id;$('contactType').value=row.kind;$('contactName').value=row.name;$('contactPhone').value=row.phone;$('contactEditorTitle').textContent='Ubah kontak';$('contactCancelEdit').classList.remove('hidden');$('contactSave').textContent='Simpan perubahan';$('contactName').focus();return}
  const remove=!!b.dataset.contactDelete;
  b.disabled=true;
  try{
@@ -6726,7 +6738,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
     }
     async function startPhotoCamera(){
       if(photoSearchBusy)return;
-      if(!nativeMode&&(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)){
+      if((!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)){
         setPhotoSearchStatus('Kamera tidak tersedia. Buka lewat HTTPS atau pilih foto.','error');
         return;
       }
@@ -7398,7 +7410,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         ];
         const scannerConfig={
           fps:15,
-          qrbox:responsiveBarcodeBox,
+          ...(window.matchMedia('(max-width:700px)').matches?{}:{qrbox:responsiveBarcodeBox}),
           // Biarkan library mencoba orientasi normal dan mirror bila sumber kamera membalik gambar.
           disableFlip:false
         };
@@ -7430,7 +7442,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
           noCameraError.name='NotFoundError';
           throw noCameraError;
         }
-        const rearCamera=cameras.find(camera=>/back|rear|environment|belakang/i.test(camera.label||''));
+        const rearCamera=cameras.find(c=>/back|rear|environment|belakang/i.test(c.label||'')&&!/ultra|tele|macro|0[.,]5/i.test(c.label||''))||cameras.find(camera=>/back|rear|environment|belakang/i.test(camera.label||''));
         const selectedCamera=rearCamera||cameras[0];
         setBarcodeScannerStatus(`Menyalakan kamera${selectedCamera.label?' '+selectedCamera.label:''}…`,'searching');
 
@@ -7484,7 +7496,14 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         analyzeSelectedPhoto();
       }
     });
-    $('takePhotoSearch').addEventListener('click',startPhotoCamera);
+    $('takePhotoSearch').addEventListener('click',()=>{
+      if(photoSearchBusy)return;
+      if(!IS_CAPACITOR&&(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))){
+        stopPhotoCamera();$('cameraStill').click();return;
+      }
+      startPhotoCamera();
+    });
+    $('cameraStill').addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';if(file)handlePhotoSearchFile(file);});
     $('capturePhotoSearch').addEventListener('click',capturePhotoSearch);
     $('stopPhotoCamera').addEventListener('click',()=>{stopPhotoCamera();$('photoSourceActions').classList.remove('hidden');$('analyzePhotoSearch').classList.add('hidden');$('resetPhotoSearch').classList.add('hidden');setPhotoSearchStatus('Kamera ditutup. Pilih foto atau buka kamera lagi.');});
     $('choosePhotoSearch').addEventListener('click',()=>$('photoSearchGallery').click());
@@ -7865,7 +7884,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         if(safetyNote)safetyNote.textContent='Mode uji lokal: perubahan produk, stok, transaksi, pembayaran, dan retur hanya disimpan di browser ini. Data Supabase toko tidak diubah.';
       }else{
         modePill.classList.add('hidden');
-        if(versionNote)versionNote.textContent='Versi 2.5';
+        if(versionNote)versionNote.textContent=IS_CAPACITOR?'Versi 2.5':'Web/PWA · r34';
         if(safetyNote)safetyNote.classList.add('hidden');
       }
       if(location.protocol!=='https:'&&!LOCAL_PREVIEW){
