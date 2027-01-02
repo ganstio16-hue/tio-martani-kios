@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="adn-release" content="pwa-r34">
   <meta name="theme-color" content="#f4f7f4">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ADN Cashier">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="apple-touch-icon" href="./apk-project/icons/adn-launcher.png">
+  <link rel="apple-touch-icon" href="./icons/adn-launcher.png">
   <meta name="description" content="Aplikasi internal untuk mengelola produk, persediaan, dan transaksi Kasir Toko.">
   <meta name="robots" content="noindex, nofollow">
   <title>Kasir Toko | Kasir dan Manajemen Toko</title>
@@ -1857,12 +1858,18 @@ main h3,.panel-head h3,.sales-workspace-heading h3{font-size:15px;font-weight:65
 #contactForm .directory-form{grid-template-columns:minmax(135px,1fr) 2fr 2fr}
 @media(max-width:680px){#contactForm .directory-form{grid-template-columns:1fr}}
 #directoryBody .contact-type{display:block;color:var(--green);font-weight:700;margin:3px 0}
-.scan-window{height:clamp(156px,36svh,320px);position:relative;overflow:hidden;border-radius:14px;background:#101812;display:grid;align-items:center;grid-template-rows:100%;grid-template-columns:100%}
-.native-scanner .scan-window{display:none}
-.scan-window #barcodeReader{align-self:center;border:0!important;border-radius:0!important}
-
 #scannerBackdrop #barcodeReader,#scannerBackdrop.sale-scanner #barcodeReader{max-height:none;min-height:0;height:auto}
+#contactForm .directory-form{grid-template-columns:minmax(130px,1fr) 2fr 2fr}
+@media(max-width:680px){#contactForm .directory-form{grid-template-columns:1fr}}
+#directoryBody .contact-type{display:block;color:var(--green);font-weight:700;margin:3px 0}
 #scannerBackdrop #barcodeReader video,#scannerBackdrop.sale-scanner #barcodeReader video{width:100%!important;max-height:none!important;height:auto!important;object-fit:contain!important;display:block}
+/* Fixed web camera frame: no expansion when WebKit reports portrait video dimensions. */
+@media(max-width:700px){
+ #scannerBackdrop .scanner-frame{height:clamp(160px,32vh,260px);height:clamp(160px,32svh,260px);max-height:260px;overflow:hidden;background:#101812;border-radius:14px;position:relative;flex:none;box-sizing:border-box}
+ #scannerBackdrop .scanner-frame #barcodeReader,#scannerBackdrop.sale-scanner .scanner-frame #barcodeReader{height:100%!important;max-height:100%!important;min-height:0!important;width:100%!important;overflow:hidden!important;display:flex;align-items:center;justify-content:center;border:0!important;box-sizing:border-box}
+ #scannerBackdrop .scanner-frame #barcodeReader video,#scannerBackdrop.sale-scanner .scanner-frame #barcodeReader video{width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;display:block;object-fit:contain!important;flex:0 1 auto;margin:0 auto}
+}
+#scannerBackdrop.native-scanner .scanner-frame{display:none!important}
 #scannerBackdrop.native-scanner #barcodeReader{display:none}
 #webCameraControls,#nativeScanPanel{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #webCameraControls.hidden,#nativeScanPanel.hidden{display:none!important}
@@ -1908,7 +1915,7 @@ html.native-app #scannerBackdrop.native-live-scanner:not(.hidden){visibility:hid
 <body>
   <section id="loginScreen" class="login-wrap">
     <form id="loginForm" class="login-card">
-<img class="brand-mark" alt="" src="./apk-project/icons/adn-launcher.png">
+<img class="brand-mark" alt="" src="./icons/adn-launcher.png">
       <div class="eyebrow">ADN Cashier</div>
       <h1>Manajemen Toko</h1>
       <p class="sub">Masuk untuk melihat dan mengelola daftar produk serta harga toko.</p>
@@ -2308,7 +2315,7 @@ html.native-app #scannerBackdrop.native-live-scanner:not(.hidden){visibility:hid
 
   <dialog id="productPhotoDialog" aria-labelledby="productPhotoTitle"><div class="product-photo-dialog-head"><strong id="productPhotoTitle">Foto produk</strong><button type="button" id="productPhotoClose" class="icon-btn" aria-label="Tutup foto">✕</button></div><div id="productPhotoScroll"><img id="productPhotoLarge" alt="Foto produk"></div><button id="productPhotoZoom" class="btn btn-secondary" type="button">Perbesar foto</button><p id="productPhotoError" class="hint hidden">Foto belum dapat dibuka. Periksa koneksi atau unggah ulang foto.</p></dialog>
   <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modal-head"><h3 id="modalTitle">Riwayat Harga</h3><button id="closeModal" class="icon-btn" type="button" aria-label="Tutup">✕</button></div><div id="modalContent"></div></div></div>
-  <div id="scannerBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="modal scanner-modal"><div class="modal-head"><h3 id="scannerTitle">Pindai Barcode</h3><button id="closeScanner" class="icon-btn" type="button" aria-label="Tutup pemindai">✕</button></div><div id="repeatSaleScanPanel" class="hidden" role="group" aria-labelledby="repeatSaleScanTitle"><strong id="repeatSaleScanTitle">Barang sudah ada di keranjang</strong><p id="repeatSaleScanDetails"></p><div class="form-actions"><button class="btn btn-secondary btn-small" type="button" id="cancelRepeatSaleScan">Batal</button><button class="btn btn-primary btn-small" type="button" id="confirmRepeatSaleScan">Ya, tambah</button></div></div><div class="scan-window"><div id="barcodeReader"></div></div><div id="webCameraControls" class="hidden"><button type="button" class="btn btn-secondary btn-small" data-web-zoom="1">1×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="2">2×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="3">3×</button><button type="button" class="btn btn-secondary btn-small hidden" id="webTorch">Lampu</button></div><div id="nativeScanPanel" class="hidden"><button id="nativeScanAgain" class="btn btn-primary" type="button">Pindai berikutnya</button></div><p id="scannerStatus" class="scanner-status" aria-live="polite">Arahkan barcode ke kamera.</p><div id="saleScanActions" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button id="finishSaleScan" type="button" class="btn btn-primary btn-small">Selesai</button><label id="saleScanSound"><input id="scanSoundEnabled" type="checkbox" checked> Bunyi</label></div><p id="saleScanHint" class="hidden">Jauhkan barcode dari kamera sebentar untuk scan barang yang sama lagi.</p><div class="scanner-manual"><label for="manualBarcodeCode">Atau ketik kode</label><div class="barcode-input-row"><input id="manualBarcodeCode" type="text" maxlength="80" inputmode="text" autocomplete="off" placeholder="Masukkan kode barcode"><button class="btn btn-primary btn-small" id="manualBarcodeSearch" type="button">Cari</button></div></div></div></div>
+  <div id="scannerBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle"><div class="modal scanner-modal"><div class="modal-head"><h3 id="scannerTitle">Pindai Barcode</h3><button id="closeScanner" class="icon-btn" type="button" aria-label="Tutup pemindai">✕</button></div><div id="repeatSaleScanPanel" class="hidden" role="group" aria-labelledby="repeatSaleScanTitle"><strong id="repeatSaleScanTitle">Barang sudah ada di keranjang</strong><p id="repeatSaleScanDetails"></p><div class="form-actions"><button class="btn btn-secondary btn-small" type="button" id="cancelRepeatSaleScan">Batal</button><button class="btn btn-primary btn-small" type="button" id="confirmRepeatSaleScan">Ya, tambah</button></div></div><div class="scanner-frame"><div id="barcodeReader"></div></div><div id="webCameraControls" class="hidden"><button type="button" class="btn btn-secondary btn-small" data-web-zoom="1">1×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="2">2×</button><button type="button" class="btn btn-secondary btn-small" data-web-zoom="3">3×</button><button type="button" class="btn btn-secondary btn-small hidden" id="webTorch">Lampu</button></div><div id="nativeScanPanel" class="hidden"><button id="nativeScanAgain" class="btn btn-primary" type="button">Pindai berikutnya</button></div><p id="scannerStatus" class="scanner-status" aria-live="polite">Arahkan barcode ke kamera.</p><div id="saleScanActions" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button id="finishSaleScan" type="button" class="btn btn-primary btn-small">Selesai</button><label id="saleScanSound"><input id="scanSoundEnabled" type="checkbox" checked> Bunyi</label></div><p id="saleScanHint" class="hidden">Jauhkan barcode dari kamera sebentar untuk scan barang yang sama lagi.</p><div class="scanner-manual"><label for="manualBarcodeCode">Atau ketik kode</label><div class="barcode-input-row"><input id="manualBarcodeCode" type="text" maxlength="80" inputmode="text" autocomplete="off" placeholder="Masukkan kode barcode"><button class="btn btn-primary btn-small" id="manualBarcodeSearch" type="button">Cari</button></div></div></div></div>
   <input id="photoSearchGallery" type="file" accept="image/*" style="display:none" aria-label="Pilih foto barang dari galeri">
 <input type="file" id="cameraStill" accept="image/*" capture="environment" hidden>
   <div id="photoSearchBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="photoSearchTitle"><div class="modal photo-search-modal"><div class="modal-head"><h3 id="photoSearchTitle">Cari dengan Foto</h3><button id="closePhotoSearch" class="icon-btn" type="button" aria-label="Tutup pencarian">✕</button></div><p id="photoSearchIntro" class="photo-search-intro">Pilih foto barang untuk mencocokkannya dengan produk toko.</p>
@@ -7395,7 +7402,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
       // Barcode 1D membutuhkan area horizontal lebar dan lebih pendek.
       // Tinggi minimum tetap cukup untuk QR kecil yang berada di tengah frame.
       const width=Math.max(1,Math.min(Math.floor(viewfinderWidth*0.90),520));
-      const height=Math.max(1,Math.min(Math.floor(viewfinderHeight*0.74),Math.floor(width*0.62),Math.floor((document.querySelector('.scan-window')?.clientHeight||260)*0.78)));
+      const height=Math.max(1,Math.min(Math.floor(viewfinderHeight*0.74),Math.floor(width*0.75),360));
       return {width,height};
     }
     async function enableContinuousBarcodeFocus(scanner){
@@ -7520,7 +7527,7 @@ Barang akan dikembalikan ke stok jika pemantauan stok produk aktif. Pastikan sel
         ];
         const scannerConfig={
           fps:15,
-          qrbox:responsiveBarcodeBox,
+          ...(window.matchMedia('(max-width:700px)').matches?{}:{qrbox:responsiveBarcodeBox}),
           // Biarkan library mencoba orientasi normal dan mirror bila sumber kamera membalik gambar.
           disableFlip:false
         };

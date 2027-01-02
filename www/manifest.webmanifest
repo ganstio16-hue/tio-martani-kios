@@ -11,7 +11,7 @@
   "theme_color": "#16784b",
   "icons": [
     {
-      "src": "../apk-project/icons/adn-launcher.png",
+      "src": "./icons/adn-launcher.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
