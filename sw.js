@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tio-martani-v34-adn-pwa';
+const CACHE_NAME = 'tio-martani-v35-adn-pwa';
 const shell = ['./', './index.html', './manifest.webmanifest', './icons/adn-launcher.png'];
 const allowed = new Set(shell.map(path=>new URL(path,self.registration.scope).href));
 const index = new URL('./index.html',self.registration.scope).href;
